@@ -204,7 +204,7 @@ body {
 }
 
 #danger-threshold-line {
-  height: 23px;
+  height: 22px;
   background: repeating-linear-gradient(
     -45deg,
     rgba(255, 59, 59, 0.22),
@@ -214,7 +214,7 @@ body {
   );
   border-bottom: 2px solid var(--crt-danger);
   color: var(--crt-danger);
-  font-size: 0.67rem;
+  font-size: 0.66rem;
   font-weight: bold;
   display: flex;
   align-items: center;
@@ -223,6 +223,19 @@ body {
   text-shadow: 0 0 6px rgba(255, 59, 59, 0.8);
   z-index: 15;
   flex-shrink: 0;
+}
+
+#pinned-rules-strip {
+  background: rgba(18, 14, 2, 0.94);
+  border-bottom: 1px dashed var(--crt-warn);
+  color: #ffe885;
+  padding: 2px 7px;
+  font-size: 0.66rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  z-index: 14;
 }
 
 #minister-decree-bar {
@@ -248,7 +261,6 @@ body {
   overflow: hidden;
 }
 
-/* 純淨封包卡片 */
 .packet-card {
   position: absolute;
   left: 7px;
@@ -259,6 +271,26 @@ body {
   cursor: pointer;
   transition: border-color 0.1s, box-shadow 0.1s;
   z-index: 5;
+  touch-action: pan-y;
+}
+
+.packet-card.swiping-allow {
+  border-color: var(--crt-primary);
+  box-shadow: -6px 0 16px var(--crt-primary-soft);
+}
+
+.swipe-allow-hint {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  background: var(--crt-primary);
+  color: #020804;
+  font-weight: bold;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  text-shadow: none;
+  pointer-events: none;
 }
 
 .packet-card.selected-packet {
@@ -381,7 +413,7 @@ body {
   grid-template-columns: 82px 1fr;
   gap: 4px;
   flex-shrink: 0;
-  min-height: 106px;
+  min-height: 104px;
 }
 
 .outside-view-box {
@@ -407,15 +439,15 @@ body {
 }
 
 .dossier-inspector-box {
-  padding: 6px 8px;
+  padding: 5px 8px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   gap: 4px;
   overflow-y: auto;
   scroll-padding-top: 8px;
-  min-height: 112px;
-  max-height: 146px;
+  min-height: 108px;
+  max-height: 142px;
 }
 
 .inspector-top-row {
@@ -479,11 +511,12 @@ body {
   .top-action-pills .crt-btn { padding: 3px 1px; font-size: 0.61rem; }
   .stat-cell { padding: 3px 5px; gap: 1px; }
   .stat-val { font-size: 0.78rem; }
-  .middle-console-split { min-height: 100px; }
+  .middle-console-split { min-height: 98px; }
   #cityscape-canvas { height: 68px; }
-  .dossier-inspector-box { min-height: 100px; max-height: 126px; padding: 5px 6px; }
-  .stamp-action-btn { padding: 4px 6px; min-height: 32px; }
-  .stamp-sub-desc { display: none; }
+  .dossier-inspector-box { min-height: 98px; max-height: 122px; padding: 4px 6px; }
+  .stamp-action-btn { padding: 4px 6px; min-height: 32px; flex-direction: row; justify-content: space-between; align-items: center; }
+  .stamp-sub-desc { font-size: 0; }
+  .stamp-sub-desc::after { content: attr(data-short); font-size: 0.59rem; opacity: 0.82; }
   .manual-toggle-header { padding: 4px 6px; font-size: 0.67rem; }
 }
 
@@ -609,7 +642,6 @@ body {
   gap: 9px;
 }
 
-/* 電影寬銀幕容器與懸浮字幕樣式 */
 .cinema-stage-panel {
   flex: 1;
   min-height: 92dvh;
@@ -653,26 +685,6 @@ body {
   gap: 4px;
   pointer-events: none;
   z-index: 6;
-}
-
-.ending-cinema-frame {
-  position: relative;
-  width: 100%;
-  height: 46vh;
-  min-height: 265px;
-  max-height: 360px;
-  border: 1px solid var(--crt-primary);
-  background: #010502;
-  overflow: hidden;
-  flex-shrink: 0;
-  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.95), 0 0 16px var(--crt-primary-soft);
-}
-
-.ending-cinema-frame canvas {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 .dossier-portrait-box {
@@ -728,7 +740,7 @@ body {
   font-size: 0.72rem;
 }
 
-/* 終局最後 10 秒互動判決舞台樣式 */
+/* 終局生物辨識指紋長按舞台樣式 */
 @keyframes verdictPulseBorder {
   0%, 100% { box-shadow: 0 0 14px rgba(255, 204, 0, 0.35), inset 0 0 18px rgba(255, 59, 59, 0.15); }
   50% { box-shadow: 0 0 30px rgba(255, 59, 59, 0.8), inset 0 0 28px rgba(255, 59, 59, 0.35); }
@@ -764,8 +776,97 @@ body {
   transition: transform 0.08s, filter 0.12s;
 }
 
-.verdict-mega-btn:active {
-  transform: scale(0.98);
+.biometric-hold-btn {
+  position: relative;
+  overflow: hidden;
+  min-height: 76px;
+  padding: 10px 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.biometric-hold-btn:active:not(:disabled) {
+  transform: none;
+  background: #020a04;
+  color: inherit;
+}
+
+.biometric-fill-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0%;
+  background: rgba(51, 255, 102, 0.25);
+  border-right: 2px solid var(--crt-warn);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.biometric-laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  top: 0%;
+  background: var(--crt-warn);
+  box-shadow: 0 0 10px var(--crt-warn);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.biometric-hold-btn.scanning .biometric-laser {
+  opacity: 1;
+  animation: laserSweep 0.8s linear infinite alternate;
+}
+
+@keyframes laserSweep {
+  from { top: 6%; }
+  to { top: 92%; }
+}
+
+.biometric-content-layer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.fingerprint-ring-icon {
+  width: 44px;
+  height: 44px;
+  border: 2px solid currentColor;
+  border-radius: 50% !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.fp-circle {
+  width: 30px;
+  height: 30px;
+  border: 1.5px dashed currentColor;
+  border-radius: 50% !important;
+  display: block;
+}
+
+.fp-core {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 50% !important;
+}
+
+.biometric-hold-btn.scanning .fingerprint-ring-icon {
+  box-shadow: 0 0 14px var(--crt-warn);
+  border-color: var(--crt-warn);
 }
 
 #verdict-ritual-canvas {
@@ -776,7 +877,6 @@ body {
   display: block;
 }
 
-/* 打破結局公式感：依結局基調動態切換終局檔案外觀 */
 #ending-screen.mood-crimson {
   border-color: var(--crt-danger);
   background: radial-gradient(circle at 50% 15%, rgba(65, 6, 6, 0.45) 0%, var(--crt-card) 85%);

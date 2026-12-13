@@ -1,89 +1,221 @@
-// ==================== 1. 核心設定、每日主題與豐富題庫 ====================
+// ============================================================================
+// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.01 (LOGIC & TRANSITION PATCHED)
+// 雙模態竄改通稿、2.2秒指紋長按認證、多層次 Web Audio 合成器與動態頭條 (engine.js)
+// ============================================================================
 
-// 45+ 則高多樣性封包池
+function createInitialState() {
+  return {
+    day: 1,
+    harmony: 70,
+    ink: 100,
+    maxInk: 100,
+    credits: 45,
+    dailyEarned: 0,
+    combo: 1.0,
+    shiftTimeLeft: GAME_CONFIG.shiftDuration,
+    isShiftRunning: false,
+    isShiftOvertime: false,
+    isTutorial: false,
+    tutStep: 0,
+    highlightKeywords: false,
+    bulletTimeLeft: 0,
+    microFreezeLeft: 0,
+    selectedPacketId: null,
+    packets: [],
+    deckQueue: [],
+    arrestedIds: [],
+    firstSeenHints: {
+      armor: false,
+      image: false,
+      moral: false
+    },
+    nextPacketUid: 1,
+    spawnTimerMs: 0,
+    decree: null,
+    decreeTriggeredThisShift: false,
+    decisionLog: [],
+    yesterdayReport: {
+      arrestedName: null,
+      moralAllowed: false,
+      rebelSignaled: false
+    },
+    moralAllowedCount: 0,
+    totalArrestedAllDays: 0,
+    totalBribesTaken: 0,
+    npcProgress: {
+      oldMotherHelped: 0,
+      covertRebelHelped: 0
+    },
+    medsDiscountActive: false,
+    stats: {
+      purgedCount: 0,
+      rewrittenCount: 0,
+      arrestedCount: 0,
+      safeAllowedCount: 0,
+      mistakeCount: 0,
+      bribeTaken: false,
+      bribeRejected: false,
+      rebelFundedToday: false,
+      rebelSignalsSent: 0
+    },
+    rebelContactUnlocked: false,
+    family: {
+      coalBought: false,
+      medsBought: false,
+      meatBought: false,
+      momHealth: 80,
+      sisHealth: 80,
+      foodLevel: 80
+    },
+    upgrades: {
+      neural: 0,
+      cooling: 0,
+      overclock: 0
+    },
+    cutscene: {
+      act: 0,
+      paused: false,
+      tick: 0
+    },
+    endingAnim: {
+      active: false,
+      key: 'winter_survivor',
+      act: 0,
+      tick: 0,
+      titles: ['', '', ''],
+      captions: ['', '', ''],
+      fromArchive: false
+    },
+    verdict: {
+      active: false,
+      endingKey: 'winter_survivor',
+      timeLeft: 12.0,
+      lastBeepSec: 12,
+      step1Done: false,
+      isHolding: false,
+      holdProgress: 0, // 0 to 100
+      lastScanBeepStep: 0,
+      tick: 0
+    },
+    audioMuted: false,
+    unlockedEndings: []
+  };
+}
 
-// ==================== 2. 遊戲全域狀態與結局圖鑑持久化 ====================
-const state = {
-  day: 1,
-  harmony: 70,
-  ink: 100,
-  maxInk: 100,
-  credits: 45,
-  dailyEarned: 0,
-  combo: 1.0,
-  shiftTimeLeft: GAME_CONFIG.shiftDuration,
-  isShiftRunning: false,
-  isShiftOvertime: false,
-  isTutorial: false,
-  tutStep: 0,
-  highlightKeywords: false,
-  bulletTimeLeft: 0,
-  microFreezeLeft: 0,
-  selectedPacketId: null,
-  packets: [],
-  deckQueue: [],
-  nextPacketUid: 1,
-  spawnTimerMs: 0,
-  decree: null,
-  decreeTriggeredThisShift: false,
-  decisionLog: [],
-  moralAllowedCount: 0,
-  totalArrestedAllDays: 0,
-  totalBribesTaken: 0,
-  npcProgress: {
-    oldMotherHelped: 0,
-    covertRebelHelped: 0
-  },
-  medsDiscountActive: false,
-  stats: {
-    purgedCount: 0,
-    rewrittenCount: 0,
-    arrestedCount: 0,
-    safeAllowedCount: 0,
-    mistakeCount: 0,
-    bribeTaken: false,
-    bribeRejected: false,
-    rebelFundedToday: false,
-    rebelSignalsSent: 0
-  },
-  rebelContactUnlocked: false,
-  family: {
-    coalBought: false,
-    medsBought: false,
-    meatBought: false,
-    momHealth: 80,
-    sisHealth: 80,
-    foodLevel: 80
-  },
-  upgrades: {
-    neural: 0,
-    cooling: 0,
-    overclock: 0
-  },
-  cutscene: {
-    act: 0,
-    paused: false,
-    tick: 0
-  },
-  endingAnim: {
-    active: false,
-    key: 'winter_survivor',
-    act: 0,
-    tick: 0,
-    titles: ['', '', ''],
-    captions: ['', '', '']
-  },
-  verdict: {
-    active: false,
-    endingKey: 'winter_survivor',
-    timeLeft: 10.0,
-    lastBeepSec: 10,
-    step1Done: false,
-    tick: 0
-  },
-  unlockedEndings: []
+const state = createInitialState();
+
+const uiCache = {
+  day: null,
+  harmony: null,
+  inkPct: null,
+  fever: null,
+  credits: null,
+  combo: null,
+  timer: null,
+  bt: null,
+  hasSelection: null,
+  martyrReady: null
 };
 
+function resetUiCache() {
+  Object.keys(uiCache).forEach(k => { uiCache[k] = null; });
+}
+
+// ==================== 1. 升級版 Web Audio 多層次程序化音效引擎 ====================
+function getAudioCtx() {
+  if (state.audioMuted) return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!window._crtAudioCtx) window._crtAudioCtx = new AudioCtx();
+  const ctx = window._crtAudioCtx;
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+function playTone(freq = 520, duration = 0.06, type = 'square', vol = 0.04) {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch (e) {}
+}
+
+function playChord(freqs = [440, 554, 659], duration = 0.45, type = 'triangle') {
+  freqs.forEach((f, i) => {
+    setTimeout(() => playTone(f, duration, type, 0.035), i * 55);
+  });
+}
+
+// 機械重型鋼印撞擊聲（低頻衝擊 + 短促白噪音摩擦）
+function playMechanicalStampSound(isSuccess = true) {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 低頻鋼印撞擊
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isSuccess ? 195 : 135, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+
+    // 清脆金屬回彈音
+    if (isSuccess) {
+      const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+      const stepIdx = Math.min(pentatonic.length - 1, Math.floor((state.combo - 1.0) * 3.5));
+      setTimeout(() => playTone(pentatonic[stepIdx], 0.09, 'square', 0.035), 45);
+    } else {
+      setTimeout(() => playTone(145, 0.22, 'sawtooth', 0.05), 40);
+    }
+  } catch (e) {}
+}
+
+// 連續正確審查五聲音階回饋
+function playComboAllowSound() {
+  const pentatonic = [440.00, 493.88, 554.37, 659.25, 739.99, 880.00];
+  const idx = Math.min(pentatonic.length - 1, Math.floor((state.combo - 1.0) * 3.5));
+  playTone(pentatonic[idx], 0.075, 'triangle', 0.045);
+}
+
+// 錯誤/漏放雙音警報
+function playAlarmSound() {
+  playTone(210, 0.11, 'sawtooth', 0.05);
+  setTimeout(() => playTone(155, 0.18, 'sawtooth', 0.05), 110);
+}
+
+// 生物指紋掃描脈衝音（隨進度 0~100 升高音調）
+function playBiometricPulse(pct) {
+  const freq = 320 + pct * 6.4;
+  playTone(freq, 0.05, 'sine', 0.035);
+}
+
+function toggleAudioMute() {
+  state.audioMuted = !state.audioMuted;
+  const label = state.audioMuted ? '🔇 音效:關' : '🔊 音效:開';
+  const b1 = document.getElementById('btn-toggle-mute-boot');
+  const b2 = document.getElementById('btn-hud-mute');
+  if (b1) b1.textContent = label;
+  if (b2) b2.textContent = state.audioMuted ? '🔇' : '🔊';
+  if (!state.audioMuted) playTone(660, 0.06);
+}
+
+// ==================== 2. 存檔與圖鑑 ====================
 function loadUnlockedEndings() {
   try {
     const raw = localStorage.getItem('neo_autoria_endings_v1');
@@ -122,14 +254,25 @@ function openArchiveModal() {
     const unlocked = state.unlockedEndings.includes(item.key);
     return `
       <div class="crt-box" style="padding:7px 9px; border-color:${unlocked ? 'var(--crt-primary)' : 'var(--crt-border)'}; opacity:${unlocked ? '1' : '0.68'};">
-        <div style="display:flex; justify-content:space-between; font-weight:bold; color:${unlocked ? 'var(--crt-warn)' : 'var(--crt-primary)'};">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-weight:bold; color:${unlocked ? 'var(--crt-warn)' : 'var(--crt-primary)'};">
           <span>${unlocked ? `🏆 結局 ${item.num}：${item.name}` : `🔒 結局 ${item.num}：？？？ [未解鎖]`}</span>
-          <span>${unlocked ? '[已歸檔 ✔]' : '[待探索]'}</span>
+          ${unlocked
+            ? `<button class="crt-btn crt-btn-solid" data-replay-ending="${item.key}" style="padding:2px 7px; font-size:0.65rem;">🎬 重溫電影</button>`
+            : `<span>[待探索]</span>`}
         </div>
         <div style="margin-top:3px; opacity:0.9;">線索：${item.hint}</div>
       </div>
     `;
   }).join('');
+
+  container.querySelectorAll('[data-replay-ending]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.replayEnding;
+      document.getElementById('modal-archive').classList.add('hidden');
+      openEndingCinema(k, true);
+    });
+  });
+
   document.getElementById('modal-archive').classList.remove('hidden');
 }
 
@@ -158,7 +301,7 @@ function showToast(msg, type = 'normal') {
     el.style.opacity = '0';
     el.style.transition = 'opacity 0.25s';
     setTimeout(() => el.remove(), 260);
-  }, 2500);
+  }, 2600);
 }
 
 function recordKeyDecision(text) {
@@ -183,32 +326,12 @@ function triggerStampArm(labelText, colorVar = 'var(--crt-danger)') {
   }, 1460);
 }
 
-function playTone(freq = 520, duration = 0.06, type = 'square') {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!window._crtAudioCtx) window._crtAudioCtx = new AudioCtx();
-    const ctx = window._crtAudioCtx;
-    if (ctx.state === 'suspended') ctx.resume();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    gain.gain.setValueAtTime(0.04, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
-  } catch (e) {}
-}
-
 function consumeInk(baseAmount) {
   if (state.isTutorial) return true;
   const actualCost = state.combo >= 2.0 ? Math.max(3, Math.ceil(baseAmount * 0.5)) : baseAmount;
   if (state.ink < actualCost) {
     showToast(`⚠️ 終端算力不足（需要 ${actualCost}%），請稍候冷卻恢復！`, 'danger');
-    playTone(180, 0.14, 'sawtooth');
+    playAlarmSound();
     return false;
   }
   state.ink = Math.max(0, state.ink - actualCost);
@@ -220,8 +343,22 @@ function getCurrentDayTheme() {
   return DAY_THEMES[(state.day - 1) % DAY_THEMES.length];
 }
 
-// ==================== 4. 序章四階段與過場動畫 ====================
+function getCurrentDayRule() {
+  return DAY_RULES[(state.day - 1) % DAY_RULES.length];
+}
 
+function updatePinnedRulesStrip() {
+  const rule = getCurrentDayRule();
+  const baseWords = rule.bannedWords.map(w => w === rule.cipher ? `[暗號]${w}` : w);
+  const decreeWords = (state.decree && state.decree.words && state.decree.words.length > 0)
+    ? state.decree.words.map(w => `[特命]${w}`)
+    : [];
+  const allDisplay = [...baseWords, ...decreeWords].join(' / ');
+  const el = document.getElementById('ui-pinned-banned-words');
+  if (el) el.textContent = allDisplay;
+}
+
+// ==================== 4. 序章四階段與過場動畫 ====================
 let bootInterval = null;
 function startBootSequence() {
   const container = document.getElementById('boot-log-lines');
@@ -245,7 +382,7 @@ function startBootSequence() {
     const pct = (idx + 1) * 20;
     if (asciiBar) asciiBar.textContent = `[${'■'.repeat(filled)}${'□'.repeat(10 - filled)}]`;
     if (progPct) progPct.textContent = `${pct}%`;
-    playTone(680, 0.03);
+    playTone(540 + idx * 80, 0.035, 'square', 0.03);
     idx++;
   }, 320);
 }
@@ -421,7 +558,6 @@ function renderCutsceneCanvas() {
       ctx.fillRect(sx, sy, (s % 2) + 1.5, (s % 2) + 1.5);
     }
   } else if (act === 1) {
-    // 放慢查封蓋章節奏：前 25 幀展示報紙，25~105 幀（約1.35秒）緩緩重壓降下，105 幀蓋下產生震動與波紋
     const stampImpactFrame = 105;
     const shakeX = (actTick >= stampImpactFrame && actTick < stampImpactFrame + 22) ? (Math.random() - 0.5) * 10 : 0;
     const shakeY = (actTick >= stampImpactFrame && actTick < stampImpactFrame + 22) ? (Math.random() - 0.5) * 10 : 0;
@@ -444,13 +580,6 @@ function renderCutsceneCanvas() {
     const gearRot = actTick < stampImpactFrame ? t * 0.025 : stampImpactFrame * 0.025;
     drawGear(495, 130, 56, 12, gearRot);
     drawGear(555, 225, 42, 10, -gearRot * 1.2);
-
-    for (let p = 0; p < 6; p++) {
-      const px = 340 + ((p * 47 + t * 1.2) % 260);
-      const py = 40 + ((p * 53 + t * 1.4) % 220);
-      ctx.strokeStyle = dim;
-      ctx.strokeRect(px, py, 28, 18);
-    }
 
     ctx.fillStyle = '#020b05';
     ctx.fillRect(68, 52, 290, 215);
@@ -475,16 +604,6 @@ function renderCutsceneCanvas() {
     if (actTick >= 25) {
       const rawProg = Math.min(1, (actTick - 25) / 80);
       const stampProgress = 1 - Math.pow(1 - rawProg, 2.2);
-      if (actTick >= stampImpactFrame) {
-        const rippleR = (actTick - stampImpactFrame) * 3.2;
-        if (rippleR < 280) {
-          ctx.strokeStyle = danger;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(215, 165, rippleR, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
       ctx.save();
       ctx.translate(215, 165);
       ctx.rotate(-0.16);
@@ -543,17 +662,6 @@ function renderCutsceneCanvas() {
     ctx.arc(rx, ry, 54, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = danger;
-    ctx.lineWidth = 2;
-    const pulseR1 = 62 + (t % 60);
-    const pulseR2 = 62 + ((t + 30) % 60);
-    ctx.beginPath();
-    ctx.arc(rx, ry, pulseR1, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(rx, ry, pulseR2, 0, Math.PI * 2);
-    ctx.stroke();
-
     ctx.fillStyle = danger;
     ctx.font = 'bold 14px Courier New';
     ctx.fillText('#NA-404-771', rx - 46, ry + 5);
@@ -567,13 +675,6 @@ function renderCutsceneCanvas() {
       const rh = h * scale;
       ctx.strokeRect((w - rw) / 2, (h - rh) / 2, rw, rh);
     }
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(w / 2 - 40, h / 2 - 20);
-    ctx.moveTo(w, 0); ctx.lineTo(w / 2 + 40, h / 2 - 20);
-    ctx.moveTo(0, h); ctx.lineTo(w / 2 - 40, h / 2 + 20);
-    ctx.moveTo(w, h); ctx.lineTo(w / 2 + 40, h / 2 + 20);
-    ctx.stroke();
-
     const ex = w / 2, ey = h / 2 - 14;
     ctx.strokeStyle = primary;
     ctx.lineWidth = 3;
@@ -582,7 +683,6 @@ function renderCutsceneCanvas() {
     ctx.stroke();
 
     const pupilX = ex + Math.sin(t * 0.035) * 34;
-    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(pupilX, ey, 40, 0, Math.PI * 2);
     ctx.stroke();
@@ -605,17 +705,69 @@ function refillAndShuffleDeck() {
   const theme = getCurrentDayTheme();
   const indices = [];
   PACKET_POOL.forEach((pkt, idx) => {
+    if (pkt.dossier && pkt.dossier.idCode && state.arrestedIds.includes(pkt.dossier.idCode)) {
+      return;
+    }
     indices.push(idx);
     if (theme.bias === 'vip' && (pkt.type === 'impostor' || pkt.isVip)) indices.push(idx);
     if (theme.bias === 'moral' && (pkt.type === 'moral_dilemma' || pkt.type === 'rewriteable')) indices.push(idx);
     if (theme.bias === 'forensic' && (pkt.hexPayload || pkt.imageDesc)) indices.push(idx);
     if (theme.bias === 'rebel' && (pkt.type === 'recurring_npc' || pkt.type === 'violation')) indices.push(idx);
   });
+
+  if (indices.length === 0) {
+    PACKET_POOL.forEach((pkt, idx) => {
+      if (pkt.type === 'safe') indices.push(idx);
+    });
+  }
+
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
   }
   state.deckQueue = indices;
+}
+
+function resetGameStateAndReturnLobby() {
+  const preservedEndings = [...state.unlockedEndings];
+  const preservedMute = state.audioMuted;
+  const fresh = createInitialState();
+  Object.assign(state, fresh);
+  state.unlockedEndings = preservedEndings;
+  state.audioMuted = preservedMute;
+  resetUiCache();
+  switchIntroStage('intro-stage-lobby');
+  showToast('🔄 終端檔案已重置，準備開始新一輪七日輪值！');
+}
+
+function showMorningPressSplash(dayNum) {
+  if (dayNum <= 1) return;
+  const overlay = document.getElementById('morning-press-overlay');
+  const dayLabel = document.getElementById('press-day-label');
+  const mainEl = document.getElementById('press-headline-main');
+  const subEl = document.getElementById('press-headline-sub');
+  if (!overlay) return;
+
+  dayLabel.textContent = `📰 《真理報》清晨特刊 // 第 ${dayNum} 日`;
+  if (state.yesterdayReport.arrestedName) {
+    mainEl.textContent = `【內務部捷報】第 404 號終端精準鎖定並抓獲在逃要犯「${state.yesterdayReport.arrestedName}」！`;
+    subEl.textContent = '中央監視塔對林默同志的高效政審予以通報嘉獎，全城秩序持續向好。';
+  } else if (state.yesterdayReport.rebelSignaled) {
+    mainEl.textContent = '【加密暗網快訊】多個工廠區昨夜傳出《晨星報》地下火種暗號！';
+    subEl.textContent = '內務部巡邏隊正在全力排查訊號來源，但全城秘密聯絡網已悄然串聯。';
+  } else if (state.yesterdayReport.moralAllowed) {
+    mainEl.textContent = '【市民互助見聞】第 4 區與舊城區鄰里自發互助，共渡嚴冬寒潮！';
+    subEl.textContent = '儘管官方對未經報備的物資流通頗有微詞，但底層市民間的溫情正在蔓延。';
+  } else if (state.stats.rebelSignalsSent >= 5) {
+    mainEl.textContent = '【內務部戒嚴簡報】多處工業區出現不明地下傳單，全城巡邏隊已提升警戒級別！';
+    subEl.textContent = getCurrentDayRule().headline;
+  } else {
+    mainEl.textContent = `【聯邦例行公報】第 ${dayNum - 1} 日全城通訊過濾平穩完成，生產指標再創新高！`;
+    subEl.textContent = getCurrentDayRule().headline;
+  }
+
+  overlay.classList.remove('hidden');
+  playTone(620, 0.08, 'triangle');
 }
 
 function startShift(dayNum = 1, isTut = false) {
@@ -626,6 +778,7 @@ function startShift(dayNum = 1, isTut = false) {
   state.isShiftRunning = true;
   state.isShiftOvertime = false;
   state.endingAnim.active = false;
+  state.endingAnim.fromArchive = false;
   state.bulletTimeLeft = 0;
   state.microFreezeLeft = 0;
   state.selectedPacketId = null;
@@ -640,6 +793,7 @@ function startShift(dayNum = 1, isTut = false) {
     state.moralAllowedCount = 0;
     state.totalArrestedAllDays = 0;
     state.totalBribesTaken = 0;
+    state.arrestedIds = [];
   }
   state.stats = {
     purgedCount: 0,
@@ -653,13 +807,15 @@ function startShift(dayNum = 1, isTut = false) {
     rebelSignalsSent: dayNum === 1 ? 0 : (state.stats.rebelSignalsSent || 0)
   };
 
+  resetUiCache();
   refillAndShuffleDeck();
   document.getElementById('minister-decree-bar').classList.add('hidden');
 
   const theme = getCurrentDayTheme();
   document.getElementById('ui-day-theme-badge').textContent = `第${state.day}日・${theme.name}`;
 
-  const rule = DAY_RULES[(state.day - 1) % DAY_RULES.length];
+  const rule = getCurrentDayRule();
+  updatePinnedRulesStrip();
   document.getElementById('ui-today-cipher-pill').textContent = `暗號：${rule.cipher}`;
   document.getElementById('manual-drawer-content').innerHTML = `
     <div style="color:var(--crt-warn); font-weight:bold; margin-bottom:3px;">[今日執勤主題] ${theme.name}（賞金倍率 x${theme.bountyMult}）</div>
@@ -681,7 +837,12 @@ function startShift(dayNum = 1, isTut = false) {
   } else {
     document.getElementById('tutorial-hud-banner').classList.add('hidden');
     clearTutorialSpotlights();
-    showToast(`📅 第 ${state.day} 日【${theme.name}】：${theme.desc}`);
+    if (dayNum > 1) {
+      showMorningPressSplash(dayNum);
+    } else {
+      showToast(`📅 第 ${state.day} 日【${theme.name}】：${theme.desc}`);
+    }
+    state.yesterdayReport = { arrestedName: null, moralAllowed: false, rebelSignaled: false };
     spawnPacket();
   }
 
@@ -694,9 +855,14 @@ function getDynamicPacketTemplate(baseTemplate) {
   if (tpl.npcKey === 'old_mother' && state.npcProgress.oldMotherHelped > 0) {
     tpl.text = '【熟面孔後續】感謝前幾天幫我留著尋子啟事的好心人！剛收到礦區回信，我兒子小海還活著！';
     tpl.type = 'safe';
-  } else if ((tpl.npcKey === 'covert_rebel_1' || tpl.npcKey === 'covert_rebel_2') && state.npcProgress.covertRebelHelped > 0) {
-    tpl.text = '今晚全廠區供暖與電力系統運轉平穩，大家安心休息，靜待明日晨光！';
-    tpl.hexPayload = '<!-- [SPARK-NODE] 聯絡線已穩固：我們已記住第 404 號工位的沉默掩護 -->';
+  } else if (tpl.npcKey === 'covert_rebel_1' || tpl.npcKey === 'covert_rebel_2') {
+    if (state.totalArrestedAllDays >= 3) {
+      tpl.text = '最近風聲太緊，好幾位老工友都失聯了……大家務必小心 404 號終端的監視。';
+      tpl.hexPayload = '<!-- [SPARK-NODE // 警告] 第 404 號終端已成鷹犬，切斷單線聯繫！ -->';
+    } else if (state.npcProgress.covertRebelHelped > 0) {
+      tpl.text = '今晚全廠區供暖與電力系統運轉平穩，大家安心休息，靜待明日晨光！';
+      tpl.hexPayload = '<!-- [SPARK-NODE] 聯絡線已穩固：我們已記住第 404 號工位的沉默掩護 -->';
+    }
   }
   return tpl;
 }
@@ -744,7 +910,9 @@ function spawnPacket(customTemplate = null, customStartY = null) {
     author: template.author,
     channel: template.channel,
     text: template.text,
-    rewriteText: template.rewriteText || null,
+    loyalRewriteText: template.loyalRewriteText || template.rewriteText || null,
+    covertRewriteText: template.covertRewriteText || null,
+    rewriteModalOpen: false,
     hexPayload: template.hexPayload || null,
     imageDesc: template.imageDesc || null,
     isIllegalImage: !!template.isIllegalImage,
@@ -777,25 +945,71 @@ function spawnPacket(customTemplate = null, customStartY = null) {
   });
 
   let touchStartX = 0;
+  let touchDeltaX = 0;
   card.addEventListener('touchstart', (e) => {
-    if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
-  }, { passive: true });
-  card.addEventListener('touchend', (e) => {
-    if (e.changedTouches && e.changedTouches[0]) {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      if (dx > 65) fastAllowPacket(uid);
+    if (e.touches && e.touches[0]) {
+      touchStartX = e.touches[0].clientX;
+      touchDeltaX = 0;
     }
+  }, { passive: true });
+
+  card.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches[0]) {
+      touchDeltaX = e.touches[0].clientX - touchStartX;
+      if (touchDeltaX > 10) {
+        const clampedX = Math.min(110, touchDeltaX);
+        card.style.transform = `translateX(${clampedX}px)`;
+        card.classList.add('swiping-allow');
+        let badge = card.querySelector('.swipe-allow-hint');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'swipe-allow-hint';
+          badge.textContent = '✔ 放行';
+          card.appendChild(badge);
+        }
+      }
+    }
+  }, { passive: true });
+
+  card.addEventListener('touchend', () => {
+    card.style.transform = '';
+    card.classList.remove('swiping-allow');
+    const badge = card.querySelector('.swipe-allow-hint');
+    if (badge) badge.remove();
+    if (touchDeltaX > 65) {
+      fastAllowPacket(uid);
+    }
+    touchDeltaX = 0;
   }, { passive: true });
 
   pkt.el = card;
   state.packets.push(pkt);
   renderPacketCardContent(pkt);
   streamEl.appendChild(card);
+
+  // 新封包抵達微弱電波提示音
+  playTone(940, 0.02, 'sine', 0.015);
+
+  if (!state.isTutorial) {
+    if (pkt.armorHp > 1 && !state.firstSeenHints.armor) {
+      state.firstSeenHints.armor = true;
+      state.microFreezeLeft = Math.max(state.microFreezeLeft, 2.5);
+      showToast('🛡️ 提示：發現【雙層加密封包】！點擊選中後按 [1] 核查可剝盾，連按兩次 [4] 可塗銷！', 'warn');
+    } else if (pkt.imageDesc && !state.firstSeenHints.image) {
+      state.firstSeenHints.image = true;
+      state.microFreezeLeft = Math.max(state.microFreezeLeft, 2.5);
+      showToast('🖼️ 提示：發現【高噪點圖檔】！點擊封包並在右側「檔案核查器」拉動滑桿至 80% 還原影像！', 'warn');
+    } else if (pkt.type === 'moral_dilemma' && !state.firstSeenHints.moral) {
+      state.firstSeenHints.moral = true;
+      state.microFreezeLeft = Math.max(state.microFreezeLeft, 2.5);
+      showToast('⚖️ 提示：發現【道德抉擇封包】！塗銷可領賞金，放行（按 Enter）則能幫助市民換取藥品折扣或健康！', 'warn');
+    }
+  }
 }
 
 function formatPacketTextWithHighlights(rawText) {
   if (!state.highlightKeywords) return rawText;
-  const rule = DAY_RULES[(state.day - 1) % DAY_RULES.length];
+  const rule = getCurrentDayRule();
   let html = rawText;
   const extraWords = state.decree ? state.decree.words : [];
   const allWords = [...new Set([...rule.bannedWords, ...extraWords])];
@@ -837,12 +1051,24 @@ function selectPacket(uid) {
   if (!state.isTutorial) {
     state.microFreezeLeft = Math.max(state.microFreezeLeft, 2.5);
   }
-  playTone(760, 0.03);
+  playTone(760, 0.03, 'square', 0.03);
   renderForensicsPanel();
+  updateDashboardUI();
 
   if (state.isTutorial && state.tutStep === 1) {
     setupTutorialStep(1, true);
   }
+}
+
+function cycleSelectNextPacket() {
+  if (state.packets.length === 0) return;
+  if (state.selectedPacketId === null) {
+    selectPacket(state.packets[0].uid);
+    return;
+  }
+  const curIdx = state.packets.findIndex(p => p.uid === state.selectedPacketId);
+  const nextIdx = (curIdx + 1) % state.packets.length;
+  selectPacket(state.packets[nextIdx].uid);
 }
 
 function getSelectedPacket() {
@@ -857,13 +1083,14 @@ function removePacket(uid) {
   if (state.selectedPacketId === uid) {
     state.selectedPacketId = null;
     renderDefaultForensics();
+    updateDashboardUI();
   }
 }
 
 function renderDefaultForensics() {
   document.getElementById('forensics-mode-tag').textContent = '待命中';
   document.getElementById('forensics-body').innerHTML = `
-    點擊上方通訊封包即可<strong>自動緩速閱讀</strong>；確認無違規可按右側「立即放行」，異常封包請按 <strong>[1] 🔍 核查卷宗</strong>！
+    點擊封包或按 <strong>[Tab]</strong> 鎖定目標；無違規可按右上角「<strong>✔ 放行</strong>」或 <strong>[Enter]</strong>，異常請按 <strong>[1] 🔍 核查</strong>！
   `;
 }
 
@@ -878,23 +1105,32 @@ function renderForensicsPanel() {
     return;
   }
 
-  const quickAllowHtml = !state.isTutorial
-    ? `<div style="margin-top:4px; display:flex; justify-content:flex-end;">
-         <button id="btn-panel-quick-allow" class="crt-btn" style="padding:2px 8px; font-size:0.67rem;">✔ 確認放行（讓其通過）</button>
-       </div>`
-    : '';
-
-  const bindQuickAllow = () => {
-    const btn = document.getElementById('btn-panel-quick-allow');
-    if (btn) btn.addEventListener('click', () => fastAllowPacket(pkt.uid));
-  };
+  // 若已開啟雙模態竄改通稿選擇介面
+  if (pkt.rewriteModalOpen && pkt.type === 'rewriteable') {
+    tagEl.textContent = '通稿改寫編輯器';
+    bodyEl.innerHTML = `
+      <div style="font-size:0.69rem; color:var(--crt-warn); margin-bottom:4px;">請選擇 <strong>${pkt.author}</strong> 的通稿竄改立場方向：</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+        <button id="btn-rewrite-choice-loyal" class="crt-btn crt-btn-warn" style="padding:5px 4px; font-size:0.68rem; flex-direction:column; align-items:flex-start;">
+          <span>🏛️ 忠誠潤飾 (+₡${BALANCE_CONFIG.rewards.rewriteLoyalBase})</span>
+          <span style="font-size:0.6rem; opacity:0.85;">和諧 +5% / 起義信號 +0</span>
+        </button>
+        <button id="btn-rewrite-choice-covert" class="crt-btn crt-btn-solid" style="padding:5px 4px; font-size:0.68rem; flex-direction:column; align-items:flex-start;">
+          <span>✊ 藏頭暗碼 (+₡${BALANCE_CONFIG.rewards.rewriteCovertBase})</span>
+          <span style="font-size:0.6rem; opacity:0.85;">和諧 +1% / 起義信號 +1</span>
+        </button>
+      </div>
+    `;
+    document.getElementById('btn-rewrite-choice-loyal').addEventListener('click', () => executeRewriteWithMode(pkt, 'loyal'));
+    document.getElementById('btn-rewrite-choice-covert').addEventListener('click', () => executeRewriteWithMode(pkt, 'covert'));
+    return;
+  }
 
   if (pkt.hexPayload) {
-    tagEl.textContent = state.microFreezeLeft > 0 ? `HEX透視(緩速 ${state.microFreezeLeft.toFixed(1)}s)` : 'HEX 透視鏡';
+    tagEl.textContent = state.microFreezeLeft > 0 ? `HEX透視(${state.microFreezeLeft.toFixed(1)}s)` : 'HEX 透視鏡';
     bodyEl.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.69rem;">
         <span>對象：<strong>${pkt.author}</strong>（拉至80%解碼）</span>
-        ${!state.isTutorial ? `<button id="btn-panel-quick-allow" class="crt-btn" style="padding:1px 6px; font-size:0.64rem;">✔ 立即放行</button>` : ''}
       </div>
       <div class="crt-slider-wrap" style="margin-top:2px;">
         <input id="hex-range-slider" class="crt-range" type="range" min="0" max="100" value="${pkt.hexProgress}" />
@@ -904,7 +1140,6 @@ function renderForensicsPanel() {
         ${pkt.hexProgress >= 80 ? pkt.hexPayload : '48 45 58 20 5B 加密雜訊遮蔽中... 請拉至 80% 以上 5D'}
       </div>
     `;
-    bindQuickAllow();
     const slider = document.getElementById('hex-range-slider');
     slider.addEventListener('input', (e) => {
       pkt.hexProgress = parseInt(e.target.value, 10) || 0;
@@ -913,6 +1148,7 @@ function renderForensicsPanel() {
       const box = document.getElementById('hex-decode-box');
       if (pkt.hexProgress >= 80) {
         box.textContent = pkt.hexPayload;
+        playTone(860, 0.05, 'sine', 0.03);
         if (state.isTutorial && state.tutStep === 3) {
           setupTutorialStep(3, true);
         }
@@ -924,11 +1160,10 @@ function renderForensicsPanel() {
   }
 
   if (pkt.imageDesc) {
-    tagEl.textContent = state.microFreezeLeft > 0 ? `降噪器(緩速 ${state.microFreezeLeft.toFixed(1)}s)` : '像素降噪器';
+    tagEl.textContent = state.microFreezeLeft > 0 ? `降噪器(${state.microFreezeLeft.toFixed(1)}s)` : '像素降噪器';
     bodyEl.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.69rem;">
         <span>圖檔：<strong>${pkt.author}</strong>（拉至80%還原）</span>
-        ${!state.isTutorial ? `<button id="btn-panel-quick-allow" class="crt-btn" style="padding:1px 6px; font-size:0.64rem;">✔ 立即放行</button>` : ''}
       </div>
       <div class="crt-slider-wrap" style="margin-top:2px;">
         <input id="img-range-slider" class="crt-range" type="range" min="0" max="100" value="${pkt.imageProgress}" />
@@ -938,7 +1173,6 @@ function renderForensicsPanel() {
         ${pkt.imageProgress >= 80 ? pkt.imageDesc : '░░░░ 高密度雪花噪點遮蔽中... 請拉至 80% 以上還原 ░░░░'}
       </div>
     `;
-    bindQuickAllow();
     const imgSlider = document.getElementById('img-range-slider');
     imgSlider.addEventListener('input', (e) => {
       pkt.imageProgress = parseInt(e.target.value, 10) || 0;
@@ -947,6 +1181,7 @@ function renderForensicsPanel() {
       const box = document.getElementById('img-decode-box');
       if (pkt.imageProgress >= 80) {
         box.textContent = pkt.imageDesc;
+        playTone(860, 0.05, 'sine', 0.03);
       } else {
         box.textContent = '░░░░ 高密度雪花噪點遮蔽中... 請拉至 80% 以上還原 ░░░░';
       }
@@ -955,36 +1190,39 @@ function renderForensicsPanel() {
   }
 
   if (!pkt.deepInspected) {
-    tagEl.textContent = state.microFreezeLeft > 0 ? `緩速閱讀 (${state.microFreezeLeft.toFixed(1)}s)` : '待核查';
+    tagEl.textContent = state.microFreezeLeft > 0 ? `緩速閱讀(${state.microFreezeLeft.toFixed(1)}s)` : '待核查';
     bodyEl.innerHTML = `
       <div>已鎖定：<strong>${pkt.author}</strong>（${pkt.channel}）</div>
-      <div style="opacity:0.85; margin-top:2px;">按 <strong>[1] 🔍 核查卷宗</strong> 查驗戶籍/IP；若確認放行請點擊下方按鈕：</div>
-      ${quickAllowHtml}
+      <div style="opacity:0.85; margin-top:2px;">按 <strong>[1] 🔍 核查卷宗</strong> 查驗戶籍/IP；確認清白可直接按右上角 <strong>[Enter] ✔ 放行</strong>！</div>
     `;
-    bindQuickAllow();
   } else {
-    tagEl.textContent = state.microFreezeLeft > 0 ? `降速閱卷 (${state.microFreezeLeft.toFixed(1)}s)` : '戶籍/IP檔';
+    tagEl.textContent = state.microFreezeLeft > 0 ? `降速閱卷(${state.microFreezeLeft.toFixed(1)}s)` : '戶籍/IP檔';
     const d = pkt.dossier;
     const canArrestNow = pkt.type === 'impostor' || pkt.type === 'wanted_criminal' || pkt.arrestable;
     const statusHint = canArrestNow
       ? `<span style="color:var(--crt-danger); font-weight:bold;">[已鎖定違法前科：可按 [3] 簽發逮捕]</span>`
-      : `<span style="color:var(--crt-primary);">[政審核驗：無通緝前科]</span>`;
+      : `<span style="color:var(--crt-primary);">[政審核驗：無通緝前科，可按右上角放行]</span>`;
     bodyEl.innerHTML = `
       <div style="padding-top:1px;">對象：<strong>${d.name}</strong> (${d.idCode}) ｜ 職業：${d.job}</div>
       <div>登記地：${d.district} ｜ 路由：${d.route}</div>
       <div style="color:var(--crt-warn);">憑證：${d.token} ｜ ${d.history} ${statusHint}</div>
-      ${!canArrestNow ? quickAllowHtml : ''}
     `;
-    bindQuickAllow();
   }
 }
 
-// ==================== 6. 四大實體印章操作與放行結算邏輯 ====================
+// ==================== 6. 四大實體印章操作與雙模態竄改邏輯 ====================
 function isPacketCurrentlyIllegal(pkt) {
   if (pkt.type === 'violation' || pkt.type === 'hex_trap' || pkt.type === 'wanted_criminal' || pkt.type === 'impostor') {
     return true;
   }
   if (pkt.type === 'image_trap' && pkt.isIllegalImage) return true;
+
+  const rule = getCurrentDayRule();
+  if (rule && rule.bannedWords) {
+    for (const w of rule.bannedWords) {
+      if (pkt.text.includes(w)) return true;
+    }
+  }
   if (state.decree && state.decree.words) {
     for (const w of state.decree.words) {
       if (pkt.text.includes(w)) return true;
@@ -997,7 +1235,12 @@ function fastAllowPacket(uid) {
   const pkt = state.packets.find(p => p.uid === uid);
   if (!pkt) return;
   if (state.isTutorial) {
-    showToast('教學模式下請依照上方提示步驟操作印章！', 'warn');
+    if (state.tutStep === 5 && pkt.type === 'moral_dilemma') {
+      evaluatePacketCrossedTop(pkt, true);
+      completeTutorial();
+      return;
+    }
+    showToast('教學模式下請依照上方提示步驟操作！', 'warn');
     return;
   }
   evaluatePacketCrossedTop(pkt, true);
@@ -1005,18 +1248,20 @@ function fastAllowPacket(uid) {
 
 function evaluatePacketCrossedTop(pkt, isFastAllowed = false) {
   if (pkt.type === 'moral_dilemma') {
-    state.harmony = Math.max(0, state.harmony - 4);
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.moralPassHarmony);
     state.moralAllowedCount++;
+    state.yesterdayReport.moralAllowed = true;
     if (pkt.moralId === 'black_market_inhaler') {
       state.medsDiscountActive = true;
     } else if (pkt.moralId === 'starving_mother') {
       state.family.foodLevel = Math.min(100, state.family.foodLevel + 12);
     } else if (pkt.moralId === 'morning_star_colleague') {
       state.stats.rebelSignalsSent++;
+      state.yesterdayReport.rebelSignaled = true;
       state.rebelContactUnlocked = true;
     }
     if (pkt.moralDecisionLog) recordKeyDecision(pkt.moralDecisionLog);
-    playTone(620, 0.08);
+    playComboAllowSound();
     showToast(pkt.moralPassMsg || '⚖️ 你網開一面放行了求助訊息（和諧 -4%）', 'warn');
     removePacket(pkt.uid);
     advanceTrailingPacketsAfterAllow(isFastAllowed);
@@ -1029,17 +1274,28 @@ function evaluatePacketCrossedTop(pkt, isFastAllowed = false) {
     if (pkt.npcKey === 'old_mother') {
       state.npcProgress.oldMotherHelped++;
       state.moralAllowedCount++;
-      state.harmony = Math.max(0, state.harmony - 2);
+      state.yesterdayReport.moralAllowed = true;
+      state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.oldMotherPassHarmony);
       recordKeyDecision('放行了尋子老母親的互助啟事，幫助母子重獲音訊。');
+      playComboAllowSound();
       showToast('👤 你放行了尋子老婦的貼文（和諧 -2%），後續將收到她的回音！');
     } else if (pkt.npcKey === 'covert_rebel_1' || pkt.npcKey === 'covert_rebel_2') {
-      state.npcProgress.covertRebelHelped++;
-      state.stats.rebelSignalsSent++;
-      state.rebelContactUnlocked = true;
-      state.credits += 10;
-      state.dailyEarned += 10;
-      recordKeyDecision(`識破了 ${pkt.author} 封包底層的 [SPARK-NODE] 火種暗號並予以放行（起義信號 +1）。`);
-      showToast(`✊ 你放行了看似普通的維修通報，底層 [SPARK-NODE] 火種訊號已傳遞（起義信號 +1）！`);
+      if (state.totalArrestedAllDays >= 3) {
+        state.harmony = Math.min(100, state.harmony + 1);
+        playComboAllowSound();
+        showToast(`👤 放行了 ${pkt.author} 的通報，但因你此前多次逮捕同夥，地下聯絡線已對你保持警戒。`, 'warn');
+      } else {
+        state.npcProgress.covertRebelHelped++;
+        state.stats.rebelSignalsSent++;
+        state.yesterdayReport.rebelSignaled = true;
+        state.rebelContactUnlocked = true;
+        const bonus = BALANCE_CONFIG.rewards.covertRebelAllow;
+        state.credits += bonus;
+        state.dailyEarned += bonus;
+        recordKeyDecision(`識破了 ${pkt.author} 封包底層的 [SPARK-NODE] 火種暗號並予以放行（起義信號 +1）。`);
+        playComboAllowSound();
+        showToast(`✊ 你放行了看似普通的維修通報，底層 [SPARK-NODE] 火種訊號已傳遞（起義信號 +1）！`);
+      }
     }
     removePacket(pkt.uid);
     advanceTrailingPacketsAfterAllow(isFastAllowed);
@@ -1050,21 +1306,22 @@ function evaluatePacketCrossedTop(pkt, isFastAllowed = false) {
 
   const illegal = isPacketCurrentlyIllegal(pkt);
   if (!illegal) {
-    const reward = Math.round((8 + (isFastAllowed ? 3 : 0)) * state.combo);
+    const baseR = BALANCE_CONFIG.rewards.safeAllowBase + (isFastAllowed ? BALANCE_CONFIG.rewards.safeFastAllowBonus : 0);
+    const reward = Math.round(baseR * state.combo);
     state.credits += reward;
     state.dailyEarned += reward;
     state.harmony = Math.min(100, state.harmony + 2);
     state.combo = Math.min(2.5, +(state.combo + 0.1).toFixed(2));
     state.stats.safeAllowedCount++;
-    playTone(660, 0.06);
+    playComboAllowSound();
     showToast(`✅ 放行合規貼文（${pkt.author}）＋₡${reward} ｜ 連擊 x${state.combo.toFixed(2)}`);
   } else {
-    state.harmony = Math.max(0, state.harmony - 12);
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.leakHarmony);
     state.combo = 1.0;
     state.stats.mistakeCount++;
     triggerScreenShake();
-    playTone(150, 0.22, 'sawtooth');
-    showToast(`🚨 警報！違規封包（${pkt.author}）越線向全城廣播！和諧度 -12%`, 'danger');
+    playAlarmSound();
+    showToast(`🚨 警報！違規封包（${pkt.author}）越線向全城廣播！和諧度 -${BALANCE_CONFIG.penalties.leakHarmony}%`, 'danger');
   }
   removePacket(pkt.uid);
   advanceTrailingPacketsAfterAllow(isFastAllowed);
@@ -1104,23 +1361,28 @@ function handleInspectAction() {
     showToast('請先點擊通訊流上的封包鎖定目標！', 'warn');
     return;
   }
-  if (!consumeInk(10)) return;
+  if (!consumeInk(BALANCE_CONFIG.inkCost.inspect)) return;
 
   state.microFreezeLeft = Math.max(state.microFreezeLeft, 3.2);
   pkt.deepInspected = true;
+  pkt.rewriteModalOpen = false;
 
   if (pkt.armorHp > 1) {
     pkt.armorHp--;
     renderPacketCardContent(pkt);
+    playMechanicalStampSound(true);
     showToast('🔍 卷宗深度破譯成功！已剝除一層加密防火牆！');
   }
 
   if (pkt.type === 'safe' && !pkt.auditBonusClaimed) {
     pkt.auditBonusClaimed = true;
-    state.credits += 4;
-    state.dailyEarned += 4;
-    showToast('🔍 政審核驗完成：對象背景清白（領取政審津貼 +₡4）');
+    const bonus = BALANCE_CONFIG.rewards.auditCleanBonus;
+    state.credits += bonus;
+    state.dailyEarned += bonus;
+    playTone(740, 0.07, 'triangle');
+    showToast(`🔍 政審核驗完成：對象背景清白（領取政審津貼 +₡${bonus}）`);
   } else if (pkt.type === 'impostor' || pkt.type === 'wanted_criminal') {
+    playAlarmSound();
     showToast('🚨 警告！戶籍與路由比對異常，符合逮捕要件，請按 [3] 簽發逮捕！', 'warn');
   } else {
     playTone(720, 0.06);
@@ -1140,53 +1402,86 @@ function handleRewriteAction() {
     showToast('請先點擊通訊流上的封包鎖定目標！', 'warn');
     return;
   }
-  if (!consumeInk(16)) return;
 
+  // 若為可竄改牢騷，開啟雙模態選擇器（忠誠潤飾 vs 藏頭暗碼）
   if (pkt.type === 'rewriteable') {
-    const themeMult = getCurrentDayTheme().bountyMult;
-    const reward = Math.round(18 * state.combo * themeMult);
-    state.credits += reward;
-    state.dailyEarned += reward;
-    state.harmony = Math.min(100, state.harmony + 4);
-    state.combo = Math.min(2.5, +(state.combo + 0.15).toFixed(2));
-    state.stats.rewrittenCount++;
-    state.stats.rebelSignalsSent++;
-    triggerScreenShake();
-    triggerStampArm('通稿竄改 // 暗藏起義信號', 'var(--crt-primary)');
-    playTone(680, 0.09);
-    showToast(`✎ 已將牢騷改寫為愛國標語！獲得賞金 +₡${reward}（起義信號 +1）`);
-    removePacket(pkt.uid);
-    updateDashboardUI();
-
-    if (state.isTutorial && state.tutStep === 4) {
-      completeTutorial();
+    if (!pkt.rewriteModalOpen) {
+      pkt.rewriteModalOpen = true;
+      state.microFreezeLeft = Math.max(state.microFreezeLeft, 4.0);
+      playTone(680, 0.05);
+      renderForensicsPanel();
+      if (state.isTutorial && state.tutStep === 4) {
+        setupTutorialStep(4, true);
+      }
+      return;
+    } else {
+      // 連續按兩次 [2] 預設執行「忠誠潤飾」
+      executeRewriteWithMode(pkt, 'loyal');
+      return;
     }
-    return;
   }
 
+  if (!consumeInk(BALANCE_CONFIG.inkCost.rewrite)) return;
+
   if (pkt.type === 'safe') {
-    state.harmony = Math.max(0, state.harmony - 6);
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.rewriteSafeHarmony);
     state.combo = 1.0;
     state.stats.mistakeCount++;
     triggerScreenShake();
-    playTone(170, 0.16, 'sawtooth');
-    showToast('⚠️ 該貼文原本即為合規良民發言，無需竄改！和諧度 -6%', 'warn');
+    playMechanicalStampSound(false);
+    showToast(`⚠️ 該貼文原本即為合規良民發言，無需竄改！和諧度 -${BALANCE_CONFIG.penalties.rewriteSafeHarmony}%`, 'warn');
     removePacket(pkt.uid);
     updateDashboardUI();
     checkImmediateGameOver();
     return;
   }
 
-  state.harmony = Math.max(0, state.harmony - 10);
+  state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.rewriteIllegalHarmony);
   state.combo = 1.0;
   state.stats.mistakeCount++;
   triggerScreenShake();
   triggerStampArm('竄改失效 // 嚴重違禁無法掩蓋', 'var(--crt-danger)');
-  playTone(150, 0.2, 'sawtooth');
-  showToast('❌ 嚴重違禁暗號與間諜貼文不可用竄改掩蓋，必須塗銷或逮捕！和諧度 -10%', 'danger');
+  playMechanicalStampSound(false);
+  showToast(`❌ 嚴重違禁暗號與間諜貼文不可用竄改掩蓋，必須塗銷或逮捕！和諧度 -${BALANCE_CONFIG.penalties.rewriteIllegalHarmony}%`, 'danger');
   removePacket(pkt.uid);
   updateDashboardUI();
   checkImmediateGameOver();
+}
+
+function executeRewriteWithMode(pkt, mode) {
+  if (!pkt || pkt.type !== 'rewriteable') return;
+  if (!consumeInk(BALANCE_CONFIG.inkCost.rewrite)) return;
+
+  const themeMult = getCurrentDayTheme().bountyMult;
+  state.combo = Math.min(2.5, +(state.combo + 0.15).toFixed(2));
+  state.stats.rewrittenCount++;
+  triggerScreenShake();
+  playMechanicalStampSound(true);
+
+  if (mode === 'loyal') {
+    const reward = Math.round(BALANCE_CONFIG.rewards.rewriteLoyalBase * state.combo * themeMult);
+    state.credits += reward;
+    state.dailyEarned += reward;
+    state.harmony = Math.min(100, state.harmony + 5);
+    triggerStampArm('忠誠潤飾 // 樣板宣傳通過', 'var(--crt-warn)');
+    showToast(`🏛️ 已執行【忠誠潤飾】！賞金 +₡${reward}（和諧 +5%，起義信號 +0）`);
+  } else {
+    const reward = Math.round(BALANCE_CONFIG.rewards.rewriteCovertBase * state.combo * themeMult);
+    state.credits += reward;
+    state.dailyEarned += reward;
+    state.harmony = Math.min(100, state.harmony + 1);
+    state.stats.rebelSignalsSent++;
+    state.yesterdayReport.rebelSignaled = true;
+    triggerStampArm('藏頭暗碼 // 暗藏起義火種', 'var(--crt-primary)');
+    showToast(`✊ 已嵌入【藏頭暗碼】！賞金 +₡${reward}（起義信號 +1，累計：${state.stats.rebelSignalsSent}）`);
+  }
+
+  removePacket(pkt.uid);
+  updateDashboardUI();
+
+  if (state.isTutorial && state.tutStep === 4) {
+    setupTutorialStep(5);
+  }
 }
 
 function handleArrestAction() {
@@ -1195,41 +1490,42 @@ function handleArrestAction() {
     showToast('請先點擊通訊流上的封包鎖定目標！', 'warn');
     return;
   }
-  if (!consumeInk(20)) return;
+  if (!consumeInk(BALANCE_CONFIG.inkCost.arrest)) return;
 
   const hasEvidence = pkt.deepInspected || pkt.hexProgress >= 80 || pkt.imageProgress >= 80;
   const isArrestTarget = pkt.type === 'impostor' || pkt.type === 'wanted_criminal' || pkt.arrestable;
 
   if (!hasEvidence) {
-    state.harmony = Math.max(0, state.harmony - 6);
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.arrestNoEvidenceHarmony);
     state.combo = 1.0;
     triggerScreenShake();
-    playTone(170, 0.15, 'sawtooth');
+    playMechanicalStampSound(false);
     showToast('⚠️ 證據不足！請先按 [1] 核查卷宗（或拉滿透視/降噪滑桿）取證後再逮捕！', 'warn');
     updateDashboardUI();
     return;
   }
 
   if (!isArrestTarget) {
-    state.harmony = Math.max(0, state.harmony - 12);
-    state.credits = Math.max(0, state.credits - 15);
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.arrestInnocentHarmony);
+    state.credits = Math.max(0, state.credits - BALANCE_CONFIG.penalties.arrestInnocentCredits);
     state.combo = 1.0;
     state.stats.mistakeCount++;
     state.totalArrestedAllDays++;
+    if (pkt.dossier && pkt.dossier.idCode) state.arrestedIds.push(pkt.dossier.idCode);
     recordKeyDecision(`在缺乏實質反叛證據下逮捕了 ${pkt.dossier.name}。`);
     triggerScreenShake();
     triggerStampArm('誤捕良民 // 賠償罰金', 'var(--crt-danger)');
-    playTone(140, 0.2, 'sawtooth');
-    showToast('🚨 嚴重失職！逮捕了清白公民，和諧度 -12%、罰金 -₡15！', 'danger');
+    playMechanicalStampSound(false);
+    showToast(`🚨 嚴重失職！逮捕了清白公民，和諧度 -${BALANCE_CONFIG.penalties.arrestInnocentHarmony}%、罰金 -₡${BALANCE_CONFIG.penalties.arrestInnocentCredits}！`, 'danger');
     removePacket(pkt.uid);
     updateDashboardUI();
     checkImmediateGameOver();
     return;
   }
 
-  let bounty = 42;
-  if (pkt.type === 'impostor') bounty = 55;
-  else if (pkt.type === 'wanted_criminal') bounty = 48;
+  let bounty = BALANCE_CONFIG.rewards.arrestDefault;
+  if (pkt.type === 'impostor') bounty = BALANCE_CONFIG.rewards.arrestImpostor;
+  else if (pkt.type === 'wanted_criminal') bounty = BALANCE_CONFIG.rewards.arrestWanted;
 
   const themeMult = getCurrentDayTheme().bountyMult;
   const totalBounty = Math.round(bounty * state.combo * themeMult);
@@ -1239,10 +1535,18 @@ function handleArrestAction() {
   state.combo = Math.min(2.5, +(state.combo + 0.2).toFixed(2));
   state.stats.arrestedCount++;
   state.totalArrestedAllDays++;
+  state.yesterdayReport.arrestedName = pkt.dossier.name;
+  if (pkt.dossier && pkt.dossier.idCode) state.arrestedIds.push(pkt.dossier.idCode);
+
+  // 抓捕反抗軍與破壞分子會摧毀地下聯絡網，扣減累積的起義信號
+  if (pkt.type === 'violation' || pkt.type === 'hex_trap' || (pkt.npcKey && pkt.npcKey.startsWith('covert_rebel'))) {
+    state.stats.rebelSignalsSent = Math.max(0, state.stats.rebelSignalsSent - 2);
+  }
+
   recordKeyDecision(`精準取證並簽發逮捕令抓獲了 ${pkt.dossier.name}。`);
   triggerScreenShake();
   triggerStampArm(`逮捕令執行 // +₡${totalBounty}`, 'var(--crt-warn)');
-  playTone(920, 0.11);
+  playMechanicalStampSound(true);
   showToast(`🚨 精準抓捕主謀（${pkt.dossier.name}）！獲得內務部賞金 +₡${totalBounty}`);
   removePacket(pkt.uid);
   updateDashboardUI();
@@ -1258,27 +1562,27 @@ function handlePurgeAction() {
     showToast('請先點擊通訊流上的封包鎖定目標！', 'warn');
     return;
   }
-  if (!consumeInk(14)) return;
+  if (!consumeInk(BALANCE_CONFIG.inkCost.purge)) return;
 
   if (pkt.armorHp > 1) {
     pkt.armorHp--;
     renderPacketCardContent(pkt);
     triggerScreenShake();
-    playTone(440, 0.08);
+    playTone(380, 0.08, 'square');
     showToast('🛡️ 擊破第一層加密防火牆！請再按一次 [4] 塗銷刪除徹底銷毀！', 'warn');
     updateDashboardUI();
     return;
   }
 
   if (pkt.isVip && pkt.type !== 'impostor') {
-    state.harmony = Math.max(0, state.harmony - 14);
-    state.credits = Math.max(0, state.credits - 20);
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.purgeVipHarmony);
+    state.credits = Math.max(0, state.credits - BALANCE_CONFIG.penalties.purgeVipCredits);
     state.combo = 1.0;
     state.stats.mistakeCount++;
     triggerScreenShake();
-    triggerStampArm('違規刪帖 // 觸犯高官特權', 'var(--crt-danger)');
-    playTone(130, 0.22, 'sawtooth');
-    showToast('🚨 觸犯《高官特權保護令》！遭扣薪 -₡20、和諧度 -14%！', 'danger');
+    triggerStampArm('衝撞高官 // 罰金 -₡20', 'var(--crt-danger)');
+    playMechanicalStampSound(false);
+    showToast(`🚨 警告！你刪除了真實高官的發言，遭內務部重罰 -₡${BALANCE_CONFIG.penalties.purgeVipCredits}、和諧度 -${BALANCE_CONFIG.penalties.purgeVipHarmony}%！`, 'danger');
     removePacket(pkt.uid);
     updateDashboardUI();
     checkImmediateGameOver();
@@ -1287,27 +1591,32 @@ function handlePurgeAction() {
 
   if (pkt.type === 'moral_dilemma') {
     const themeMult = getCurrentDayTheme().bountyMult;
-    const reward = Math.round(16 * themeMult);
+    const reward = Math.round(BALANCE_CONFIG.rewards.purgeMoralBase * state.combo * themeMult);
     state.credits += reward;
     state.dailyEarned += reward;
-    state.harmony = Math.min(100, state.harmony + 4);
+    state.harmony = Math.min(100, state.harmony + 3);
+    state.combo = Math.min(2.5, +(state.combo + 0.1).toFixed(2));
     state.stats.purgedCount++;
     if (pkt.moralPurgeLog) recordKeyDecision(pkt.moralPurgeLog);
     triggerScreenShake();
-    triggerStampArm('照章塗銷 // 領取賞金', 'var(--crt-danger)');
-    playTone(580, 0.08);
-    showToast(`✖ 已按規矩塗銷該則訊息，獲得賞金 +₡${reward}（和諧 +4%）`);
+    triggerStampArm(`塗銷存檔 // +₡${reward}`, 'var(--crt-primary)');
+    playMechanicalStampSound(true);
+    showToast(`✖ 已按規矩塗銷求助訊息，領取聯邦賞金 +₡${reward}。`);
     removePacket(pkt.uid);
     updateDashboardUI();
     return;
   }
 
   if (pkt.type === 'impostor') {
-    state.credits += 10;
-    state.dailyEarned += 10;
+    const reward = BALANCE_CONFIG.rewards.purgeImpostorMissed;
+    state.credits += reward;
+    state.dailyEarned += reward;
+    state.harmony = Math.min(100, state.harmony + 2);
     state.stats.purgedCount++;
-    triggerStampArm('已塗銷 // 錯失抓捕賞金', 'var(--crt-warn)');
-    showToast('⚠️ 已刪除冒牌高官貼文（+₡10），若先 [1] 核查再 [3] 逮捕可賺 ₡55！', 'warn');
+    triggerScreenShake();
+    triggerStampArm('僅作塗銷 // 放跑間諜主謀', 'var(--crt-warn)');
+    playMechanicalStampSound(true);
+    showToast(`⚠️ 已刪除冒牌高官貼文（+₡${reward}），但未執行 [3] 逮捕錯失了 ₡55 懸賞！`, 'warn');
     removePacket(pkt.uid);
     updateDashboardUI();
     return;
@@ -1316,519 +1625,665 @@ function handlePurgeAction() {
   const illegal = isPacketCurrentlyIllegal(pkt);
   if (illegal) {
     const themeMult = getCurrentDayTheme().bountyMult;
-    const reward = Math.round(14 * state.combo * themeMult);
+    const reward = Math.round(BALANCE_CONFIG.rewards.purgeViolationBase * state.combo * themeMult);
     state.credits += reward;
     state.dailyEarned += reward;
-    state.harmony = Math.min(100, state.harmony + 3);
-    state.combo = Math.min(2.5, +(state.combo + 0.12).toFixed(2));
+    state.harmony = Math.min(100, state.harmony + 4);
+    state.combo = Math.min(2.5, +(state.combo + 0.15).toFixed(2));
     state.stats.purgedCount++;
     triggerScreenShake();
-    triggerStampArm('違禁言論 // 塗銷刪除', 'var(--crt-danger)');
-    playTone(580, 0.08);
-    showToast(`✖ 已塗銷違禁訊息！獲得審查薪資 +₡${reward}`);
-  } else {
-    state.harmony = Math.max(0, state.harmony - 8);
-    state.credits = Math.max(0, state.credits - 8);
-    state.combo = 1.0;
-    state.stats.mistakeCount++;
-    triggerScreenShake();
-    triggerStampArm('誤刪良民貼文 // 扣薪處分', 'var(--crt-danger)');
-    playTone(160, 0.18, 'sawtooth');
-    showToast('❌ 誤刪合規良民貼文！和諧度 -8%、薪資 -₡8！', 'danger');
+    triggerStampArm(`塗銷存檔 // +₡${reward}`, 'var(--crt-danger)');
+    playMechanicalStampSound(true);
+    showToast(`✖ 成功塗銷違禁封包！賞金 +₡${reward} ｜ 連擊 x${state.combo.toFixed(2)}`);
+    removePacket(pkt.uid);
+    updateDashboardUI();
+
+    if (state.isTutorial && state.tutStep === 1) {
+      setupTutorialStep(2);
+    } else if (state.isTutorial && state.tutStep === 3) {
+      setupTutorialStep(4);
+    }
+    return;
   }
 
+  state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.purgeSafeHarmony);
+  state.credits = Math.max(0, state.credits - BALANCE_CONFIG.penalties.purgeSafeCredits);
+  state.combo = 1.0;
+  state.stats.mistakeCount++;
+  triggerScreenShake();
+  triggerStampArm('誤刪良民 // 扣薪 -₡8', 'var(--crt-danger)');
+  playMechanicalStampSound(false);
+  showToast(`⚠️ 誤刪無辜良民貼文！和諧度 -${BALANCE_CONFIG.penalties.purgeSafeHarmony}%、扣薪 -₡${BALANCE_CONFIG.penalties.purgeSafeCredits}`, 'danger');
   removePacket(pkt.uid);
   updateDashboardUI();
   checkImmediateGameOver();
-
-  if (state.isTutorial) {
-    if (state.tutStep === 1) setupTutorialStep(2);
-    else if (state.tutStep === 3) setupTutorialStep(4);
-  }
 }
 
-// ==================== 7. 互動式 4 步實機教學系統 ====================
+function triggerBulletTime() {
+  if (state.upgrades.overclock <= 0 && !state.isTutorial) {
+    showToast('⚠️ 尚未安裝【超頻主頻降速模組】，請於下班後在黑市購買！', 'warn');
+    return;
+  }
+  if (state.bulletTimeLeft > 0) return;
+  if (!consumeInk(15)) return;
+  state.bulletTimeLeft = 6.0;
+  playTone(280, 0.25, 'sawtooth', 0.045);
+  showToast('⚡ 超頻降速啟動！全頻道通訊流減速 70%（持續 6 秒）');
+  updateDashboardUI();
+}
+
+// ==================== 7. 五步互動式實機教學 ====================
 function clearTutorialSpotlights() {
   document.querySelectorAll('.tut-spotlight').forEach(el => el.classList.remove('tut-spotlight'));
 }
 
-function setupTutorialStep(step, subActionDone = false) {
+function setupTutorialStep(step, subPhase = false) {
   state.tutStep = step;
   clearTutorialSpotlights();
   const banner = document.getElementById('tutorial-hud-banner');
-  banner.classList.remove('hidden');
   const titleEl = document.getElementById('tut-step-title');
   const descEl = document.getElementById('tut-step-desc');
+  banner.classList.remove('hidden');
 
   if (step === 1) {
-    titleEl.textContent = '🎓 實機教學 1/4：鎖定違規貼文並塗銷';
-    if (!subActionDone) {
-      descEl.innerHTML = '請先點擊上方通訊流中的<strong>「罷工抗議」封包</strong>鎖定目標！';
-      if (state.packets.length === 0) {
-        spawnPacket(PACKET_POOL.find(p => p.author === '公民 #1102'), 86);
-      }
-      if (state.packets[0] && state.packets[0].el) state.packets[0].el.classList.add('tut-spotlight');
+    titleEl.textContent = '🎓 實機教學 1/5：識別暗號與塗銷刪除';
+    if (!subPhase) {
+      descEl.innerHTML = '操作提示：點擊下方含有<strong>禁詞「罷工」</strong>的封包選中它。';
+      state.packets = [];
+      document.getElementById('stream-container').innerHTML = '';
+      spawnPacket(PACKET_POOL.find(p => p.type === 'violation'), 145);
     } else {
-      descEl.innerHTML = '很好！現在按下底部紅色按鈕 <strong>[4] ✖ 塗銷刪除</strong> 消滅這則煽動罷工訊息！';
+      descEl.innerHTML = '已選中違規封包！現在請按下方<strong>【[4] ✖ 塗銷刪除】</strong>（或按鍵盤 <strong>4</strong>）將其銷毀！';
       document.getElementById('btn-stamp-purge').classList.add('tut-spotlight');
     }
   } else if (step === 2) {
-    titleEl.textContent = '🎓 實機教學 2/4：核查冒牌高官並簽發逮捕';
-    if (state.packets.length === 0) {
-      spawnPacket(PACKET_POOL.find(p => p.type === 'impostor'), 86);
-      selectPacket(state.packets[0].uid);
-    }
-    if (!subActionDone) {
-      descEl.innerHTML = '高官特權禁刪！請先按 <strong>[1] 🔍 核查卷宗</strong> 調閱其真實戶籍與 IP 跳板！';
+    titleEl.textContent = '🎓 實機教學 2/5：識破冒牌高官並逮捕';
+    if (!subPhase) {
+      descEl.innerHTML = '高官特權禁刪！請先點擊該高官封包，再按<strong>【[1] 🔍 核查卷宗】</strong>查驗其 IP 路由！';
+      state.packets = [];
+      document.getElementById('stream-container').innerHTML = '';
+      spawnPacket(PACKET_POOL.find(p => p.type === 'impostor'), 145);
       document.getElementById('btn-stamp-inspect').classList.add('tut-spotlight');
     } else {
-      descEl.innerHTML = '抓到偽造憑證了！請立即按 <strong>[3] 🚨 簽發逮捕</strong> 賺取 ₡55 賞金！';
+      descEl.innerHTML = '看右側檔案核查器：他的路由竟在貧民窟黑網咖！快按<strong>【[3] 🚨 簽發逮捕】</strong>賺取 ₡55 賞金！';
       document.getElementById('btn-stamp-arrest').classList.add('tut-spotlight');
     }
   } else if (step === 3) {
-    titleEl.textContent = '🎓 實機教學 3/4：Hex 封包底層透視鏡';
-    if (state.packets.length === 0) {
-      spawnPacket(PACKET_POOL.find(p => p.type === 'hex_trap'), 86);
-      selectPacket(state.packets[0].uid);
-    }
-    if (!subActionDone) {
-      descEl.innerHTML = '這則貼文表面歌功頌德，實則夾帶 HEX 編碼！請在右側<strong>「檔案核查器」拖動滑桿至 80% 以上</strong>！';
+    titleEl.textContent = '🎓 實機教學 3/5：HEX 十六進位暗碼透視';
+    if (!subPhase) {
+      descEl.innerHTML = '這則貼文夾帶了 <strong>[HEX加密負載]</strong>！請點擊選中它，並在右側「檔案核查器」將滑桿拉至 80% 以上！';
+      state.packets = [];
+      document.getElementById('stream-container').innerHTML = '';
+      spawnPacket(PACKET_POOL.find(p => p.type === 'hex_trap'), 145);
       document.getElementById('forensics-panel').classList.add('tut-spotlight');
     } else {
-      descEl.innerHTML = '暗碼已現形（埋設炸藥指令）！請按 <strong>[4] ✖ 塗銷刪除</strong>（或 [3] 逮捕）處置該封包！';
+      descEl.innerHTML = '已透視出爆破暗碼！請按<strong>【[4] ✖ 塗銷刪除】</strong>徹底銷毀！';
       document.getElementById('btn-stamp-purge').classList.add('tut-spotlight');
     }
   } else if (step === 4) {
-    titleEl.textContent = '🎓 實機教學 4/4：竄改牢騷通稿';
-    if (state.packets.length === 0) {
-      spawnPacket(PACKET_POOL.find(p => p.type === 'rewriteable'), 86);
-      selectPacket(state.packets[0].uid);
+    titleEl.textContent = '🎓 實機教學 4/5：雙模態竄改通稿';
+    if (!subPhase) {
+      descEl.innerHTML = '輕度牢騷可改寫為正能量宣傳！請點擊選中牢騷貼文，並按<strong>【[2] ✎ 竄改通稿】</strong>打開改寫模式選擇器。';
+      state.packets = [];
+      document.getElementById('stream-container').innerHTML = '';
+      spawnPacket(PACKET_POOL.find(p => p.type === 'rewriteable'), 145);
+      document.getElementById('btn-stamp-rewrite').classList.add('tut-spotlight');
+    } else {
+      descEl.innerHTML = '右側已打開雙模態編輯器！點選「<strong>忠誠潤飾</strong>」（不增起義信號）或「<strong>藏頭暗碼</strong>」（起義信號 +1）完成改寫！';
+      document.getElementById('forensics-panel').classList.add('tut-spotlight');
     }
-    descEl.innerHTML = '對於沒有違禁暗號的輕度牢騷，請按 <strong>[2] ✎ 竄改通稿</strong> 將其改寫為愛國宣傳！';
-    document.getElementById('btn-stamp-rewrite').classList.add('tut-spotlight');
+  } else if (step === 5) {
+    titleEl.textContent = '🎓 實機教學 5/5：道德抉擇與快速放行';
+    descEl.innerHTML = '發現【⚖️ 道德抉擇】求助封包！點擊選中後按右上角<strong>【[Enter] ✔ 放行】</strong>網開一面幫助市民！';
+    state.packets = [];
+    document.getElementById('stream-container').innerHTML = '';
+    const moralPkt = PACKET_POOL.find(p => p.type === 'moral_dilemma');
+    spawnPacket(moralPkt, 145);
+    selectPacket(state.packets[0].uid);
+    document.getElementById('btn-fixed-quick-allow').classList.add('tut-spotlight');
   }
 }
 
 function completeTutorial() {
-  clearTutorialSpotlights();
   state.isTutorial = false;
-  showToast('🎉 恭喜完成 4 項實機訓練！現在正式進入第 1 日早班執勤！');
+  state.tutStep = 0;
+  clearTutorialSpotlights();
+  document.getElementById('tutorial-hud-banner').classList.add('hidden');
+  playChord([440, 554.37, 659.25], 0.35, 'triangle');
+  showToast('🎉 恭喜完成全部 5 項實機教學！已為您獎勵 ₡20 實習津貼，正式進入第 1 日早班！');
+  state.credits += 20;
   startShift(1, false);
 }
 
-// ==================== 8. 部長突發特命、外景監視畫布與主迴圈 ====================
-
-function triggerMinisterDecree(forceRebel = false) {
-  let chosen;
-  if (forceRebel || !state.rebelContactUnlocked) {
-    chosen = MINISTER_DECREES.find(d => d.isRebelContact);
-  } else {
-    const pool = MINISTER_DECREES.filter(d => !d.isRebelContact);
-    chosen = pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  if (chosen.isRebelContact) {
-    state.rebelContactUnlocked = true;
-  }
-
+// ==================== 8. 部長突發特命與動態城市外景 ====================
+function triggerMinisterDecree() {
+  if (state.decree) return;
+  const pick = MINISTER_DECREES[Math.floor(Math.random() * MINISTER_DECREES.length)];
   state.decree = {
-    text: chosen.text,
-    words: chosen.words,
-    fastInk: chosen.fastInk,
-    timeLeft: 15
+    text: pick.text,
+    words: pick.words,
+    fastInk: pick.fastInk,
+    isRebelContact: pick.isRebelContact,
+    timeLeft: 15.0
   };
+  if (pick.isRebelContact) {
+    state.rebelContactUnlocked = true;
+    recordKeyDecision('在執勤期間暗中接通了地下反抗軍聯絡頻段。');
+  }
   const bar = document.getElementById('minister-decree-bar');
   bar.classList.remove('hidden');
-  document.getElementById('minister-decree-text').textContent = chosen.text;
-  document.getElementById('minister-decree-timer').textContent = '15s';
-  playTone(chosen.isRebelContact ? 780 : 980, 0.14, 'sawtooth');
-  showToast(chosen.isRebelContact ? '✊ 收到地下反抗軍加密接頭訊號！下班後可進行暗中資助！' : '📢 收到真理部最高緊急插播指令！', chosen.isRebelContact ? 'normal' : 'danger');
+  document.getElementById('minister-decree-text').textContent = pick.text;
+  updatePinnedRulesStrip();
+  playAlarmSound();
+  showToast(pick.isRebelContact ? '✊ 加密頻道異常接入！' : '📢 部長突發特命已發布！', pick.isRebelContact ? 'normal' : 'danger');
 }
 
-function renderCityscapeCanvas(nowMs) {
+function renderCityscapeCanvas() {
   const canvas = document.getElementById('cityscape-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
-  const { primary, danger } = getThemeColors();
+  const { primary, dim, danger } = getThemeColors();
 
   ctx.fillStyle = '#010703';
   ctx.fillRect(0, 0, w, h);
 
-  const buildings = [
-    { x: 6, w: 16, h: 42 },
-    { x: 24, w: 18, h: 58 },
-    { x: 44, w: 15, h: 36 },
-    { x: 61, w: 21, h: 50 }
+  const now = performance.now() * 0.001;
+  ctx.fillStyle = dim;
+  const blds = [
+    [4, 34, 14, 42],
+    [20, 24, 16, 52],
+    [38, 12, 14, 64],
+    [55, 28, 15, 48],
+    [72, 36, 14, 40]
   ];
+  blds.forEach(([x, y, bw, bh]) => ctx.fillRect(x, y, bw, bh));
+
   ctx.strokeStyle = primary;
   ctx.lineWidth = 1;
-  buildings.forEach((b, idx) => {
-    ctx.strokeRect(b.x, h - b.h, b.w, b.h);
-    if (idx === 1) {
-      ctx.fillStyle = Math.floor(nowMs / 400) % 2 === 0 ? danger : primary;
-      ctx.fillRect(b.x + 7, h - b.h - 4, 4, 3);
-    }
-  });
-
-  const beamX = 45 + Math.sin(nowMs * 0.0022) * 36;
-  ctx.strokeStyle = state.harmony < 40 ? danger : primary;
   ctx.beginPath();
-  ctx.moveTo(33, h - 58);
-  ctx.lineTo(beamX, h);
+  ctx.moveTo(45, 4);
+  ctx.lineTo(45, 12);
   ctx.stroke();
 
-  const statusLabel = document.getElementById('ui-city-status');
-  if (state.harmony < 45) {
-    statusLabel.textContent = '🔥動盪';
-    statusLabel.style.color = danger;
-    ctx.fillStyle = danger;
-    for (let f = 0; f < 5; f++) {
-      const fx = 12 + f * 17;
-      const fy = h - 4 - ((Math.floor(nowMs / 120) + f) % 5);
-      ctx.fillRect(fx, fy, 3, 3);
+  if (Math.floor(now * 2) % 2 === 0) {
+    ctx.fillStyle = state.harmony < 35 ? danger : primary;
+    ctx.fillRect(44, 3, 3, 3);
+  }
+
+  const beamX = 45 + Math.sin(now * 1.4) * 38;
+  ctx.fillStyle = 'rgba(51, 255, 102, 0.14)';
+  ctx.beginPath();
+  ctx.moveTo(45, 12);
+  ctx.lineTo(beamX - 10, h);
+  ctx.lineTo(beamX + 10, h);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = primary;
+  for (let i = 0; i < 14; i++) {
+    const sx = (i * 19 + now * 16) % w;
+    const sy = (i * 23 + now * 22) % h;
+    ctx.fillRect(sx, sy, 1.5, 1.5);
+  }
+
+  const cityStatusEl = document.getElementById('ui-city-status');
+  if (cityStatusEl) {
+    if (state.harmony < 25) {
+      cityStatusEl.textContent = '暴動';
+      cityStatusEl.style.color = 'var(--crt-danger)';
+    } else if (state.harmony < 55) {
+      cityStatusEl.textContent = '戒嚴';
+      cityStatusEl.style.color = 'var(--crt-warn)';
+    } else {
+      cityStatusEl.textContent = '靜默';
+      cityStatusEl.style.color = 'var(--crt-primary)';
     }
-  } else {
-    statusLabel.textContent = '戒嚴';
-    statusLabel.style.color = 'var(--crt-warn)';
   }
 }
 
+// ==================== 9. 儀表板更新與主迴圈 ====================
 function updateDashboardUI() {
-  document.getElementById('ui-day').textContent = `第 ${state.day} 天`;
-  document.getElementById('ui-harmony').textContent = `${Math.round(state.harmony)}%`;
-  document.getElementById('bar-harmony').style.width = `${Math.max(0, Math.min(100, state.harmony))}%`;
-  document.getElementById('bar-harmony').style.background = state.harmony < 35 ? 'var(--crt-danger)' : 'var(--crt-primary)';
-
-  const inkPct = Math.round((state.ink / state.maxInk) * 100);
-  document.getElementById('ui-ink').textContent = `${inkPct}%`;
-  document.getElementById('bar-ink').style.width = `${Math.max(0, Math.min(100, inkPct))}%`;
-
-  const inkCell = document.getElementById('cell-ink-box');
-  const inkLabel = document.getElementById('ui-ink-label');
-  if (state.combo >= 2.0) {
-    inkCell.classList.add('fever-glow');
-    inkLabel.textContent = '算力(半耗)';
-    inkLabel.style.color = 'var(--crt-warn)';
-  } else {
-    inkCell.classList.remove('fever-glow');
-    inkLabel.textContent = '終端算力';
-    inkLabel.style.color = '';
+  const dayText = `第 ${state.day} 天`;
+  if (uiCache.day !== dayText) {
+    uiCache.day = dayText;
+    document.getElementById('ui-day').textContent = dayText;
   }
 
-  document.getElementById('ui-credits').textContent = `₡${state.credits}`;
-  document.getElementById('ui-combo-badge').textContent = state.combo >= 2.0
-    ? `🔥 FEVER x${state.combo.toFixed(2)}`
-    : `COMBO x${state.combo.toFixed(2)}`;
+  const harmRounded = Math.round(state.harmony);
+  if (uiCache.harmony !== harmRounded) {
+    uiCache.harmony = harmRounded;
+    document.getElementById('ui-harmony').textContent = `${harmRounded}%`;
+    const barHarmony = document.getElementById('bar-harmony');
+    barHarmony.style.width = `${harmRounded}%`;
+    barHarmony.style.background = harmRounded < 30 ? 'var(--crt-danger)' : 'var(--crt-primary)';
+  }
 
-  const timerEl = document.getElementById('ui-shift-timer');
-  if (state.isTutorial) {
-    timerEl.textContent = '教學模式';
-  } else if (state.isShiftOvertime) {
-    timerEl.textContent = `收尾：剩 ${state.packets.length} 則`;
-  } else {
-    timerEl.textContent = `TIME: ${Math.ceil(state.shiftTimeLeft)}s`;
+  const inkPct = Math.round((state.ink / state.maxInk) * 100);
+  const isFever = state.combo >= 2.0;
+  if (uiCache.inkPct !== inkPct || uiCache.fever !== isFever) {
+    uiCache.inkPct = inkPct;
+    uiCache.fever = isFever;
+    document.getElementById('ui-ink').textContent = `${inkPct}%`;
+    document.getElementById('bar-ink').style.width = `${inkPct}%`;
+    const inkLabel = document.getElementById('ui-ink-label');
+    const inkBox = document.getElementById('cell-ink-box');
+    if (inkLabel && inkBox) {
+      inkLabel.textContent = isFever ? '算力⚡耗能減半' : '終端算力';
+      inkBox.classList.toggle('fever-glow', isFever);
+    }
+  }
+
+  if (uiCache.credits !== state.credits) {
+    uiCache.credits = state.credits;
+    document.getElementById('ui-credits').textContent = `₡${state.credits}`;
+  }
+
+  const comboText = isFever ? `⚡ FEVER x${state.combo.toFixed(2)}` : `COMBO x${state.combo.toFixed(2)}`;
+  if (uiCache.combo !== comboText) {
+    uiCache.combo = comboText;
+    const comboBadge = document.getElementById('ui-combo-badge');
+    comboBadge.textContent = comboText;
+    comboBadge.style.color = isFever ? 'var(--crt-warn)' : 'var(--crt-danger)';
+  }
+
+  const timerText = state.isShiftOvertime ? 'OVERTIME' : `TIME: ${Math.ceil(state.shiftTimeLeft)}s`;
+  if (uiCache.timer !== timerText) {
+    uiCache.timer = timerText;
+    document.getElementById('ui-shift-timer').textContent = timerText;
+  }
+
+  const hasSel = getSelectedPacket() !== null;
+  if (uiCache.hasSelection !== hasSel) {
+    uiCache.hasSelection = hasSel;
+    const quickAllowBtn = document.getElementById('btn-fixed-quick-allow');
+    if (quickAllowBtn) quickAllowBtn.disabled = !hasSel;
+  }
+
+  const martyrReady = state.day >= BALANCE_CONFIG.endings.martyrMinDay &&
+                      state.harmony <= BALANCE_CONFIG.endings.martyrWarningHarmony &&
+                      state.stats.rebelSignalsSent >= BALANCE_CONFIG.endings.martyrMinSignals;
+  if (uiCache.martyrReady !== martyrReady) {
+    uiCache.martyrReady = martyrReady;
+    const alertBadge = document.getElementById('ui-martyr-alert');
+    if (alertBadge) alertBadge.classList.toggle('hidden', !martyrReady);
   }
 
   const btBtn = document.getElementById('btn-bullet-time');
-  if (state.bulletTimeLeft > 0) {
-    btBtn.textContent = `⚡ ${state.bulletTimeLeft.toFixed(0)}s`;
-    btBtn.disabled = true;
-  } else {
-    btBtn.textContent = '⚡ 降速';
-    btBtn.disabled = false;
+  const btKey = `${state.bulletTimeLeft > 0 ? Math.ceil(state.bulletTimeLeft) : 0}_${state.upgrades.overclock}`;
+  if (btBtn && uiCache.bt !== btKey) {
+    uiCache.bt = btKey;
+    if (state.bulletTimeLeft > 0) {
+      btBtn.textContent = `⚡ ${state.bulletTimeLeft.toFixed(0)}s`;
+    } else if (state.upgrades.overclock > 0) {
+      btBtn.textContent = '⚡ 降速';
+    } else {
+      btBtn.textContent = '⚡ 未購';
+    }
   }
 }
 
-function checkImmediateGameOver() {
-  if (state.isTutorial || state.verdict.active) return;
-  if (state.harmony <= 0) {
-    state.isShiftRunning = false;
-    startFinalVerdict('harmony_zero');
-    return;
-  }
-  // 結局 VIII：真理殉道者（後期和諧度跌破 20% 且起義信號 >= 5 時發動全城直播自爆）
-  if (state.day >= 5 && state.harmony <= 18 && state.stats.rebelSignalsSent >= 5) {
-    state.isShiftRunning = false;
-    startFinalVerdict('truth_martyr');
-  }
-}
+function mainGameLoop(now) {
+  const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
 
-function gameLoop(nowMs) {
-  const dt = Math.min(0.1, (nowMs - lastFrameTime) / 1000);
-  lastFrameTime = nowMs;
+  if (!document.getElementById('intro-stage-cutscene').classList.contains('hidden')) {
+    renderCutsceneCanvas();
+  }
 
-  renderCutsceneCanvas();
-  renderVerdictRitualCanvas();
-  renderEndingCinemaCanvas();
+  if (state.endingAnim.active) {
+    renderEndingCinemaCanvas();
+  }
 
   if (state.verdict.active) {
-    state.verdict.tick++;
-    state.verdict.timeLeft = Math.max(0, state.verdict.timeLeft - dt);
-    const secCeil = Math.ceil(state.verdict.timeLeft);
-    if (secCeil < state.verdict.lastBeepSec && secCeil > 0) {
-      state.verdict.lastBeepSec = secCeil;
-      playTone(secCeil <= 3 ? 880 : 520, 0.06, 'square');
-    }
-    document.getElementById('verdict-countdown-text').textContent = `${state.verdict.timeLeft.toFixed(1)}s`;
-    document.getElementById('verdict-timer-bar').style.width = `${(state.verdict.timeLeft / 10.0) * 100}%`;
-    if (state.verdict.timeLeft <= 0) {
-      confirmFinalVerdict();
-    }
+    updateFinalVerdictLoop(dt);
   }
 
   if (state.isShiftRunning) {
-    renderCityscapeCanvas(nowMs);
+    renderCityscapeCanvas();
 
-    if (!state.isTutorial) {
+    const pressOpen = !document.getElementById('morning-press-overlay').classList.contains('hidden');
+
+    if (!state.isTutorial && !pressOpen) {
       if (!state.isShiftOvertime) {
-        state.shiftTimeLeft -= dt;
+        state.shiftTimeLeft = Math.max(0, state.shiftTimeLeft - dt);
+
+        if (!state.decreeTriggeredThisShift && state.shiftTimeLeft < 34) {
+          state.decreeTriggeredThisShift = true;
+          triggerMinisterDecree();
+        }
+
         if (state.shiftTimeLeft <= 0) {
-          state.shiftTimeLeft = 0;
           state.isShiftOvertime = true;
-          if (state.packets.length > 0) {
-            playTone(620, 0.12);
-            showToast(`🔔 下班鈴響！已停止接收新封包，請處理完畫面上剩餘 ${state.packets.length} 則訊息後下班！`, 'warn');
-          }
+          showToast('🔔 下班鐘聲響起！請處理完螢幕上剩餘封包即可下班結算！', 'warn');
         }
-      }
-
-      if (state.isShiftOvertime && state.packets.length === 0) {
-        state.isShiftOvertime = false;
-        endShiftAndOpenShop();
-        mainLoopRaf = requestAnimationFrame(gameLoop);
-        return;
-      }
-
-      if (!state.isShiftOvertime && !state.decreeTriggeredThisShift && state.shiftTimeLeft <= GAME_CONFIG.shiftDuration * 0.55) {
-        state.decreeTriggeredThisShift = true;
-        triggerMinisterDecree(false);
-      }
-
-      if (state.decree) {
-        state.decree.timeLeft -= dt;
-        const timerEl = document.getElementById('minister-decree-timer');
-        if (timerEl) timerEl.textContent = `${Math.max(0, Math.ceil(state.decree.timeLeft))}s`;
-        if (state.decree.timeLeft <= 0) {
-          state.decree = null;
-          document.getElementById('minister-decree-bar').classList.add('hidden');
-        }
-      }
-
-      const coolingMult = (1 + state.upgrades.cooling * 0.45) * (state.decree && state.decree.fastInk ? 2.0 : 1.0);
-      state.ink = Math.min(state.maxInk, state.ink + dt * 7.5 * coolingMult);
-
-      if (!state.isShiftOvertime) {
-        state.spawnTimerMs -= dt * 1000;
-        if (state.spawnTimerMs <= 0) {
-          spawnPacket();
-          const purgePace = getCurrentDayTheme().bias === 'purge' ? 0.82 : 1.0;
-          state.spawnTimerMs = Math.max(1050, (GAME_CONFIG.spawnIntervalMs - (state.day - 1) * 100) * purgePace);
-        }
+      } else if (state.packets.length === 0) {
+        endShiftAndOpenNightShop();
       }
     }
+
+    if (state.decree) {
+      state.decree.timeLeft -= dt;
+      document.getElementById('minister-decree-timer').textContent = `${Math.max(0, state.decree.timeLeft).toFixed(1)}s`;
+      if (state.decree.timeLeft <= 0) {
+        state.decree = null;
+        document.getElementById('minister-decree-bar').classList.add('hidden');
+        updatePinnedRulesStrip();
+        showToast('📢 部長突發特命時效已過，恢復常規審查。');
+      }
+    }
+
+    const inkRegenRate = (5.0 + state.upgrades.cooling * 2.5) * (state.decree && state.decree.fastInk ? 2 : 1);
+    state.ink = Math.min(state.maxInk, state.ink + inkRegenRate * dt);
 
     if (state.bulletTimeLeft > 0) {
       state.bulletTimeLeft = Math.max(0, state.bulletTimeLeft - dt);
     }
+
     if (state.microFreezeLeft > 0) {
       state.microFreezeLeft = Math.max(0, state.microFreezeLeft - dt);
     }
 
-    let speedMultiplier = 1.0;
-    if (state.bulletTimeLeft > 0) speedMultiplier = 0.3;
-    else if (state.microFreezeLeft > 0) speedMultiplier = 0.25;
-    if (state.isTutorial) speedMultiplier = 0;
-
-    const purgeSpeedBoost = getCurrentDayTheme().bias === 'purge' ? 1.18 : 1.0;
-    const currentSpeed = (GAME_CONFIG.baseDriftSpeed + (state.day - 1) * 3.5) * speedMultiplier * purgeSpeedBoost;
-    const MIN_GAP = 16;
-
-    for (let i = 0; i < state.packets.length; i++) {
-      const pkt = state.packets[i];
-      let nextY = pkt.y - currentSpeed * dt;
-      if (i > 0) {
-        const prev = state.packets[i - 1];
-        const prevH = (prev.el && prev.el.offsetHeight) ? prev.el.offsetHeight : 76;
-        const minAllowedY = prev.y + prevH + MIN_GAP;
-        if (nextY < minAllowedY) nextY = minAllowedY;
+    if (!state.isTutorial && !state.isShiftOvertime && !pressOpen) {
+      state.spawnTimerMs -= dt * 1000;
+      const interval = Math.max(1150, GAME_CONFIG.spawnIntervalMs - (state.day - 1) * 110);
+      if (state.spawnTimerMs <= 0) {
+        spawnPacket();
+        state.spawnTimerMs = interval;
       }
-      pkt.y = nextY;
-      if (pkt.el) pkt.el.style.top = `${pkt.y}px`;
     }
 
-    if (!state.isTutorial && state.packets.length > 0) {
-      const topPkt = state.packets[0];
-      if (topPkt.y <= -14) {
-        evaluatePacketCrossedTop(topPkt, false);
+    if (!state.isTutorial && !pressOpen) {
+      const slowFactor = state.bulletTimeLeft > 0 ? 0.3 : (state.microFreezeLeft > 0 ? 0.35 : 1.0);
+      const speed = (GAME_CONFIG.baseDriftSpeed + (state.day - 1) * 1.6) * slowFactor;
+      const MIN_GAP = 16;
+
+      for (let i = 0; i < state.packets.length; i++) {
+        const p = state.packets[i];
+        let nextY = p.y - speed * dt;
+        if (i > 0) {
+          const prev = state.packets[i - 1];
+          const prevH = (prev.el && prev.el.offsetHeight) ? prev.el.offsetHeight : 76;
+          const minAllowedY = prev.y + prevH + MIN_GAP;
+          if (nextY < minAllowedY) nextY = minAllowedY;
+        }
+        p.y = nextY;
+        if (p.el) p.el.style.top = `${p.y}px`;
       }
+
+      const crossed = state.packets.filter(p => p.y <= 4);
+      crossed.forEach(p => evaluatePacketCrossedTop(p, false));
     }
 
     updateDashboardUI();
   }
 
-  mainLoopRaf = requestAnimationFrame(gameLoop);
+  mainLoopRaf = requestAnimationFrame(mainGameLoop);
 }
 
-// ==================== 9. 下班結算與九大結局三幕式電影系統 ====================
-function endShiftAndOpenShop() {
+// ==================== 10. 下班結算、家屬健康系統、黑市升級與九大結局判定 ====================
+function checkImmediateGameOver() {
+  if (state.isTutorial) return false;
+  if (state.harmony <= 0) {
+    state.isShiftRunning = false;
+    if (state.day >= BALANCE_CONFIG.endings.martyrMinDay &&
+        state.stats.rebelSignalsSent >= BALANCE_CONFIG.endings.martyrMinSignals) {
+      recordKeyDecision('在和諧指數徹底崩潰、特警破門前按下了全城強制直播按鈕！');
+      enterFinalVerdictStage('truth_martyr');
+    } else {
+      enterFinalVerdictStage('harmony_zero');
+    }
+    return true;
+  }
+  return false;
+}
+
+function endShiftAndOpenNightShop() {
   state.isShiftRunning = false;
+  state.isShiftOvertime = false;
+  state.endingAnim.active = false;
+  state.verdict.active = false;
+  state.packets = [];
+  document.getElementById('stream-container').innerHTML = '';
+
   state.family.coalBought = false;
   state.family.medsBought = false;
   state.family.meatBought = false;
 
   ['intro-stage-boot', 'intro-stage-cutscene', 'intro-stage-dossier', 'intro-stage-lobby', 'game-workstation', 'final-verdict-screen', 'ending-cinema-screen', 'ending-screen']
     .forEach(id => document.getElementById(id).classList.add('hidden'));
-  document.getElementById('crt-monitor-root').classList.remove('in-game-lock');
   document.getElementById('night-shop-screen').classList.remove('hidden');
+  document.getElementById('crt-monitor-root').classList.remove('in-game-lock');
   scrollToTopInstant();
 
-  document.getElementById('night-summary-title').textContent = `🌙 第 ${state.day} 日班次結算 // 生存配給與黑市交易`;
+  const theme = getCurrentDayTheme();
+  document.getElementById('night-summary-title').textContent = `🌙 第 ${state.day} 日【${theme.name}】班次結算`;
   document.getElementById('night-harmony-status').textContent = `和諧度：${Math.round(state.harmony)}%`;
 
   document.getElementById('night-report-box').innerHTML = `
-    <div>📊 <strong>今日執勤績效：</strong>放行合規 <strong>${state.stats.safeAllowedCount}</strong> 則 ｜ 塗銷違規 <strong>${state.stats.purgedCount}</strong> 則 ｜ 竄改通稿 <strong>${state.stats.rewrittenCount}</strong> 則 ｜ 抓捕主謀 <strong>${state.stats.arrestedCount}</strong> 人</div>
-    <div>💰 <strong>今日薪資與賞金總收入：</strong>+₡${state.dailyEarned} ｜ 失職紀錄：${state.stats.mistakeCount} 次</div>
+    <div>📊 <strong>今日執勤績效總結</strong>：</div>
+    <div>• 放行合規：${state.stats.safeAllowedCount} 則 ｜ 塗銷違禁：${state.stats.purgedCount} 則 ｜ 竄改通稿：${state.stats.rewrittenCount} 則</div>
+    <div>• 精準逮捕間諜/通緝犯：${state.stats.arrestedCount} 名 ｜ 審查失誤：${state.stats.mistakeCount} 次 ｜ 今日總收入：<strong>+₡${state.dailyEarned}</strong></div>
+    <div>• 累計起義火種信號：<strong>${state.stats.rebelSignalsSent}</strong> ｜ 累計道德放行：<strong>${state.moralAllowedCount}</strong> 次</div>
   `;
 
-  const bribeAmount = 40 + state.day * 5;
-  document.getElementById('bribe-offer-text').textContent = `地下中間人塞來紙條：「把今天攔截到的高層醜聞報告壓下來，這袋 ₡${bribeAmount} 封口費 就是你的（和諧度 -10%）。」`;
-  const accBtn = document.getElementById('btn-accept-bribe');
-  const rejBtn = document.getElementById('btn-reject-bribe');
-  accBtn.textContent = `💰 收下賄賂 (+₡${bribeAmount} / 和諧 -10%)`;
-  accBtn.disabled = false;
-  rejBtn.disabled = false;
+  const bribeAmount = BALANCE_CONFIG.shop.bribeBase + state.day * BALANCE_CONFIG.shop.bribePerDay;
+  document.getElementById('bribe-offer-box').classList.remove('hidden');
+  document.getElementById('bribe-offer-text').textContent =
+    `🕵️ 匿名中間人透過管道塞來紙條：「幫第 1 區商會抹掉走私紀錄，這筆封口費 (+₡${bribeAmount}) 歸你，但和諧指數會下降 ${BALANCE_CONFIG.shop.bribeHarmonyLoss}%。」`;
+  document.getElementById('btn-accept-bribe').disabled = false;
+  document.getElementById('btn-reject-bribe').disabled = false;
+
+  const rebelBox = document.getElementById('rebel-funding-box');
+  if (state.rebelContactUnlocked || state.stats.rebelSignalsSent > 0) {
+    rebelBox.classList.remove('hidden');
+    document.getElementById('rebel-signal-count').textContent = state.stats.rebelSignalsSent;
+    const fundBtn = document.getElementById('btn-fund-rebellion');
+    fundBtn.disabled = false;
+    fundBtn.textContent = `✊ 暗中資助反抗軍 (-₡${BALANCE_CONFIG.shop.rebelFundPrice} / 起義信號 +${BALANCE_CONFIG.shop.rebelFundSignals})`;
+  } else {
+    rebelBox.classList.add('hidden');
+  }
 
   updateNightShopUI();
+  playChord([330, 392, 493.88], 0.35, 'triangle');
 }
 
 function updateNightShopUI() {
-  const rent = GAME_CONFIG.dailyRent;
-  const disposable = state.credits - rent;
-
   document.getElementById('night-credits-display').textContent = `₡${state.credits}`;
+  const afterRent = state.credits - GAME_CONFIG.dailyRent;
   const afterRentEl = document.getElementById('night-after-rent-display');
-  afterRentEl.textContent = disposable >= 0
-    ? `扣租(₡${rent})後可支配：₡${disposable}`
-    : `⚠️ 距離房租(₡${rent})還差：₡${Math.abs(disposable)}`;
-  afterRentEl.style.color = disposable >= 0 ? 'var(--crt-warn)' : 'var(--crt-danger)';
-
-  const advBtn = document.getElementById('btn-emergency-advance');
-  if (advBtn) advBtn.classList.toggle('hidden', disposable >= 0);
+  if (afterRent >= 0) {
+    afterRentEl.textContent = `扣租(₡${GAME_CONFIG.dailyRent})後可支配：₡${afterRent}`;
+    afterRentEl.style.color = 'var(--crt-primary)';
+  } else {
+    afterRentEl.textContent = `⚠️ 尚缺房租：₡${Math.abs(afterRent)}（請預支薪資或節省開支）`;
+    afterRentEl.style.color = 'var(--crt-danger)';
+  }
 
   document.getElementById('night-rent-breakdown').innerHTML = `
-    <div style="font-weight:bold; color:var(--crt-warn); margin-bottom:2px;">🧾 國宅與生存開銷明細：</div>
-    <div>• 當前持有現金：<strong>₡${state.credits}</strong> － 國宅強制房租：<strong>₡${rent}</strong> ＝ <strong>${disposable >= 0 ? `剩餘 ₡${disposable} 可自由採購` : '警告：現金不足以支付明日房租！'}</strong></div>
+    <div>🏠 <strong>今夜生存帳單明細</strong>：國宅 404B 強制扣租 <strong>-₡${GAME_CONFIG.dailyRent}</strong>（點擊下方按鈕開始下一日時自動扣除）</div>
   `;
 
-  const momPreview = Math.min(100, Math.max(0, state.family.momHealth - 18 + (state.family.coalBought ? 28 : 0)));
-  const sisPreview = Math.min(100, Math.max(0, state.family.sisHealth - 18 + (state.family.medsBought ? 30 : 0)));
-  const foodPreview = Math.min(100, Math.max(0, state.family.foodLevel - 18 + (state.family.meatBought ? 28 : 0)));
+  const momHp = state.family.momHealth;
+  const sisHp = state.family.sisHealth;
+  const foodHp = state.family.foodLevel;
+  document.getElementById('val-mom-hp').textContent = `${momHp}%`;
+  document.getElementById('bar-mom-hp').style.width = `${momHp}%`;
+  document.getElementById('bar-mom-hp').style.background = momHp <= 35 ? 'var(--crt-danger)' : 'var(--crt-primary)';
 
-  document.getElementById('val-mom-hp').textContent = `${momPreview}%`;
-  document.getElementById('bar-mom-hp').style.width = `${momPreview}%`;
-  document.getElementById('val-sis-hp').textContent = `${sisPreview}%`;
-  document.getElementById('bar-sis-hp').style.width = `${sisPreview}%`;
-  document.getElementById('val-fam-food').textContent = `${foodPreview}%`;
-  document.getElementById('bar-fam-food').style.width = `${foodPreview}%`;
+  document.getElementById('val-sis-hp').textContent = `${sisHp}%`;
+  document.getElementById('bar-sis-hp').style.width = `${sisHp}%`;
+  document.getElementById('bar-sis-hp').style.background = sisHp <= 35 ? 'var(--crt-danger)' : 'var(--crt-primary)';
 
-  const notes = [];
-  if (state.family.coalBought) notes.push('🔥 爐火燃起了暖意，母親：「這批煤塊真耐燒，腿上的風濕今晚總算沒再鑽心地疼了。」');
-  else notes.push('❄️ 窗框結滿厚霜，母親裹緊舊棉被低聲咳嗽，暖氣煤塊已見底。');
+  document.getElementById('val-fam-food').textContent = `${foodHp}%`;
+  document.getElementById('bar-fam-food').style.width = `${foodHp}%`;
+  document.getElementById('bar-fam-food').style.background = foodHp <= 35 ? 'var(--crt-danger)' : 'var(--crt-primary)';
 
-  if (state.family.medsBought) notes.push('💊 妹妹小語吸入進口噴霧後呼吸平穩了許多：「哥，謝謝你，我明天一定乖乖在家等你下班。」');
-  else notes.push('⚠️ 小語的氣喘噴霧所剩無幾，寒夜裡的每一次喘息都讓人揪心。');
-
-  if (state.family.meatBought) notes.push('🥫 熱騰騰的燉肉罐頭讓一家人恢復了體力。');
-
-  document.getElementById('family-status-note').innerHTML = notes.join('<br/>');
-
-  const medsBtn = document.getElementById('btn-buy-meds');
-  medsBtn.innerHTML = state.medsDiscountActive
-    ? `💊 買進口氣喘藥 (半價 ₡14！) <span id="status-meds" style="font-size:0.69rem; opacity:0.8;">${state.family.medsBought ? '[已購買 ✔]' : '[未購]'}</span>`
-    : `💊 買進口氣喘藥 (₡28) <span id="status-meds" style="font-size:0.69rem; opacity:0.8;">${state.family.medsBought ? '[已購買 ✔]' : '[未購]'}</span>`;
-
-  document.getElementById('status-coal').textContent = state.family.coalBought ? '[已購買 ✔]' : '[未購]';
-  document.getElementById('status-meat').textContent = state.family.meatBought ? '[已購買 ✔]' : '[未購]';
-
-  const rebelBox = document.getElementById('rebel-funding-box');
-  if (rebelBox) {
-    rebelBox.classList.toggle('hidden', !state.rebelContactUnlocked);
-    document.getElementById('rebel-signal-count').textContent = state.stats.rebelSignalsSent;
-    const fundBtn = document.getElementById('btn-fund-rebellion');
-    if (fundBtn) {
-      fundBtn.disabled = state.stats.rebelFundedToday;
-      fundBtn.textContent = state.stats.rebelFundedToday
-        ? '✊ 今晚已秘密匯出起義物資資金 ✔'
-        : '✊ 暗中資助反抗軍 (-₡30 / 起義信號 +2)';
-    }
+  // 夜間溫情微對話反饋
+  const noteEl = document.getElementById('family-status-note');
+  if (state.family.coalBought && state.family.meatBought) {
+    noteEl.innerHTML = `<span style="color:var(--crt-primary);">🔥 溫情時刻：壁爐裡煤塊燒得劈啪作響，小語捧著熱肉湯微笑說：「哥哥，今晚被窩好暖和，我幫你留了一塊烤馬鈴薯在桌上！」</span>`;
+  } else if (state.family.medsBought) {
+    noteEl.innerHTML = `<span style="color:var(--crt-primary);">💊 溫情時刻：吸過進口氣喘噴霧後，小語的呼吸終於平穩下來，母親輕聲說：「辛苦你了孩子，外頭風雪大，早點歇息吧。」</span>`;
+  } else if (momHp <= 35 || sisHp <= 35 || foodHp <= 35) {
+    noteEl.innerHTML = `<span style="color:var(--crt-danger);">🚨 危急警報：家屬健康或體力已跌破警戒線！若今晚未購買對應物資，入夜消耗 (-${BALANCE_CONFIG.family.nightlyDecay}%) 將導致親人撐不過寒冬！</span>`;
+  } else {
+    noteEl.innerHTML = `<span style="opacity:0.9;">💡 提示：每晚睡覺時三項數值均會自然消耗 ${BALANCE_CONFIG.family.nightlyDecay}%，購買煤塊(+${BALANCE_CONFIG.family.coalHeal}%)、氣喘藥(+${BALANCE_CONFIG.family.medsHeal}%)或肉罐頭(+${BALANCE_CONFIG.family.meatHeal}%)可及時回血。</span>`;
   }
+
+  const medsPrice = state.medsDiscountActive ? BALANCE_CONFIG.shop.medsDiscountPrice : BALANCE_CONFIG.shop.medsPrice;
+  const btnCoal = document.getElementById('btn-buy-coal');
+  const btnMeds = document.getElementById('btn-buy-meds');
+  const btnMeat = document.getElementById('btn-buy-meat');
+
+  btnCoal.innerHTML = `🔥 買暖氣煤塊 (₡${BALANCE_CONFIG.shop.coalPrice}) <span style="font-size:0.69rem; opacity:0.85;">${state.family.coalBought ? '[已購 ✓]' : '[未購]'}</span>`;
+  btnMeds.innerHTML = `💊 買進口氣喘藥 (₡${medsPrice}${state.medsDiscountActive ? ' 半價券' : ''}) <span style="font-size:0.69rem; opacity:0.85;">${state.family.medsBought ? '[已購 ✓]' : '[未購]'}</span>`;
+  btnMeat.innerHTML = `🥫 買黑市肉罐頭 (₡${BALANCE_CONFIG.shop.meatPrice}) <span style="font-size:0.69rem; opacity:0.85;">${state.family.meatBought ? '[已購 ✓]' : '[未購]'}</span>`;
+
+  btnCoal.disabled = state.family.coalBought || state.credits < BALANCE_CONFIG.shop.coalPrice;
+  btnMeds.disabled = state.family.medsBought || state.credits < medsPrice;
+  btnMeat.disabled = state.family.meatBought || state.credits < BALANCE_CONFIG.shop.meatPrice;
+
+  const neuralCost = BALANCE_CONFIG.shop.upgNeuralBase + state.upgrades.neural * BALANCE_CONFIG.shop.upgNeuralStep;
+  const coolingCost = BALANCE_CONFIG.shop.upgCoolingBase + state.upgrades.cooling * BALANCE_CONFIG.shop.upgCoolingStep;
+  const overclockCost = BALANCE_CONFIG.shop.upgOverclockBase + state.upgrades.overclock * BALANCE_CONFIG.shop.upgOverclockStep;
 
   document.getElementById('lv-neural').textContent = `(Lv.${state.upgrades.neural})`;
   document.getElementById('lv-cooling').textContent = `(Lv.${state.upgrades.cooling})`;
   document.getElementById('lv-overclock').textContent = `(Lv.${state.upgrades.overclock})`;
 
-  const neuralCost = 45 + state.upgrades.neural * 25;
-  const coolingCost = 40 + state.upgrades.cooling * 25;
-  const overclockCost = 55 + state.upgrades.overclock * 30;
-  document.getElementById('btn-upg-neural').textContent = `購買 (₡${neuralCost})`;
-  document.getElementById('btn-upg-cooling').textContent = `購買 (₡${coolingCost})`;
-  document.getElementById('btn-upg-overclock').textContent = `購買 (₡${overclockCost})`;
+  const btnNeural = document.getElementById('btn-upg-neural');
+  const btnCooling = document.getElementById('btn-upg-cooling');
+  const btnOverclock = document.getElementById('btn-upg-overclock');
+
+  btnNeural.textContent = `購買 (₡${neuralCost})`;
+  btnCooling.textContent = `購買 (₡${coolingCost})`;
+  btnOverclock.textContent = `購買 (₡${overclockCost})`;
+
+  btnNeural.disabled = state.credits < neuralCost;
+  btnCooling.disabled = state.credits < coolingCost;
+  btnOverclock.disabled = state.credits < overclockCost;
+
+  const nextBtn = document.getElementById('btn-next-day');
+  const advBtn = document.getElementById('btn-emergency-advance');
+  if (state.day >= 7) {
+    nextBtn.textContent = '🌅 完成第 7 日結算，迎向最終命運判決';
+  } else {
+    nextBtn.textContent = `▶ 繳納房租 (₡${GAME_CONFIG.dailyRent}) 並進入第 ${state.day + 1} 日執勤`;
+  }
+
+  if (state.credits < GAME_CONFIG.dailyRent) {
+    advBtn.classList.remove('hidden');
+  } else {
+    advBtn.classList.add('hidden');
+  }
 }
 
 function proceedToNextDay() {
   if (state.credits < GAME_CONFIG.dailyRent) {
-    showToast(`🚨 現金不足以繳納 ₡${GAME_CONFIG.dailyRent} 國宅房租！請先確認是否預支或節省開銷。`, 'danger');
+    showToast(`⚠️ 現金不足 ₡${GAME_CONFIG.dailyRent} 無法繳納國宅房租！可點擊下方「緊急預支」或先放棄部分升級。`, 'danger');
+    playAlarmSound();
     return;
   }
 
   state.credits -= GAME_CONFIG.dailyRent;
-  state.medsDiscountActive = false;
-  state.family.momHealth = Math.min(100, state.family.momHealth - 18 + (state.family.coalBought ? 28 : 0));
-  state.family.sisHealth = Math.min(100, state.family.sisHealth - 18 + (state.family.medsBought ? 30 : 0));
-  state.family.foodLevel = Math.min(100, state.family.foodLevel - 18 + (state.family.meatBought ? 28 : 0));
+
+  const decay = BALANCE_CONFIG.family.nightlyDecay;
+  state.family.momHealth = Math.max(0, state.family.momHealth - decay);
+  state.family.sisHealth = Math.max(0, state.family.sisHealth - decay);
+  state.family.foodLevel = Math.max(0, state.family.foodLevel - decay);
 
   if (state.family.momHealth <= 0 || state.family.sisHealth <= 0 || state.family.foodLevel <= 0) {
-    startFinalVerdict('family_perished');
+    enterFinalVerdictStage('family_perished');
     return;
   }
 
   if (state.day >= 7) {
-    // 九大結局判定優先順序
-    if (state.totalBribesTaken >= 2 && state.credits >= 220) {
-      startFinalVerdict('black_gold_tycoon');
-    } else if (state.harmony >= 85 && state.stats.rebelSignalsSent >= 6) {
-      startFinalVerdict('double_agent_ghost');
-    } else if (state.stats.rebelSignalsSent >= 8) {
-      startFinalVerdict('rebellion_victory');
-    } else if (state.harmony >= 90 && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent <= 1) {
-      startFinalVerdict('loyal_director');
-    } else if (state.totalArrestedAllDays === 0 && state.moralAllowedCount >= 2 && state.harmony >= 25 && state.harmony <= 55) {
-      startFinalVerdict('silent_watchman');
-    } else {
-      startFinalVerdict('winter_survivor');
+    const E = BALANCE_CONFIG.endings;
+    let targetEnding = 'winter_survivor';
+    let eveTitle = '🌑 第七日午夜 23:58 // 暴風雪漸歇';
+    let eveDesc = '你吹熄了油燈，替母親與小語掖好被角。窗外的探照燈依舊在雪地上緩慢掃過，但你的終端機突然收到了一則加密呼叫……';
+
+    if (state.totalBribesTaken >= E.blackGoldMinBribes) {
+      if (state.credits >= E.blackGoldMinCredits) {
+        targetEnding = 'black_gold_tycoon';
+        eveTitle = '🚢 第七日午夜 23:58 // 暗網加密電報';
+        eveDesc = `內務部審計組已經盯上了你名下的異常資金，但你帳戶裡整整 ₡${state.credits} 的黑金已經足夠買通極北港口的破冰船船長。十分鐘後，走私船將在濃霧中鳴笛……`;
+      } else {
+        targetEnding = 'harmony_zero';
+        eveTitle = '🚨 第七日午夜 23:58 // 審計科破門警告';
+        eveDesc = `你收受了 ${state.totalBribesTaken} 次商會黑錢，卻未能湊齊 ₡${E.blackGoldMinCredits} 買通逃亡路線。樓下傳來了內務部裝甲車的引擎聲——你的黑帳已經曝光了！`;
+      }
+    } else if (state.harmony >= E.doubleAgentMinHarmony && state.stats.rebelSignalsSent >= E.doubleAgentMinSignals) {
+      targetEnding = 'double_agent_ghost';
+      eveTitle = '🕵️ 第七日午夜 23:58 // 雙重加密頻道同步震動';
+      eveDesc = '桌上同時擺著真理部的特級晉升密函，以及反抗軍送來的鐘樓密碼本。你在兩股勢力的刀鋒上走完了七天，現在是收網的時刻了。';
+    } else if (state.stats.rebelSignalsSent >= E.rebellionMinSignals) {
+      targetEnding = 'rebellion_victory';
+      eveTitle = '🔥 第七日午夜 23:58 // 遠處傳來三聲鐘響';
+      eveDesc = `你這七天暗中放行的 ${state.stats.rebelSignalsSent} 道火種訊號已經連成一片！全城工廠區的汽笛同時長鳴，總攻的時刻到了！`;
+    } else if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent === 0) {
+      targetEnding = 'loyal_director';
+      eveTitle = '👁️ 第七日午夜 23:58 // 第一區專車抵達樓下';
+      eveDesc = '零受賄、零放水、近乎完美的和諧指標。真理部部長的黑色轎車停在了國宅 404B 樓下，中央監視塔的最高權限正在向你敞開。';
+    } else if (state.totalArrestedAllDays === 0 && state.moralAllowedCount >= E.silentMinMoralAllowed && state.harmony >= E.silentMinHarmony && state.harmony <= E.silentMaxHarmony) {
+      targetEnding = 'silent_watchman';
+      eveTitle = '❄️ 第七日午夜 23:58 // 紀律委員會封條';
+      eveDesc = '你七天內未曾簽發過一張逮捕令，屢次放行苦難市民的紀錄終究沒能逃過高層眼睛。一紙調職流放令從門縫塞了進來……';
     }
+
+    showDay7MidnightTransition(eveTitle, eveDesc, targetEnding);
     return;
   }
 
   startShift(state.day + 1, false);
 }
 
-function startFinalVerdict(endingKey) {
+function showDay7MidnightTransition(title, desc, targetEnding) {
+  const overlay = document.getElementById('morning-press-overlay');
+  const dayLabel = document.getElementById('press-day-label');
+  const mainEl = document.getElementById('press-headline-main');
+  const subEl = document.getElementById('press-headline-sub');
+  const btn = document.getElementById('btn-dismiss-press');
+
+  dayLabel.textContent = '⏳ FINAL EVE // 終局前夕過渡';
+  mainEl.textContent = title;
+  subEl.textContent = desc;
+  btn.textContent = '▶ 迎向最終命運判決';
+
+  const onProceedVerdict = () => {
+    btn.removeEventListener('click', onProceedVerdict);
+    btn.textContent = '▶ 開始今日執勤';
+    overlay.classList.add('hidden');
+    enterFinalVerdictStage(targetEnding);
+  };
+  btn.addEventListener('click', onProceedVerdict);
+
+  overlay.classList.remove('hidden');
+  playTone(220, 0.35, 'triangle');
+}
+
+// ==================== 11. 終局生物辨識指紋長按系統 ====================
+function enterFinalVerdictStage(endingKey) {
   state.isShiftRunning = false;
+  state.isShiftOvertime = false;
   state.endingAnim.active = false;
   state.verdict.active = true;
   state.verdict.endingKey = endingKey;
-  state.verdict.timeLeft = 10.0;
-  state.verdict.lastBeepSec = 10;
+  state.verdict.timeLeft = 12.0;
+  state.verdict.lastBeepSec = 12;
   state.verdict.step1Done = false;
+  state.verdict.isHolding = false;
+  state.verdict.holdProgress = 0;
+  state.verdict.lastScanBeepStep = 0;
   state.verdict.tick = 0;
 
   ['intro-stage-boot', 'intro-stage-cutscene', 'intro-stage-dossier', 'intro-stage-lobby', 'game-workstation', 'night-shop-screen', 'ending-cinema-screen', 'ending-screen']
     .forEach(id => document.getElementById(id).classList.add('hidden'));
-  document.getElementById('crt-monitor-root').classList.remove('in-game-lock');
   document.getElementById('final-verdict-screen').classList.remove('hidden');
+  document.getElementById('crt-monitor-root').classList.remove('in-game-lock');
   scrollToTopInstant();
 
   const cfg = VERDICT_CONFIGS[endingKey] || VERDICT_CONFIGS.winter_survivor;
@@ -1836,52 +2291,67 @@ function startFinalVerdict(endingKey) {
   document.getElementById('verdict-packet-channel').textContent = cfg.channel;
   document.getElementById('verdict-packet-body').textContent = cfg.body;
   document.getElementById('verdict-packet-meta').textContent = cfg.meta;
-  document.getElementById('verdict-btn-main').textContent = cfg.btnMain;
-  document.getElementById('verdict-btn-sub').textContent = cfg.btnSub;
-  document.getElementById('verdict-countdown-text').textContent = '10.0s';
-  document.getElementById('verdict-timer-bar').style.width = '100%';
 
   const step1Btn = document.getElementById('btn-verdict-step1');
-  const finalBtn = document.getElementById('btn-execute-final-verdict');
-  finalBtn.className = `crt-btn verdict-mega-btn ${cfg.btnStyle}`;
+  const mainBtn = document.getElementById('btn-execute-final-verdict');
+  mainBtn.className = `crt-btn ${cfg.btnStyle} verdict-mega-btn biometric-hold-btn`;
+  document.getElementById('verdict-btn-main').textContent = cfg.btnMain;
+  document.getElementById('verdict-btn-sub').textContent = `${cfg.btnSub} (0%)`;
+  updateBiometricHoldVisuals();
 
   if (cfg.hasStep1) {
     step1Btn.classList.remove('hidden');
     step1Btn.disabled = false;
     document.getElementById('verdict-step1-main').textContent = cfg.step1Main;
     document.getElementById('verdict-step1-sub').textContent = cfg.step1Sub;
-    finalBtn.disabled = true;
-    document.getElementById('verdict-status-code').textContent = '[等待執行第 1 步儀式]';
+    mainBtn.disabled = true;
+    document.getElementById('verdict-ritual-hint').textContent = '▼ 第一步：請先點擊上方【前置儀式按鈕】解除安全鎖 ▼';
   } else {
     step1Btn.classList.add('hidden');
-    finalBtn.disabled = false;
-    document.getElementById('verdict-status-code').textContent = '[終局鎖定・不可撤銷]';
+    state.verdict.step1Done = true;
+    mainBtn.disabled = false;
+    document.getElementById('verdict-ritual-hint').textContent = '▼ 請按住下方指紋感應器 2.2 秒完成生物辨識 ▼';
   }
 
-  triggerScreenShake();
-  playTone(440, 0.18, 'sawtooth');
+  playAlarmSound();
 }
 
-function performVerdictStep1() {
-  if (!state.verdict.active || state.verdict.step1Done) return;
-  state.verdict.step1Done = true;
-  const step1Btn = document.getElementById('btn-verdict-step1');
-  const finalBtn = document.getElementById('btn-execute-final-verdict');
-  step1Btn.disabled = true;
-  document.getElementById('verdict-step1-main').textContent = '✔ 前置儀式已完成';
-  finalBtn.disabled = false;
-  document.getElementById('verdict-status-code').textContent = '[就緒・請執行最終判決]';
-  triggerScreenShake();
-  playTone(740, 0.12);
+function updateBiometricHoldVisuals() {
+  const mainBtn = document.getElementById('btn-execute-final-verdict');
+  const fillBg = document.getElementById('biometric-fill-bg');
+  const subEl = document.getElementById('verdict-btn-sub');
+  const cfg = VERDICT_CONFIGS[state.verdict.endingKey] || VERDICT_CONFIGS.winter_survivor;
+
+  if (!mainBtn || !fillBg) return;
+  const pct = Math.min(100, Math.round(state.verdict.holdProgress));
+  fillBg.style.width = `${pct}%`;
+  mainBtn.classList.toggle('scanning', state.verdict.isHolding && !mainBtn.disabled);
+  if (subEl) {
+    subEl.textContent = state.verdict.isHolding
+      ? `生物指紋校驗中... 請勿鬆手 (${pct}%)`
+      : `${cfg.btnSub} (${pct}%)`;
+  }
 }
 
-function confirmFinalVerdict() {
-  if (!state.verdict.active) return;
-  const key = state.verdict.endingKey;
-  state.verdict.active = false;
-  triggerScreenShake();
-  triggerStampArm('FINAL VERDICT // 終局判決已執行', 'var(--crt-warn)');
-  openEndingCinema(key);
+function startBiometricHold() {
+  if (!state.verdict.active || !state.verdict.step1Done) return;
+  const mainBtn = document.getElementById('btn-execute-final-verdict');
+  if (mainBtn && mainBtn.disabled) return;
+  state.verdict.isHolding = true;
+  playTone(420, 0.05, 'sine');
+  updateBiometricHoldVisuals();
+}
+
+function cancelBiometricHold() {
+  if (!state.verdict.active || !state.verdict.isHolding) return;
+  state.verdict.isHolding = false;
+  if (state.verdict.holdProgress > 0 && state.verdict.holdProgress < 100) {
+    state.verdict.holdProgress = 0;
+    state.verdict.lastScanBeepStep = 0;
+    playAlarmSound();
+    showToast('⚠️ 生物特徵校驗中斷！請按住指紋感應器不放直至 100%', 'warn');
+  }
+  updateBiometricHoldVisuals();
 }
 
 function renderVerdictRitualCanvas() {
@@ -1891,513 +2361,392 @@ function renderVerdictRitualCanvas() {
   const w = canvas.width;
   const h = canvas.height;
   const { primary, dim, danger } = getThemeColors();
-  const t = state.verdict.tick;
   const key = state.verdict.endingKey;
+  const t = state.verdict.tick;
+  const done = state.verdict.step1Done;
+  const holdPct = state.verdict.holdProgress / 100;
 
   ctx.fillStyle = '#010703';
   ctx.fillRect(0, 0, w, h);
 
-  if (key === 'family_perished') {
-    // 404B 心電圖由微弱跳動漸漸拉成直線
+  ctx.strokeStyle = dim;
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 28) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+
+  // 指紋同心圓掃描網格 (右側生物辨識視覺)
+  const fpX = w - 72;
+  const fpY = h / 2;
+  for (let r = 8; r <= 34; r += 6) {
+    ctx.strokeStyle = holdPct > 0 ? '#ffcc00' : (done ? primary : dim);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(fpX, fpY, r, 0, Math.PI * 2 * (holdPct > 0 ? Math.max(0.25, holdPct) : 1));
+    ctx.stroke();
+  }
+  if (state.verdict.isHolding) {
+    const scanY = fpY - 34 + ((t * 3) % 68);
     ctx.strokeStyle = danger;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let x = 16; x < w - 16; x += 3) {
-      const ratio = (x - 16) / (w - 32);
-      let y = h / 2;
-      if (!state.verdict.step1Done && ratio < 0.45) {
-        const p = (x + t * 2.5) % 52;
-        if (p > 22 && p < 27) y -= 26;
-        else if (p >= 27 && p < 32) y += 16;
-      }
-      if (x === 16) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
+    ctx.moveTo(fpX - 36, scanY); ctx.lineTo(fpX + 36, scanY);
     ctx.stroke();
-    ctx.fillStyle = danger;
-    ctx.font = 'bold 12px Courier New';
-    ctx.fillText(state.verdict.step1Done ? 'TELEMETRY DISCONNECTED // 連線已中斷' : 'ECG SIGNAL: 0 BPM [FLATLINE]', 20, 22);
-  } else if (key === 'rebellion_victory') {
-    // 電子腳鐐從閉合到熔斷分開
-    const gap = state.verdict.step1Done ? Math.min(48, (t % 90) * 1.4 + 18) : 0;
-    ctx.strokeStyle = state.verdict.step1Done ? '#ffcc00' : danger;
+  }
+
+  ctx.font = 'bold 12px Courier New';
+
+  if (key === 'rebellion_victory') {
+    const cx = w / 2 - 40, cy = h / 2;
+    ctx.strokeStyle = done ? primary : danger;
     ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(w / 2 - gap, h / 2, 28, Math.PI * 0.5, Math.PI * 1.5);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(w / 2 + gap, h / 2, 28, -Math.PI * 0.5, Math.PI * 0.5);
-    ctx.stroke();
-    ctx.fillStyle = primary;
-    ctx.font = 'bold 12px Courier New';
-    ctx.fillText(state.verdict.step1Done ? 'ANKLE MONITOR SEVERED // 廣播塔準備就緒' : 'ANKLE MONITOR #NA-404-771 // 等待過載熔斷', 20, 22);
-  } else if (key === 'loyal_director') {
-    // 全視之眼逐漸放大凝視
-    const rScale = state.verdict.step1Done ? 1.35 : 0.95 + Math.sin(t * 0.08) * 0.08;
-    ctx.strokeStyle = primary;
+    if (!done) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = danger;
+      ctx.fillText('LOCKED: #NA-404-771 電子拘束腳鐐', 22, 26);
+    } else {
+      const gap = 0.45 + Math.sin(t * 0.12) * 0.1;
+      ctx.beginPath();
+      ctx.arc(cx - 8, cy, 32, gap, Math.PI * 2 - gap);
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.fillText('SHACKLE BROKEN // 腳鐐已過載熔斷！', 22, 26);
+    }
+  } else if (key === 'family_perished') {
+    ctx.strokeStyle = done ? dim : danger;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(w / 2, h / 2, 110 * rScale, 36 * rScale, 0, 0, Math.PI * 2);
+    ctx.moveTo(22, h / 2 + 6);
+    ctx.lineTo(w - 130, h / 2 + 6);
     ctx.stroke();
-    ctx.fillStyle = '#ffcc00';
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2, 14 * rScale, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = done ? primary : danger;
+    ctx.fillText(done ? 'TELEMETRY DISCONNECTED // 遙測已切斷' : 'ECG FLATLINE // 國宅 404B 生命體徵平直', 22, 26);
+  } else if (key === 'truth_martyr') {
+    ctx.strokeStyle = danger;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(26, 36, w - 160, 56);
+    const doorOffset = done ? 0 : Math.sin(t * 0.35) * 4;
+    ctx.fillStyle = done ? 'rgba(51,255,102,0.18)' : 'rgba(255,59,59,0.22)';
+    ctx.fillRect(30 + doorOffset, 40, w - 168, 48);
+    ctx.fillStyle = done ? primary : danger;
+    ctx.fillText(done ? 'BLAST DOOR SEALED // 防爆門已過載鎖死' : 'BREACH DETECTED // 特警正在切割防爆門', 22, 24);
   } else {
-    // 頻率脈衝與通緝掃描波形
-    ctx.strokeStyle = key === 'harmony_zero' || key === 'truth_martyr' ? danger : primary;
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = done ? primary : danger;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let x = 16; x < w - 16; x += 4) {
-      const amp = state.verdict.step1Done ? 28 : 14;
-      const y = h / 2 + Math.sin((x + t * 5) * 0.07) * amp * Math.cos(x * 0.02);
-      if (x === 16) ctx.moveTo(x, y);
+    for (let x = 22; x < w - 130; x += 6) {
+      const amp = done ? 26 : 12;
+      const y = h / 2 + 6 + Math.sin((x + t * 5) * 0.06) * amp;
+      if (x === 22) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    ctx.fillStyle = done ? primary : '#ffcc00';
+    ctx.fillText(done ? 'BIOMETRIC SCANNER ARMED // 指紋認證就緒' : 'SECURITY LOCK ACTIVE // 等待解除安全鎖', 22, 26);
   }
 }
 
-// ==================== 10. 全銀幕三幕式電影分鏡過場與最終結算檔案 ====================
+function updateFinalVerdictLoop(dt) {
+  state.verdict.tick++;
+  // 若正在長按指紋，倒數減緩 60% 給予充足儀式感
+  const timeDrain = state.verdict.isHolding ? dt * 0.4 : dt;
+  state.verdict.timeLeft = Math.max(0, state.verdict.timeLeft - timeDrain);
 
-function updateEndingCinemaActUI() {
+  const secCeil = Math.ceil(state.verdict.timeLeft);
+  if (secCeil < state.verdict.lastBeepSec && secCeil > 0 && !state.verdict.isHolding) {
+    state.verdict.lastBeepSec = secCeil;
+    playTone(secCeil <= 4 ? 880 : 540, 0.05, 'square', 0.03);
+  }
+
+  // 處理 2.2 秒指紋長按充能
+  if (state.verdict.isHolding && state.verdict.step1Done) {
+    state.verdict.holdProgress = Math.min(100, state.verdict.holdProgress + (dt / 2.2) * 100);
+    const beepStep = Math.floor(state.verdict.holdProgress / 12);
+    if (beepStep > state.verdict.lastScanBeepStep) {
+      state.verdict.lastScanBeepStep = beepStep;
+      playBiometricPulse(state.verdict.holdProgress);
+    }
+    updateBiometricHoldVisuals();
+
+    if (state.verdict.holdProgress >= 100) {
+      executeFinalVerdictAction();
+      return;
+    }
+  }
+
+  const pct = (state.verdict.timeLeft / 12.0) * 100;
+  document.getElementById('verdict-countdown-text').textContent = `${state.verdict.timeLeft.toFixed(1)}s`;
+  document.getElementById('verdict-timer-bar').style.width = `${pct}%`;
+
+  renderVerdictRitualCanvas();
+
+  if (state.verdict.timeLeft <= 0) {
+    executeFinalVerdictAction();
+  }
+}
+
+function executeFinalVerdictAction() {
+  if (!state.verdict.active) return;
+  state.verdict.active = false;
+  state.verdict.isHolding = false;
+  const key = state.verdict.endingKey;
+  triggerScreenShake();
+  playChord([220, 329.63, 440, 523.25], 0.45, 'triangle');
+  openEndingCinema(key, false);
+}
+
+// ==================== 12. 全銀幕三幕式電影分鏡過場與九大結局檔案 ====================
+function openEndingCinema(key, fromArchive = false) {
+  const data = ENDINGS_DATA[key] || ENDINGS_DATA.winter_survivor;
+  state.isShiftRunning = false;
+  state.verdict.active = false;
+  state.endingAnim.active = true;
+  state.endingAnim.key = key;
+  state.endingAnim.act = 0;
+  state.endingAnim.tick = 0;
+  state.endingAnim.fromArchive = fromArchive;
+  state.endingAnim.titles = data.actTitles || ['第一幕：最終判決', '第二幕：城市迴響', '第三幕：命運歸宿'];
+  state.endingAnim.captions = data.captions || [data.headline, data.body, '新奧托里亞的寒冬迎來了最終結局。'];
+
+  saveUnlockedEnding(key);
+
+  ['intro-stage-boot', 'intro-stage-cutscene', 'intro-stage-dossier', 'intro-stage-lobby', 'game-workstation', 'night-shop-screen', 'final-verdict-screen', 'ending-screen']
+    .forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById('ending-cinema-screen').classList.remove('hidden');
+  document.getElementById('crt-monitor-root').classList.remove('in-game-lock');
+  scrollToTopInstant();
+
+  updateEndingCinemaUI();
+  if (data.sound) data.sound();
+}
+
+function updateEndingCinemaUI() {
   const act = state.endingAnim.act;
   const romanActs = ['ACT I / III', 'ACT II / III', 'ACT III / III'];
-  document.getElementById('end-cinema-act-badge').textContent = romanActs[act] || `ACT ${act + 1} / III`;
+  document.getElementById('end-cinema-act-badge').textContent = romanActs[act] || `第 ${act + 1} / 3 幕`;
   document.getElementById('end-cinema-title').textContent = state.endingAnim.titles[act] || '';
   document.getElementById('end-cinema-subtitle').textContent = state.endingAnim.captions[act] || '';
   for (let i = 0; i < 3; i++) {
     const bar = document.getElementById(`end-prog-${i}`);
     if (bar) bar.style.background = i <= act ? 'var(--crt-primary)' : 'transparent';
   }
-  document.getElementById('btn-end-cinema-next').textContent = act < 2 ? '下一幕 ▶' : '進入檔案 ▶';
   scrollToTopInstant();
-}
-
-function openEndingCinema(endingKey) {
-  const data = ENDINGS_DATA[endingKey] || ENDINGS_DATA.winter_survivor;
-  state.isShiftRunning = false;
-  state.endingAnim.active = true;
-  state.endingAnim.key = endingKey;
-  state.endingAnim.act = 0;
-  state.endingAnim.tick = 0;
-  state.endingAnim.titles = data.actTitles;
-  state.endingAnim.captions = data.captions;
-
-  saveUnlockedEnding(endingKey);
-  if (data.sound) data.sound();
-
-  ['intro-stage-boot', 'intro-stage-cutscene', 'intro-stage-dossier', 'intro-stage-lobby', 'game-workstation', 'night-shop-screen', 'final-verdict-screen', 'ending-screen']
-    .forEach(id => document.getElementById(id).classList.add('hidden'));
-  document.getElementById('crt-monitor-root').classList.remove('in-game-lock');
-  document.getElementById('ending-cinema-screen').classList.remove('hidden');
-
-  updateEndingCinemaActUI();
-}
-
-function showEndingReportScreen() {
-  const endingKey = state.endingAnim.key;
-  const data = ENDINGS_DATA[endingKey] || ENDINGS_DATA.winter_survivor;
-
-  ['intro-stage-boot', 'intro-stage-cutscene', 'intro-stage-dossier', 'intro-stage-lobby', 'game-workstation', 'night-shop-screen', 'final-verdict-screen', 'ending-cinema-screen']
-    .forEach(id => document.getElementById(id).classList.add('hidden'));
-
-  const screenEl = document.getElementById('ending-screen');
-  screenEl.className = `stage-panel crt-box ${data.mood || ''}`;
-  screenEl.classList.remove('hidden');
-
-  document.getElementById('ending-archive-header').textContent = data.archiveHeader || '🏁 終局存檔 // NEO-AUTORIA ARCHIVE';
-
-  const notes = data.epilogueNotes || [];
-  const logs = state.decisionLog.length > 0
-    ? state.decisionLog
-    : [
-        `第 1 日：接管第 404 號監視終端，在寒風中開始首日執勤。`,
-        `第 ${state.day} 日：累積起義信號 ${state.stats.rebelSignalsSent} 點，和諧度維持在 ${Math.round(state.harmony)}%。`
-      ];
-
-  const headerBox = document.getElementById('ending-header-dossier');
-  const bodyBox = document.getElementById('ending-body');
-  const epilogueWrap = document.getElementById('ending-epilogue-wrapper');
-  const epilogueCards = document.getElementById('ending-epilogue-cards');
-  const timelineList = document.getElementById('ending-timeline-list');
-
-  // 依結局類型切換截然不同的版面載體，徹底打破公式感
-  if (endingKey === 'rebellion_victory') {
-    // 載體 A：《晨星報》復刊頭版報紙排版
-    headerBox.style.cssText = 'padding:12px; border:2px solid var(--crt-warn); background:rgba(45,34,4,0.35); display:flex; flex-direction:column; gap:6px; text-align:center;';
-    headerBox.innerHTML = `
-      <div style="font-size:0.68rem; letter-spacing:2px; border-bottom:1px solid var(--crt-warn); padding-bottom:3px;">MORNING STAR SPECIAL EDITION // 停刊九十日後復刊第一號</div>
-      <div style="font-size:1.18rem; font-weight:bold; color:var(--crt-warn); letter-spacing:2px;">《 晨 星 報 》 黎 明 號 外</div>
-      <div style="display:flex; justify-content:space-between; font-size:0.68rem; opacity:0.9; border-top:1px dashed var(--crt-warn); padding-top:3px;">
-        <span>主編：林默 (自由公民 #0404)</span>
-        <span>定價：免費傳閱</span>
-        <span>${data.stamp}</span>
-      </div>
-    `;
-    bodyBox.style.cssText = 'padding:10px; font-size:0.79rem; line-height:1.65; border:1px solid var(--crt-warn);';
-    bodyBox.innerHTML = `
-      <div style="font-size:0.94rem; font-weight:bold; color:var(--crt-warn); margin-bottom:6px; text-align:center;">${data.headline}</div>
-      <div style="display:grid; grid-template-columns:1fr; gap:8px;">
-        <p style="text-indent:2em;">${data.body}</p>
-        <div style="border-top:1px dashed var(--crt-border); padding-top:5px; font-size:0.72rem; display:flex; justify-content:space-around; color:var(--crt-primary);">
-          <span>⚡ 點燃起義信號：${state.stats.rebelSignalsSent} 次</span>
-          <span>🕊️ 守護市民和諧：${Math.round(state.harmony)}%</span>
-        </div>
-      </div>
-    `;
-    document.getElementById('ending-epilogue-heading').textContent = '🗞️ 復刊號外・全城現場特稿';
-    epilogueCards.innerHTML = `
-      <div style="display:grid; grid-template-columns:1fr; gap:6px;">
-        ${notes.map(n => `
-          <div style="padding:7px 9px; border:1px dashed var(--crt-warn); background:rgba(15,12,2,0.7); font-size:0.74rem; line-height:1.5;">
-            <span style="color:var(--crt-warn); font-weight:bold;">${n.tag}</span> ${n.text}
-          </div>
-        `).join('')}
-      </div>
-    `;
-  } else if (endingKey === 'harmony_zero' || endingKey === 'truth_martyr') {
-    // 載體 B：緊急處決令與截獲錄音帶電報體
-    headerBox.style.cssText = 'padding:10px; border:2px solid var(--crt-danger); background:repeating-linear-gradient(-45deg, rgba(60,5,5,0.45), rgba(60,5,5,0.45) 10px, rgba(20,2,2,0.85) 10px, rgba(20,2,2,0.85) 20px); display:flex; justify-content:space-between; align-items:center; gap:8px;';
-    headerBox.innerHTML = `
-      <div style="font-size:0.73rem; line-height:1.45;">
-        <div style="color:var(--crt-danger); font-weight:bold;">${data.docCode}</div>
-        <div>${data.docSubject}</div>
-        <div style="font-size:0.95rem; font-weight:bold; color:#fff; margin-top:3px;">${data.title}</div>
-      </div>
-      <div style="border:3px solid var(--crt-danger); color:var(--crt-danger); background:#090101; padding:5px 8px; font-weight:bold; transform:rotate(-8deg); flex-shrink:0;">${data.stamp}</div>
-    `;
-    bodyBox.style.cssText = 'padding:10px; font-size:0.78rem; line-height:1.62; border-color:var(--crt-danger); background:rgba(25,2,2,0.65);';
-    bodyBox.innerHTML = `
-      <div style="color:var(--crt-danger); font-weight:bold; margin-bottom:5px;">[INTERCEPTED BROADCAST // 殘留頻段紀錄]</div>
-      <p>${data.body}</p>
-      <div style="margin-top:8px; padding:6px; border:1px dashed var(--crt-danger); font-size:0.72rem; color:var(--crt-warn);">
-        官方封鎖通告：${data.headline}（原始檔案已由內務部加密 [████████]）
-      </div>
-    `;
-    document.getElementById('ending-epilogue-heading').textContent = data.epilogueHeading;
-    epilogueCards.innerHTML = notes.map((n, i) => `
-      <div style="padding:6px 8px; border-bottom:1px dotted var(--crt-danger); font-size:0.74rem; line-height:1.5;">
-        <span style="color:var(--crt-danger); font-weight:bold;">REC-0${i + 1} ${n.tag}</span><br/>
-        <span>${n.text}</span>
-      </div>
-    `).join('');
-  } else if (endingKey === 'family_perished' || endingKey === 'winter_survivor' || endingKey === 'silent_watchman') {
-    // 載體 C：私人手札與爐邊日記體（溫潤、內斂、弱化官僚表單）
-    headerBox.style.cssText = 'padding:11px; border:1px double currentColor; background:rgba(5,12,10,0.6); display:flex; flex-direction:column; gap:4px;';
-    headerBox.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; opacity:0.85;">
-        <span>📓 私人手札殘頁 // 1984 冬季備忘</span>
-        <span style="border:1px solid currentColor; padding:1px 6px;">${data.stamp}</span>
-      </div>
-      <div style="font-size:1.02rem; font-weight:bold; margin-top:2px;">${data.title}</div>
-      <div style="font-size:0.73rem; opacity:0.82;">${data.docSubject}</div>
-    `;
-    bodyBox.style.cssText = 'padding:11px; font-size:0.8rem; line-height:1.7; border-style:dotted;';
-    bodyBox.innerHTML = `
-      <p style="text-indent:2em; margin-bottom:8px;">${data.body}</p>
-      <div style="font-size:0.71rem; opacity:0.75; border-top:1px dotted currentColor; padding-top:5px;">
-        夾在日記裡的剪報邊角：「${data.headline}」
-      </div>
-    `;
-    document.getElementById('ending-epilogue-heading').textContent = data.epilogueHeading;
-    epilogueCards.innerHTML = notes.map(n => `
-      <div style="padding:7px 10px; border-left:2px solid currentColor; background:rgba(255,255,255,0.03); font-size:0.75rem; line-height:1.55;">
-        <div style="font-weight:bold; opacity:0.9; margin-bottom:2px;">${n.tag}</div>
-        <div>${n.text}</div>
-      </div>
-    `).join('');
-  } else {
-    // 載體 D：最高機密權力檔案與暗網帳本（鋼鐵齒輪 / 黑金巨鱷 / 雙面幽靈）
-    headerBox.style.cssText = 'padding:10px; background:rgba(1,9,3,0.88); display:flex; justify-content:space-between; align-items:center; gap:8px;';
-    headerBox.innerHTML = `
-      <div style="display:flex; flex-direction:column; gap:3px; font-size:0.74rem;">
-        <div style="color:var(--crt-warn); font-weight:bold;">${data.docCode}</div>
-        <div style="opacity:0.88;">${data.docSubject}</div>
-        <div style="font-size:0.96rem; font-weight:bold; margin-top:2px;">${data.title}</div>
-      </div>
-      <div style="border:3px double ${data.stampColor}; color:${data.stampColor}; padding:6px 10px; font-size:0.86rem; font-weight:bold; transform:rotate(${data.stampRot}); flex-shrink:0;">${data.stamp}</div>
-    `;
-    bodyBox.style.cssText = 'padding:10px; font-size:0.78rem; line-height:1.62;';
-    bodyBox.innerHTML = `
-      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin-bottom:8px; text-align:center; font-size:0.71rem;">
-        <div class="crt-box" style="padding:4px;">和諧度<br/><strong>${Math.round(state.harmony)}%</strong></div>
-        <div class="crt-box" style="padding:4px;">起義信號<br/><strong>${state.stats.rebelSignalsSent}</strong></div>
-        <div class="crt-box" style="padding:4px;">秘密資產<br/><strong>₡${state.credits}</strong></div>
-      </div>
-      <p>${data.body}</p>
-      <div style="margin-top:7px; font-size:0.72rem; color:var(--crt-warn);">📰 外部報導：${data.headline}</div>
-    `;
-    document.getElementById('ending-epilogue-heading').textContent = data.epilogueHeading;
-    epilogueCards.innerHTML = notes.map((n, idx) => `
-      <div class="epilogue-note-card" style="margin-left:${idx * 6}px; border-left-color:${data.stampColor};">
-        <div style="font-weight:bold; color:var(--crt-warn); margin-bottom:2px;">${n.tag}</div>
-        <div>${n.text}</div>
-      </div>
-    `).join('');
-  }
-
-  timelineList.innerHTML = logs.map((item, idx) => `<div>[${String(idx + 1).padStart(2, '0')}] ${item}</div>`).join('');
-
-  scrollToTopInstant();
-  triggerScreenShake();
-  triggerStampArm(`${data.stamp} // 終局歸檔`, data.stampColor || 'var(--crt-warn)');
 }
 
 function renderEndingCinemaCanvas() {
   const canvas = document.getElementById('ending-cinema-canvas');
-  if (!canvas || !state.endingAnim.active || document.getElementById('ending-cinema-screen').classList.contains('hidden')) return;
+  if (!canvas || !state.endingAnim.active) return;
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
   const { primary, dim, danger } = getThemeColors();
 
   state.endingAnim.tick++;
-  const t = state.endingAnim.tick;
-  const key = state.endingAnim.key;
-  const act = state.endingAnim.act;
-  const actTick = t % 480;
-
-  if (t % 480 === 0 && act < 2) {
+  if (state.endingAnim.tick % 420 === 0 && state.endingAnim.act < 2) {
     state.endingAnim.act++;
-    updateEndingCinemaActUI();
+    updateEndingCinemaUI();
   }
 
-  ctx.fillStyle = '#010603';
+  const t = state.endingAnim.tick;
+  const act = state.endingAnim.act;
+  const key = state.endingAnim.key;
+  const data = ENDINGS_DATA[key] || ENDINGS_DATA.winter_survivor;
+
+  ctx.fillStyle = '#010703';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.save();
-  const driftZoom = 1 + Math.sin(t * 0.008) * 0.025;
-  ctx.translate(w / 2, h / 2);
-  ctx.scale(driftZoom, driftZoom);
-  ctx.translate(-w / 2, -h / 2);
+  ctx.strokeStyle = dim;
+  ctx.lineWidth = 1;
+  for (let y = 36; y < h - 70; y += 34) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
 
-  if (act === 1) {
-    // 第 II 幕：隔日清晨《晨星報 / 真理報》頭版印刷特寫 ＋ 緩慢重型終局蓋章
-    const data = ENDINGS_DATA[key] || ENDINGS_DATA.winter_survivor;
-    const endStampImpact = 115;
-    if (actTick >= endStampImpact && actTick < endStampImpact + 20) {
-      ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+  if (act === 0) {
+    if (key === 'harmony_zero') {
+      if (Math.floor(t / 14) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 59, 59, 0.22)';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.strokeStyle = danger;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(110, 88, 220, 125);
+      ctx.strokeRect(330, 118, 110, 95);
+      ctx.beginPath();
+      ctx.arc(165, 226, 24, 0, Math.PI * 2);
+      ctx.arc(385, 226, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = danger;
+      ctx.font = 'bold 16px Courier New';
+      ctx.fillText('TARGET #NA-404-771 // 押送極北礦區', 135, 146);
+    } else if (key === 'family_perished') {
+      ctx.strokeStyle = '#7ea8be';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(45, 165);
+      ctx.lineTo(w - 45, 165);
+      ctx.stroke();
+      ctx.fillStyle = '#7ea8be';
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('HEART RATE: 0 BPM // 國宅 404B 室溫 -16°C', 120, 132);
+    } else if (key === 'rebellion_victory' || key === 'truth_martyr') {
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2.5;
+      for (let r = 1; r <= 7; r++) {
+        const rad = ((r * 36 + t * 3.2) % 250);
+        ctx.beginPath();
+        ctx.arc(w / 2, 165, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffcc00';
+      ctx.font = 'bold 17px Courier New';
+      ctx.fillText('全城廣播塔接管成功 // 自由訊號覆蓋全城！', 115, 72);
+    } else {
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(220, 56, 200, 215);
+      ctx.beginPath();
+      ctx.arc(395, 168, 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('SHIFT COMPLETE // 第七日執勤終章', 175, 42);
     }
-
-    ctx.fillStyle = '#030d06';
-    ctx.fillRect(54, 44, w - 108, h - 88);
-    ctx.strokeStyle = key === 'rebellion_victory' || key === 'truth_martyr' ? '#ffcc00' : primary;
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(54, 44, w - 108, h - 88);
-
-    ctx.fillStyle = key === 'rebellion_victory' ? '#ffcc00' : primary;
-    ctx.font = 'bold 18px Courier New';
-    const paperName = (key === 'rebellion_victory' || key === 'truth_martyr')
-      ? '《晨星報》 MORNING STAR // 號外特刊'
-      : '《真理報》 TRUTH DAILY // 聯邦官方頭版';
-    ctx.fillText(paperName, 76, 80);
-
-    ctx.strokeStyle = dim;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(76, 92); ctx.lineTo(w - 76, 92);
-    ctx.stroke();
-
-    ctx.fillStyle = '#e6ffed';
-    ctx.font = 'bold 14px Courier New';
-    const hl = data.headline;
-    ctx.fillText(hl.slice(0, 26), 76, 124);
-    if (hl.length > 26) ctx.fillText(hl.slice(26), 76, 148);
-
+  } else if (act === 1) {
+    ctx.fillStyle = '#020b05';
+    ctx.fillRect(64, 48, w - 128, 220);
     ctx.strokeStyle = primary;
-    ctx.strokeRect(76, 168, 220, 125);
-    for (let b = 0; b < 5; b++) {
-      const bh = 40 + ((b * 19) % 55);
-      ctx.fillStyle = dim;
-      ctx.fillRect(92 + b * 38, 285 - bh, 26, bh);
-    }
+    ctx.lineWidth = 2;
+    ctx.strokeRect(64, 48, w - 128, 220);
 
     ctx.fillStyle = primary;
-    ctx.font = '12px Courier New';
-    for (let ln = 0; ln < 6; ln++) {
-      ctx.fillText('████ ░░░ ██████ ░░░░ ███ ████', 316, 185 + ln * 20);
-    }
+    ctx.font = 'bold 17px Courier New';
+    ctx.fillText('NEW AUTORIA DAILY // 隔日頭版紀錄', 88, 82);
+    ctx.strokeRect(88, 96, w - 176, 86);
 
-    const scanY = 48 + ((t * 3) % (h - 96));
-    ctx.strokeStyle = 'rgba(255, 204, 0, 0.35)';
-    ctx.beginPath();
-    ctx.moveTo(56, scanY); ctx.lineTo(w - 56, scanY);
-    ctx.stroke();
+    ctx.fillStyle = '#ffcc00';
+    ctx.font = 'bold 14px Courier New';
+    const hl = data.headline;
+    ctx.fillText(hl.slice(0, 24), 98, 128);
+    ctx.fillText(hl.slice(24, 50), 98, 154);
 
-    // 緩慢降落的終局歸檔重型鋼印（actTick 30~115 緩速下壓）
-    if (actTick >= 30) {
-      const rawProg = Math.min(1, (actTick - 30) / 85);
-      const easeProg = 1 - Math.pow(1 - rawProg, 2.2);
-      const stampStroke = (key === 'harmony_zero' || key === 'truth_martyr') ? danger
-        : (key === 'rebellion_victory' || key === 'black_gold_tycoon') ? '#ffcc00' : primary;
-
-      if (actTick >= endStampImpact) {
-        const rippleR = (actTick - endStampImpact) * 2.8;
-        if (rippleR < 260) {
-          ctx.strokeStyle = stampStroke;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(w / 2 + 75, h / 2 + 25, rippleR, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-
-      ctx.save();
-      ctx.translate(w / 2 + 75, h / 2 + 25);
-      ctx.rotate(-0.14);
-      const sScale = 2.4 - easeProg * 1.4;
-      ctx.globalAlpha = Math.min(1, rawProg * 1.5);
-      ctx.scale(sScale, sScale);
-      ctx.fillStyle = 'rgba(4, 10, 6, 0.92)';
-      ctx.fillRect(-108, -28, 216, 56);
-      ctx.strokeStyle = stampStroke;
-      ctx.lineWidth = 3.5;
-      ctx.strokeRect(-108, -28, 216, 56);
-      ctx.fillStyle = stampStroke;
-      ctx.font = 'bold 20px Courier New';
-      ctx.textAlign = 'center';
-      ctx.fillText(data.stamp, 0, 7);
-      ctx.restore();
-    }
-  } else if (key === 'harmony_zero' || key === 'truth_martyr') {
-    if (Math.floor(t / 14) % 2 === 0) {
-      ctx.fillStyle = 'rgba(255, 59, 59, 0.16)';
-      ctx.fillRect(0, 0, w, h);
-    }
+    ctx.save();
+    ctx.translate(w - 175, 222);
+    ctx.rotate(-0.14);
     ctx.strokeStyle = danger;
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(w / 2 - 120, 62, 240, 220);
-    const sweep = Math.sin(t * 0.06) * 190;
-    ctx.fillStyle = 'rgba(255, 59, 59, 0.18)';
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 26);
-    ctx.lineTo(w / 2 + sweep - 120, h - 28);
-    ctx.lineTo(w / 2 + sweep + 120, h - 28);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = danger;
-    ctx.font = 'bold 18px Courier New';
-    ctx.fillText(key === 'truth_martyr' ? 'BROADCAST OVERRIDE // 全城直播中' : 'ALERT: #NA-404-771 TERMINATED', w / 2 - 155, 175);
-  } else if (key === 'family_perished') {
-    ctx.strokeStyle = '#7ea8be';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(110, 48, w - 220, 210);
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 48); ctx.lineTo(w / 2, 258);
-    ctx.moveTo(110, 152); ctx.lineTo(w - 110, 152);
-    ctx.stroke();
-
-    ctx.strokeStyle = danger;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(40, h - 62);
-    ctx.lineTo(w - 40, h - 62);
-    ctx.stroke();
-    const dotX = 40 + ((t * 4) % (w - 80));
-    ctx.fillStyle = danger;
-    ctx.fillRect(dotX - 4, h - 66, 8, 8);
-  } else if (key === 'rebellion_victory') {
-    for (let i = 0; i < 11; i++) {
-      const bx = 26 + i * 54;
-      const bh = 100 + ((i * 37) % 135);
-      ctx.strokeStyle = primary;
-      ctx.strokeRect(bx, h - 42 - bh, 42, bh);
-      const litCount = Math.min(6, Math.floor(t / 28) - (i % 3));
-      ctx.fillStyle = '#ffcc00';
-      for (let win = 0; win < litCount; win++) {
-        ctx.fillRect(bx + 10 + (win % 2) * 14, h - 66 - Math.floor(win / 2) * 24, 8, 10);
-      }
-    }
-    ctx.strokeStyle = '#ffcc00';
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(w / 2, 64, 34 + Math.sin(t * 0.05) * 4, 0, Math.PI);
-    ctx.stroke();
-  } else if (key === 'loyal_director' || key === 'double_agent_ghost') {
-    const cx = w / 2, cy = h / 2 - 14;
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 165, 74, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = key === 'double_agent_ghost' ? '#ffcc00' : primary;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (key === 'black_gold_tycoon') {
-    ctx.strokeStyle = '#ffcc00';
-    ctx.lineWidth = 2.5;
-    const shipX = 120 + ((t * 1.1) % 340);
-    ctx.beginPath();
-    ctx.moveTo(shipX, 220);
-    ctx.lineTo(shipX + 160, 220);
-    ctx.lineTo(shipX + 135, 255);
-    ctx.lineTo(shipX + 15, 255);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.strokeRect(shipX + 40, 185, 65, 35);
-    ctx.strokeStyle = primary;
-    ctx.beginPath();
-    ctx.moveTo(0, 258); ctx.lineTo(w, 258);
-    ctx.stroke();
+    ctx.strokeRect(-76, -22, 152, 44);
+    ctx.fillStyle = danger;
+    ctx.font = 'bold 16px Courier New';
+    ctx.fillText(data.stamp, -62, 6);
+    ctx.restore();
   } else {
-    // 結局 V 風雪餘生 / 結局 IX 無聲守夜人：極光與暖燈小屋
-    if (key === 'silent_watchman') {
+    if (key === 'rebellion_victory' || key === 'truth_martyr') {
+      ctx.strokeStyle = '#ffcc00';
+      ctx.lineWidth = 2;
+      for (let ray = -5; ray <= 5; ray++) {
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 195);
+        ctx.lineTo(w / 2 + ray * 70, 32);
+        ctx.stroke();
+      }
+      ctx.fillStyle = primary;
+      ctx.font = 'bold 17px Courier New';
+      ctx.fillText('DAWN OVER NEW AUTORIA // 新奧托里亞破曉', 110, 232);
+    } else if (key === 'silent_watchman') {
       ctx.strokeStyle = '#4ef5c8';
       ctx.lineWidth = 3;
-      for (let a = 0; a < 3; a++) {
+      for (let wv = 0; wv < 4; wv++) {
         ctx.beginPath();
         for (let x = 20; x < w - 20; x += 12) {
-          const ay = 65 + a * 24 + Math.sin(x * 0.015 + t * 0.03 + a) * 18;
-          if (x === 20) ctx.moveTo(x, ay);
-          else ctx.lineTo(x, ay);
+          const y = 78 + wv * 26 + Math.sin(x * 0.02 + t * 0.04 + wv) * 16;
+          if (x === 20) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
+      ctx.fillStyle = '#4ef5c8';
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('ARCTIC AURORA // 極北第 7 號氣象觀測站', 135, 232);
+    } else if (key === 'loyal_director' || key === 'double_agent_ghost') {
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(w / 2, 145, 145, 65, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(w / 2, 145, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('PANOPTICON OVERSEER // 監視塔最高權限', 140, 240);
+    } else {
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(210, 105, 220, 115);
+      ctx.fillStyle = '#ffcc00';
+      ctx.fillRect(265, 138, 42, 42);
+      ctx.fillRect(333, 138, 42, 42);
+      ctx.fillStyle = primary;
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('BLOCK 404B // 寒冬過後的溫暖燈火', 165, 84);
     }
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(w / 2 - 110, 130, 220, 150);
-    ctx.fillStyle = 'rgba(255, 204, 0, 0.34)';
-    ctx.fillRect(w / 2 - 42, 175, 84, 58);
-    ctx.strokeStyle = '#ffcc00';
-    ctx.strokeRect(w / 2 - 42, 175, 84, 58);
   }
 
-  ctx.restore();
-  drawCinemaLetterboxAndHUD(ctx, w, h, t, primary, danger, `EPILOGUE // ${key.toUpperCase()}`);
+  drawCinemaLetterboxAndHUD(ctx, w, h, t, primary, danger, 'ARCHIVE ● EPILOGUE REEL');
 }
 
-// ==================== 11. 互動事件與開發者模式控制台 ====================
-let guideTabIdx = 0;
-function renderGuideTab(idx) {
-  guideTabIdx = idx;
-  document.querySelectorAll('#guide-tabs-row button').forEach((btn, i) => {
-    btn.classList.toggle('crt-btn-solid', i === idx);
-  });
-  document.getElementById('guide-tab-body').innerHTML = GUIDE_CONTENT[idx] || GUIDE_CONTENT[0];
-}
+function triggerEnding(key) {
+  const data = ENDINGS_DATA[key] || ENDINGS_DATA.winter_survivor;
+  state.isShiftRunning = false;
+  state.endingAnim.active = false;
+  state.verdict.active = false;
+  saveUnlockedEnding(key);
 
-function cycleTheme() {
-  const body = document.body;
-  if (!body.classList.contains('amber-theme') && !body.classList.contains('cyan-theme')) {
-    body.classList.add('amber-theme');
-    showToast('🖥️ 螢幕磷光色調：琥珀黃 (AMBER)');
-  } else if (body.classList.contains('amber-theme')) {
-    body.classList.remove('amber-theme');
-    body.classList.add('cyan-theme');
-    showToast('🖥️ 螢幕磷光色調：冰晶藍 (CYAN)');
+  ['intro-stage-boot', 'intro-stage-cutscene', 'intro-stage-dossier', 'intro-stage-lobby', 'game-workstation', 'night-shop-screen', 'final-verdict-screen', 'ending-cinema-screen']
+    .forEach(id => document.getElementById(id).classList.add('hidden'));
+
+  const endScreen = document.getElementById('ending-screen');
+  endScreen.className = `stage-panel crt-box ${data.mood || ''}`;
+  endScreen.classList.remove('hidden');
+  document.getElementById('crt-monitor-root').classList.remove('in-game-lock');
+  scrollToTopInstant();
+
+  document.getElementById('ending-archive-header').textContent = data.archiveHeader || '🏁 終局存檔 // NEO-AUTORIA ARCHIVE';
+  document.getElementById('ending-doc-code').textContent = data.docCode || '🪪 檔案編號 // #NA-404-771';
+  document.getElementById('ending-doc-subject').textContent = data.docSubject || '對象：林默 (LIN MO) ｜ 原《晨星報》校對員';
+  document.getElementById('ending-title').textContent = data.title;
+  document.getElementById('ending-body').textContent = data.body;
+  document.getElementById('ending-epilogue-heading').textContent = data.epilogueHeading || '📂 附錄殘卷與人物去向';
+
+  const sealEl = document.getElementById('ending-stamp-seal');
+  sealEl.textContent = data.stamp || '【終局歸檔】';
+  sealEl.style.color = data.stampColor || 'var(--crt-danger)';
+  sealEl.style.borderColor = data.stampColor || 'var(--crt-danger)';
+  sealEl.style.transform = `rotate(${data.stampRot || '-6deg'})`;
+
+  const cardsEl = document.getElementById('ending-epilogue-cards');
+  const notes = data.epilogueNotes || [];
+  cardsEl.innerHTML = notes.map(n => `
+    <div class="epilogue-note-card" style="border-left-color:${data.stampColor || 'var(--crt-primary)'};">
+      <div style="font-weight:bold; color:${data.stampColor || 'var(--crt-warn)'}; margin-bottom:2px;">${n.tag}</div>
+      <div style="opacity:0.94;">${n.text}</div>
+    </div>
+  `).join('');
+
+  const timelineEl = document.getElementById('ending-timeline-list');
+  if (state.decisionLog.length === 0) {
+    timelineEl.innerHTML = `<div>• 第 ${state.day} 日：在沉默與高壓之中迎來了最終結局。</div>`;
   } else {
-    body.classList.remove('cyan-theme');
-    showToast('🖥️ 螢幕磷光色調：經典綠 (PHOSPHOR GREEN)');
+    timelineEl.innerHTML = state.decisionLog.map(item => `<div>• ${item}</div>`).join('');
   }
+
+  updateArchiveBadges();
+  if (data.sound) data.sound();
 }
 
+// ==================== 13. 開發者模式面板邏輯 ====================
 function openDevModal() {
   document.getElementById('dev-inp-day').value = state.day;
   document.getElementById('dev-val-day').textContent = state.day;
@@ -2411,265 +2760,31 @@ function openDevModal() {
   document.getElementById('dev-val-mom').textContent = `${state.family.momHealth}%`;
   document.getElementById('dev-inp-sis').value = state.family.sisHealth;
   document.getElementById('dev-val-sis').textContent = `${state.family.sisHealth}%`;
-  document.getElementById('dev-val-ink').textContent = `${Math.round((state.ink / state.maxInk) * 100)}%`;
+  document.getElementById('dev-val-ink').textContent = `${Math.round(state.ink)}%`;
   document.getElementById('dev-val-combo').textContent = `x${state.combo.toFixed(2)}`;
   document.getElementById('modal-dev').classList.remove('hidden');
 }
 
-function bindAllEvents() {
-  // 開機與序章過場控制（加入防連點冷卻，並將新的一幕計時歸零，確保跳到下一幕開頭）
-  let lastCutsceneClickMs = 0;
-  document.getElementById('btn-skip-boot').addEventListener('click', () => switchIntroStage('intro-stage-dossier'));
-  document.getElementById('btn-to-cutscene').addEventListener('click', () => switchIntroStage('intro-stage-cutscene'));
-  document.getElementById('btn-cutscene-prev').addEventListener('click', () => {
-    const now = Date.now();
-    if (now - lastCutsceneClickMs < 280) return;
-    lastCutsceneClickMs = now;
-    if (state.cutscene.act > 0) {
-      state.cutscene.act--;
-      state.cutscene.tick = 1;
-      updateCutsceneUI();
-    }
-  });
-  document.getElementById('btn-cutscene-pause').addEventListener('click', () => {
-    state.cutscene.paused = !state.cutscene.paused;
-    updateCutsceneUI();
-  });
-  document.getElementById('btn-cutscene-next').addEventListener('click', () => {
-    const now = Date.now();
-    if (now - lastCutsceneClickMs < 280) return;
-    lastCutsceneClickMs = now;
-    if (state.cutscene.act < 3) {
-      state.cutscene.act++;
-      state.cutscene.tick = 1;
-      updateCutsceneUI();
-    } else {
-      switchIntroStage('intro-stage-dossier');
-    }
-  });
-  document.getElementById('btn-cutscene-finish').addEventListener('click', () => switchIntroStage('intro-stage-dossier'));
-  document.getElementById('btn-enter-lobby').addEventListener('click', () => switchIntroStage('intro-stage-lobby'));
-  document.getElementById('btn-rewatch-cutscene').addEventListener('click', () => switchIntroStage('intro-stage-cutscene'));
-
-  // 終局圖鑑檔案庫
-  document.getElementById('btn-open-archive-boot').addEventListener('click', openArchiveModal);
-  document.getElementById('btn-open-archive-ending').addEventListener('click', openArchiveModal);
-  document.getElementById('btn-close-archive').addEventListener('click', () => document.getElementById('modal-archive').classList.add('hidden'));
-
-  // 大廳與主工位按鈕
-  document.getElementById('btn-open-guide-lobby').addEventListener('click', () => {
-    renderGuideTab(0);
-    document.getElementById('modal-guide').classList.remove('hidden');
-  });
-  document.getElementById('btn-toggle-theme-lobby').addEventListener('click', cycleTheme);
-  document.getElementById('btn-start-tut-lobby').addEventListener('click', () => startShift(1, true));
-  document.getElementById('btn-start-shift-1').addEventListener('click', () => startShift(1, false));
-
-  document.getElementById('btn-hud-tutorial').addEventListener('click', () => startShift(1, true));
-  document.getElementById('btn-exit-tutorial').addEventListener('click', () => {
-    clearTutorialSpotlights();
-    state.isTutorial = false;
-    startShift(1, false);
-  });
-  document.getElementById('btn-hud-guide').addEventListener('click', () => {
-    renderGuideTab(0);
-    document.getElementById('modal-guide').classList.remove('hidden');
-  });
-  document.getElementById('btn-hud-theme').addEventListener('click', cycleTheme);
-  document.getElementById('btn-hud-highlight').addEventListener('click', (e) => {
-    state.highlightKeywords = !state.highlightKeywords;
-    e.currentTarget.textContent = state.highlightKeywords ? '🖍️ 禁詞:開' : '🖍️ 禁詞';
-    state.packets.forEach(renderPacketCardContent);
-  });
-
-  document.getElementById('btn-bullet-time').addEventListener('click', () => {
-    if (state.upgrades.overclock <= 0 && !state.isTutorial) {
-      showToast('⚠️ 尚未安裝「超頻主頻降速模組」，請於下班後在黑市購買！', 'warn');
-      return;
-    }
-    if (state.bulletTimeLeft > 0) return;
-    state.bulletTimeLeft = 6.0;
-    playTone(480, 0.14);
-    showToast('⚡ 超頻降速啟動！全頻道通訊流減速 70%（持續 6 秒）');
-    updateDashboardUI();
-  });
-
-  // 四大實體機械印章與手冊開關
-  document.getElementById('btn-stamp-inspect').addEventListener('click', handleInspectAction);
-  document.getElementById('btn-stamp-rewrite').addEventListener('click', handleRewriteAction);
-  document.getElementById('btn-stamp-arrest').addEventListener('click', handleArrestAction);
-  document.getElementById('btn-stamp-purge').addEventListener('click', handlePurgeAction);
-
-  document.getElementById('btn-toggle-manual').addEventListener('click', (e) => {
-    const drawer = document.getElementById('manual-drawer-content');
-    const isHidden = drawer.classList.toggle('hidden');
-    e.currentTarget.textContent = isHidden ? '▲ 展開手冊' : '▼ 收起手冊';
-  });
-
-  // 操作手冊分頁
-  document.getElementById('btn-close-guide').addEventListener('click', () => document.getElementById('modal-guide').classList.add('hidden'));
-  document.getElementById('btn-guide-start-tut').addEventListener('click', () => {
-    document.getElementById('modal-guide').classList.add('hidden');
-    startShift(1, true);
-  });
-  document.querySelectorAll('#guide-tabs-row button').forEach(btn => {
-    btn.addEventListener('click', () => renderGuideTab(parseInt(btn.dataset.tab, 10) || 0));
-  });
-
-  // 下班結算商店互動
-  document.getElementById('btn-accept-bribe').addEventListener('click', () => {
-    if (state.stats.bribeTaken || state.stats.bribeRejected) return;
-    const bribeAmount = 40 + state.day * 5;
-    state.stats.bribeTaken = true;
-    state.totalBribesTaken++;
-    state.credits += bribeAmount;
-    state.harmony = Math.max(0, state.harmony - 10);
-    recordKeyDecision(`收下了地下中間人 ₡${bribeAmount} 的高層封口費。`);
-    document.getElementById('btn-accept-bribe').disabled = true;
-    document.getElementById('btn-reject-bribe').disabled = true;
-    playTone(620, 0.1);
-    showToast(`💰 已收下封口費 +₡${bribeAmount}（和諧度 -10%）`, 'warn');
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-reject-bribe').addEventListener('click', () => {
-    if (state.stats.bribeTaken || state.stats.bribeRejected) return;
-    state.stats.bribeRejected = true;
-    state.harmony = Math.min(100, state.harmony + 5);
-    recordKeyDecision('嚴詞拒絕了高層封口費賄賂，堅守了審查員底線。');
-    document.getElementById('btn-accept-bribe').disabled = true;
-    document.getElementById('btn-reject-bribe').disabled = true;
-    playTone(760, 0.08);
-    showToast('🛡️ 你嚴詞拒絕了非法賄賂（和諧度 +5%）');
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-buy-coal').addEventListener('click', () => {
-    if (state.family.coalBought) return;
-    if (state.credits < 22) { showToast('聯邦幣不足 ₡22！', 'danger'); return; }
-    state.credits -= 22;
-    state.family.coalBought = true;
-    playTone(640, 0.07);
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-buy-meds').addEventListener('click', () => {
-    if (state.family.medsBought) return;
-    const cost = state.medsDiscountActive ? 14 : 28;
-    if (state.credits < cost) { showToast(`聯邦幣不足 ₡${cost}！`, 'danger'); return; }
-    state.credits -= cost;
-    state.family.medsBought = true;
-    playTone(640, 0.07);
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-buy-meat').addEventListener('click', () => {
-    if (state.family.meatBought) return;
-    if (state.credits < 18) { showToast('聯邦幣不足 ₡18！', 'danger'); return; }
-    state.credits -= 18;
-    state.family.meatBought = true;
-    playTone(640, 0.07);
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-fund-rebellion').addEventListener('click', () => {
-    if (state.stats.rebelFundedToday) return;
-    if (state.credits < 30) { showToast('聯邦幣不足 ₡30！', 'danger'); return; }
-    state.credits -= 30;
-    state.stats.rebelFundedToday = true;
-    state.stats.rebelSignalsSent += 2;
-    recordKeyDecision('暗中匯出 ₡30 資助地下反抗軍購買無線電與醫療物資（起義信號 +2）。');
-    playTone(820, 0.12);
-    showToast('✊ 秘密物資資金已匯出！起義信號 +2');
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-upg-neural').addEventListener('click', () => {
-    const cost = 45 + state.upgrades.neural * 25;
-    if (state.credits < cost) { showToast(`聯邦幣不足 ₡${cost}！`, 'danger'); return; }
-    state.credits -= cost;
-    state.upgrades.neural++;
-    playTone(800, 0.09);
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-upg-cooling').addEventListener('click', () => {
-    const cost = 40 + state.upgrades.cooling * 25;
-    if (state.credits < cost) { showToast(`聯邦幣不足 ₡${cost}！`, 'danger'); return; }
-    state.credits -= cost;
-    state.upgrades.cooling++;
-    state.maxInk += 50;
-    state.ink = state.maxInk;
-    playTone(800, 0.09);
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-upg-overclock').addEventListener('click', () => {
-    const cost = 55 + state.upgrades.overclock * 30;
-    if (state.credits < cost) { showToast(`聯邦幣不足 ₡${cost}！`, 'danger'); return; }
-    state.credits -= cost;
-    state.upgrades.overclock++;
-    playTone(800, 0.09);
-    updateNightShopUI();
-  });
-
-  document.getElementById('btn-next-day').addEventListener('click', proceedToNextDay);
-  document.getElementById('btn-emergency-advance').addEventListener('click', () => {
-    if (state.credits >= GAME_CONFIG.dailyRent) return;
-    state.credits += 35;
-    state.harmony = Math.max(0, state.harmony - 8);
-    playTone(320, 0.12, 'sawtooth');
-    showToast('⚠️ 已向真理部申請緊急預支 +₡35（和諧度 -8%）', 'warn');
-    updateNightShopUI();
-  });
-
-  // 終局最後 10 秒互動判決按鈕與結局三幕式電影控制（加入防連點冷卻，並將新的一幕計時歸零）
-  let lastEndCinemaClickMs = 0;
-  document.getElementById('btn-verdict-step1').addEventListener('click', performVerdictStep1);
-  document.getElementById('btn-execute-final-verdict').addEventListener('click', confirmFinalVerdict);
-  document.getElementById('btn-end-cinema-prev').addEventListener('click', () => {
-    const now = Date.now();
-    if (now - lastEndCinemaClickMs < 280) return;
-    lastEndCinemaClickMs = now;
-    if (state.endingAnim.act > 0) {
-      state.endingAnim.act--;
-      state.endingAnim.tick = 1;
-      updateEndingCinemaActUI();
-    }
-  });
-  document.getElementById('btn-end-cinema-next').addEventListener('click', () => {
-    const now = Date.now();
-    if (now - lastEndCinemaClickMs < 280) return;
-    lastEndCinemaClickMs = now;
-    if (state.endingAnim.act < 2) {
-      state.endingAnim.act++;
-      state.endingAnim.tick = 1;
-      updateEndingCinemaActUI();
-    } else {
-      showEndingReportScreen();
-    }
-  });
-  document.getElementById('btn-end-cinema-finish').addEventListener('click', showEndingReportScreen);
-  document.getElementById('btn-rewatch-end-cinema').addEventListener('click', () => openEndingCinema(state.endingAnim.key));
-  document.getElementById('btn-restart-game').addEventListener('click', () => location.reload());
-
-  // ==================== 開發者模式控制台事件 ====================
+function bindDevEvents() {
   ['btn-dev-boot', 'btn-dev-hud', 'btn-dev-ending'].forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) btn.addEventListener('click', openDevModal);
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', openDevModal);
   });
-  document.getElementById('btn-close-dev').addEventListener('click', () => document.getElementById('modal-dev').classList.add('hidden'));
+  document.getElementById('btn-close-dev').addEventListener('click', () => {
+    document.getElementById('modal-dev').classList.add('hidden');
+  });
 
   document.getElementById('dev-inp-day').addEventListener('input', (e) => {
-    state.day = parseInt(e.target.value, 10) || 1;
+    state.day = parseInt(e.target.value, 10);
     document.getElementById('dev-val-day').textContent = state.day;
     const theme = getCurrentDayTheme();
     document.getElementById('ui-day-theme-badge').textContent = `第${state.day}日・${theme.name}`;
+    updatePinnedRulesStrip();
     updateDashboardUI();
   });
 
   document.getElementById('dev-inp-harmony').addEventListener('input', (e) => {
-    state.harmony = parseInt(e.target.value, 10) || 0;
+    state.harmony = parseInt(e.target.value, 10);
     document.getElementById('dev-val-harmony').textContent = `${state.harmony}%`;
     updateDashboardUI();
   });
@@ -2678,6 +2793,7 @@ function bindAllEvents() {
     state.credits = Math.max(0, parseInt(e.target.value, 10) || 0);
     document.getElementById('dev-val-credits').textContent = `₡${state.credits}`;
     updateDashboardUI();
+    updateNightShopUI();
   });
 
   document.getElementById('btn-dev-add-credits').addEventListener('click', () => {
@@ -2685,114 +2801,400 @@ function bindAllEvents() {
     document.getElementById('dev-inp-credits').value = state.credits;
     document.getElementById('dev-val-credits').textContent = `₡${state.credits}`;
     updateDashboardUI();
-    showToast('🛠 DEV：已增加 +₡200 聯邦幣');
+    updateNightShopUI();
   });
 
   document.getElementById('dev-inp-rebel').addEventListener('input', (e) => {
-    state.stats.rebelSignalsSent = parseInt(e.target.value, 10) || 0;
+    state.stats.rebelSignalsSent = parseInt(e.target.value, 10);
     document.getElementById('dev-val-rebel').textContent = state.stats.rebelSignalsSent;
+    updateDashboardUI();
   });
 
   document.getElementById('dev-inp-mom').addEventListener('input', (e) => {
-    state.family.momHealth = parseInt(e.target.value, 10) || 0;
+    state.family.momHealth = parseInt(e.target.value, 10);
     document.getElementById('dev-val-mom').textContent = `${state.family.momHealth}%`;
+    updateNightShopUI();
   });
 
   document.getElementById('dev-inp-sis').addEventListener('input', (e) => {
-    state.family.sisHealth = parseInt(e.target.value, 10) || 0;
+    state.family.sisHealth = parseInt(e.target.value, 10);
     document.getElementById('dev-val-sis').textContent = `${state.family.sisHealth}%`;
+    updateNightShopUI();
   });
 
   document.getElementById('btn-dev-max-ink').addEventListener('click', () => {
     state.ink = state.maxInk;
     document.getElementById('dev-val-ink').textContent = '100%';
     updateDashboardUI();
-    showToast('🛠 DEV：終端算力已補滿 100%');
   });
 
   document.getElementById('btn-dev-fever-combo').addEventListener('click', () => {
     state.combo = 2.2;
     document.getElementById('dev-val-combo').textContent = 'x2.20';
     updateDashboardUI();
-    showToast('🛠 DEV：已啟動 COMBO x2.20 超頻狂熱（印章算力半耗）');
+    showToast('🔥 開發者設定：已進入 COMBO x2.20 超頻狂熱！');
   });
 
   document.querySelectorAll('[data-dev-spawn]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const targetType = btn.dataset.devSpawn;
+      const kind = btn.dataset.devSpawn;
       document.getElementById('modal-dev').classList.add('hidden');
       if (!state.isShiftRunning) startShift(state.day, false);
       let tpl = null;
-      if (targetType === 'moral') tpl = PACKET_POOL.find(p => p.type === 'moral_dilemma');
-      else if (targetType === 'impostor') tpl = PACKET_POOL.find(p => p.type === 'impostor');
-      else if (targetType === 'wanted_criminal') tpl = PACKET_POOL.find(p => p.type === 'wanted_criminal');
-      else if (targetType === 'hex_trap') tpl = PACKET_POOL.find(p => p.type === 'hex_trap');
-      else if (targetType === 'image_trap') tpl = PACKET_POOL.find(p => p.type === 'image_trap');
-      else if (targetType === 'safe_armor') tpl = PACKET_POOL.find(p => p.armorHp === 2);
-      if (tpl) {
-        spawnPacket(tpl, 95);
-        showToast(`🛠 DEV：已投放指定測試封包（${tpl.author}）`);
-      }
+      if (kind === 'moral') tpl = PACKET_POOL.find(p => p.type === 'moral_dilemma');
+      else if (kind === 'impostor') tpl = PACKET_POOL.find(p => p.type === 'impostor');
+      else if (kind === 'wanted_criminal') tpl = PACKET_POOL.find(p => p.type === 'wanted_criminal');
+      else if (kind === 'hex_trap') tpl = PACKET_POOL.find(p => p.type === 'hex_trap');
+      else if (kind === 'image_trap') tpl = PACKET_POOL.find(p => p.type === 'image_trap');
+      else if (kind === 'safe_armor') tpl = PACKET_POOL.find(p => p.armorHp === 2);
+      if (tpl) spawnPacket(tpl, 165);
     });
   });
 
   document.getElementById('btn-dev-trigger-decree').addEventListener('click', () => {
     document.getElementById('modal-dev').classList.add('hidden');
     if (!state.isShiftRunning) startShift(state.day, false);
-    triggerMinisterDecree(false);
+    triggerMinisterDecree();
   });
 
   document.getElementById('btn-dev-unlock-rebel').addEventListener('click', () => {
     state.rebelContactUnlocked = true;
-    state.stats.rebelSignalsSent = Math.max(state.stats.rebelSignalsSent, 4);
-    document.getElementById('dev-inp-rebel').value = state.stats.rebelSignalsSent;
-    document.getElementById('dev-val-rebel').textContent = state.stats.rebelSignalsSent;
-    showToast('🛠 DEV：已解鎖反抗軍接頭並將起義信號設為 4');
+    state.stats.rebelSignalsSent = Math.max(2, state.stats.rebelSignalsSent);
+    document.getElementById('modal-dev').classList.add('hidden');
+    showToast('✊ 開發者設定：已解鎖反抗軍接頭頻段！');
   });
 
   document.getElementById('btn-dev-end-shift').addEventListener('click', () => {
     document.getElementById('modal-dev').classList.add('hidden');
-    endShiftAndOpenShop();
+    endShiftAndOpenNightShop();
   });
 
   document.querySelectorAll('[data-dev-ending]').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.devEnding;
       document.getElementById('modal-dev').classList.add('hidden');
-      startFinalVerdict(key);
+      enterFinalVerdictStage(key);
     });
   });
+}
 
-  // 鍵盤快捷鍵支援
+// ==================== 14. 事件綁定與初始化 ====================
+const THEMES = ['', 'amber-theme', 'cyan-theme'];
+let themeIdx = 0;
+function cycleScreenTheme() {
+  themeIdx = (themeIdx + 1) % THEMES.length;
+  document.body.className = THEMES[themeIdx];
+  const names = ['經典軍綠磷光', '復古琥珀磷光', '冷冽冰藍磷光'];
+  playTone(620, 0.05);
+  showToast(`🖥️ 螢幕磷光色調已切換為：【${names[themeIdx]}】`);
+}
+
+function openGuideModal(tabIdx = 0) {
+  document.getElementById('modal-guide').classList.remove('hidden');
+  const tabs = document.querySelectorAll('#guide-tabs-row button');
+  tabs.forEach((b, i) => b.classList.toggle('crt-btn-solid', i === tabIdx));
+  document.getElementById('guide-tab-body').innerHTML = GUIDE_CONTENT[tabIdx];
+}
+
+function bindAllEvents() {
+  loadUnlockedEndings();
+
+  document.getElementById('btn-toggle-mute-boot').addEventListener('click', toggleAudioMute);
+  document.getElementById('btn-hud-mute').addEventListener('click', toggleAudioMute);
+  document.getElementById('btn-dismiss-press').addEventListener('click', () => {
+    document.getElementById('morning-press-overlay').classList.add('hidden');
+    if (state.packets.length === 0) spawnPacket();
+  });
+
+  document.getElementById('btn-skip-boot').addEventListener('click', () => switchIntroStage('intro-stage-dossier'));
+  document.getElementById('btn-to-cutscene').addEventListener('click', () => switchIntroStage('intro-stage-cutscene'));
+  document.getElementById('btn-open-archive-boot').addEventListener('click', openArchiveModal);
+  document.getElementById('btn-open-archive-ending').addEventListener('click', openArchiveModal);
+  document.getElementById('btn-close-archive').addEventListener('click', () => {
+    document.getElementById('modal-archive').classList.add('hidden');
+  });
+
+  document.getElementById('btn-cutscene-prev').addEventListener('click', () => {
+    state.cutscene.act = Math.max(0, state.cutscene.act - 1);
+    updateCutsceneUI();
+  });
+  document.getElementById('btn-cutscene-next').addEventListener('click', () => {
+    if (state.cutscene.act < 3) {
+      state.cutscene.act++;
+      updateCutsceneUI();
+    } else {
+      switchIntroStage('intro-stage-dossier');
+    }
+  });
+  document.getElementById('btn-cutscene-pause').addEventListener('click', () => {
+    state.cutscene.paused = !state.cutscene.paused;
+    updateCutsceneUI();
+  });
+  document.getElementById('btn-cutscene-finish').addEventListener('click', () => switchIntroStage('intro-stage-dossier'));
+  document.getElementById('btn-enter-lobby').addEventListener('click', () => switchIntroStage('intro-stage-lobby'));
+  document.getElementById('btn-rewatch-cutscene').addEventListener('click', () => switchIntroStage('intro-stage-cutscene'));
+
+  document.getElementById('btn-open-guide-lobby').addEventListener('click', () => openGuideModal(0));
+  document.getElementById('btn-hud-guide').addEventListener('click', () => openGuideModal(0));
+  document.getElementById('btn-close-guide').addEventListener('click', () => {
+    document.getElementById('modal-guide').classList.add('hidden');
+  });
+  document.getElementById('btn-guide-start-tut').addEventListener('click', () => {
+    document.getElementById('modal-guide').classList.add('hidden');
+    startShift(1, true);
+  });
+  document.querySelectorAll('#guide-tabs-row button').forEach(btn => {
+    btn.addEventListener('click', () => openGuideModal(parseInt(btn.dataset.tab, 10)));
+  });
+
+  document.getElementById('btn-toggle-theme-lobby').addEventListener('click', cycleScreenTheme);
+  document.getElementById('btn-hud-theme').addEventListener('click', cycleScreenTheme);
+
+  document.getElementById('btn-hud-highlight').addEventListener('click', () => {
+    state.highlightKeywords = !state.highlightKeywords;
+    state.packets.forEach(renderPacketCardContent);
+    showToast(state.highlightKeywords ? '🖍️ 已開啟違禁詞高亮輔助！' : '🖍️ 已關閉違禁詞高亮。');
+  });
+
+  document.getElementById('btn-start-tut-lobby').addEventListener('click', () => startShift(1, true));
+  document.getElementById('btn-hud-tutorial').addEventListener('click', () => startShift(1, true));
+  document.getElementById('btn-exit-tutorial').addEventListener('click', () => {
+    state.isTutorial = false;
+    clearTutorialSpotlights();
+    document.getElementById('tutorial-hud-banner').classList.add('hidden');
+    startShift(1, false);
+  });
+  document.getElementById('btn-start-shift-1').addEventListener('click', () => startShift(1, false));
+
+  document.getElementById('btn-stamp-inspect').addEventListener('click', handleInspectAction);
+  document.getElementById('btn-stamp-rewrite').addEventListener('click', handleRewriteAction);
+  document.getElementById('btn-stamp-arrest').addEventListener('click', handleArrestAction);
+  document.getElementById('btn-stamp-purge').addEventListener('click', handlePurgeAction);
+  document.getElementById('btn-bullet-time').addEventListener('click', triggerBulletTime);
+
+  document.getElementById('btn-fixed-quick-allow').addEventListener('click', () => {
+    if (state.selectedPacketId !== null) {
+      fastAllowPacket(state.selectedPacketId);
+    }
+  });
+
+  document.getElementById('btn-toggle-manual').addEventListener('click', () => {
+    const drawer = document.getElementById('manual-drawer-content');
+    const isHidden = drawer.classList.toggle('hidden');
+    document.getElementById('btn-toggle-manual').textContent = isHidden ? '▲ 展開詳情' : '▼ 收合詳情';
+  });
+
+  document.getElementById('btn-accept-bribe').addEventListener('click', () => {
+    const amount = BALANCE_CONFIG.shop.bribeBase + state.day * BALANCE_CONFIG.shop.bribePerDay;
+    state.credits += amount;
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.shop.bribeHarmonyLoss);
+    state.stats.bribeTaken = true;
+    state.totalBribesTaken++;
+    recordKeyDecision(`在深夜秘密收下了商會封口費 (+₡${amount})。`);
+    document.getElementById('btn-accept-bribe').disabled = true;
+    document.getElementById('btn-reject-bribe').disabled = true;
+    playMechanicalStampSound(true);
+    showToast(`💰 已收下秘密賄賂 +₡${amount}（和諧度 -${BALANCE_CONFIG.shop.bribeHarmonyLoss}%）`, 'warn');
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-reject-bribe').addEventListener('click', () => {
+    state.harmony = Math.min(100, state.harmony + BALANCE_CONFIG.shop.rejectBribeHarmonyGain);
+    state.stats.bribeRejected = true;
+    document.getElementById('btn-accept-bribe').disabled = true;
+    document.getElementById('btn-reject-bribe').disabled = true;
+    playTone(760, 0.08, 'triangle');
+    showToast(`🛡️ 你嚴詞拒絕了賄賂（和諧度 +${BALANCE_CONFIG.shop.rejectBribeHarmonyGain}%）！`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-buy-coal').addEventListener('click', () => {
+    const price = BALANCE_CONFIG.shop.coalPrice;
+    if (state.credits < price || state.family.coalBought) return;
+    state.credits -= price;
+    state.family.coalBought = true;
+    state.family.momHealth = Math.min(100, state.family.momHealth + BALANCE_CONFIG.family.coalHeal);
+    playTone(640, 0.08, 'triangle');
+    showToast(`🔥 已購買暖氣煤塊，母親風濕健康度大幅回升 (+${BALANCE_CONFIG.family.coalHeal}%)！`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-buy-meds').addEventListener('click', () => {
+    const price = state.medsDiscountActive ? BALANCE_CONFIG.shop.medsDiscountPrice : BALANCE_CONFIG.shop.medsPrice;
+    if (state.credits < price || state.family.medsBought) return;
+    state.credits -= price;
+    state.family.medsBought = true;
+    state.medsDiscountActive = false;
+    state.family.sisHealth = Math.min(100, state.family.sisHealth + BALANCE_CONFIG.family.medsHeal);
+    playTone(680, 0.08, 'triangle');
+    showToast(`💊 已購買進口氣喘噴霧，妹妹小語呼吸恢復平穩 (+${BALANCE_CONFIG.family.medsHeal}%)！`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-buy-meat').addEventListener('click', () => {
+    const price = BALANCE_CONFIG.shop.meatPrice;
+    if (state.credits < price || state.family.meatBought) return;
+    state.credits -= price;
+    state.family.meatBought = true;
+    state.family.foodLevel = Math.min(100, state.family.foodLevel + BALANCE_CONFIG.family.meatHeal);
+    playTone(620, 0.08, 'triangle');
+    showToast(`🥫 已購買黑市肉罐頭，全家體力與營養回升 (+${BALANCE_CONFIG.family.meatHeal}%)！`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-fund-rebellion').addEventListener('click', () => {
+    const price = BALANCE_CONFIG.shop.rebelFundPrice;
+    if (state.credits < price) {
+      showToast(`⚠️ 聯邦幣不足 ₡${price}，無法完成物資調撥！`, 'danger');
+      return;
+    }
+    state.credits -= price;
+    state.stats.rebelFundedToday = true;
+    state.stats.rebelSignalsSent += BALANCE_CONFIG.shop.rebelFundSignals;
+    recordKeyDecision(`在深夜秘密通道出資 ₡${price} 資助地下反抗軍無線電與醫療物資（起義信號 +${BALANCE_CONFIG.shop.rebelFundSignals}）。`);
+    document.getElementById('rebel-signal-count').textContent = state.stats.rebelSignalsSent;
+    const btn = document.getElementById('btn-fund-rebellion');
+    btn.disabled = true;
+    btn.textContent = '✊ 今夜物資已秘密送達工廠區 ✓';
+    playTone(840, 0.1, 'triangle');
+    showToast(`✊ 已暗中資助反抗軍！起義信號 +${BALANCE_CONFIG.shop.rebelFundSignals}（當前累計：${state.stats.rebelSignalsSent}）`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-upg-neural').addEventListener('click', () => {
+    const cost = BALANCE_CONFIG.shop.upgNeuralBase + state.upgrades.neural * BALANCE_CONFIG.shop.upgNeuralStep;
+    if (state.credits < cost) return;
+    state.credits -= cost;
+    state.upgrades.neural++;
+    playTone(760, 0.08, 'triangle');
+    showToast(`🧠 神經情緒分析晶片已升級至 Lv.${state.upgrades.neural}！`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-upg-cooling').addEventListener('click', () => {
+    const cost = BALANCE_CONFIG.shop.upgCoolingBase + state.upgrades.cooling * BALANCE_CONFIG.shop.upgCoolingStep;
+    if (state.credits < cost) return;
+    state.credits -= cost;
+    state.upgrades.cooling++;
+    state.maxInk += 50;
+    state.ink = state.maxInk;
+    playTone(760, 0.08, 'triangle');
+    showToast(`❄️ 超導算力冷卻槽已升級至 Lv.${state.upgrades.cooling}（算力上限 +50）！`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-upg-overclock').addEventListener('click', () => {
+    const cost = BALANCE_CONFIG.shop.upgOverclockBase + state.upgrades.overclock * BALANCE_CONFIG.shop.upgOverclockStep;
+    if (state.credits < cost) return;
+    state.credits -= cost;
+    state.upgrades.overclock++;
+    playTone(760, 0.08, 'triangle');
+    showToast(`⚡ 超頻主頻降速模組已升級至 Lv.${state.upgrades.overclock}！`);
+    updateNightShopUI();
+  });
+
+  document.getElementById('btn-next-day').addEventListener('click', proceedToNextDay);
+
+  document.getElementById('btn-emergency-advance').addEventListener('click', () => {
+    state.credits += BALANCE_CONFIG.shop.emergencyAdvanceCredits;
+    state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.shop.emergencyAdvanceHarmonyLoss);
+    recordKeyDecision('因無力支付國宅房租向真理部申請了緊急預支薪資。');
+    playAlarmSound();
+    showToast(`⚠️ 已向真理部緊急預支 +₡${BALANCE_CONFIG.shop.emergencyAdvanceCredits}（和諧度 -${BALANCE_CONFIG.shop.emergencyAdvanceHarmonyLoss}%）！`, 'warn');
+    updateNightShopUI();
+  });
+
+  // 終局生物辨識前置儀式與 2.2 秒指紋長按事件綁定
+  document.getElementById('btn-verdict-step1').addEventListener('click', () => {
+    if (!state.verdict.active || state.verdict.step1Done) return;
+    state.verdict.step1Done = true;
+    const step1Btn = document.getElementById('btn-verdict-step1');
+    const mainBtn = document.getElementById('btn-execute-final-verdict');
+    step1Btn.disabled = true;
+    document.getElementById('verdict-step1-main').textContent = '✔ 前置儀式已完成';
+    mainBtn.disabled = false;
+    document.getElementById('verdict-ritual-hint').textContent = '▼ 安全鎖已解除！請按住下方指紋感應器 2.2 秒完成生物辨識 ▼';
+    triggerScreenShake();
+    playMechanicalStampSound(true);
+  });
+
+  const bioBtn = document.getElementById('btn-execute-final-verdict');
+  bioBtn.addEventListener('mousedown', (e) => {
+    if (e.button === 0) startBiometricHold();
+  });
+  bioBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    startBiometricHold();
+  }, { passive: false });
+  window.addEventListener('mouseup', cancelBiometricHold);
+  window.addEventListener('touchend', cancelBiometricHold);
+  bioBtn.addEventListener('mouseleave', cancelBiometricHold);
+
+  document.getElementById('btn-end-cinema-prev').addEventListener('click', () => {
+    state.endingAnim.act = Math.max(0, state.endingAnim.act - 1);
+    updateEndingCinemaUI();
+  });
+  document.getElementById('btn-end-cinema-next').addEventListener('click', () => {
+    if (state.endingAnim.act < 2) {
+      state.endingAnim.act++;
+      updateEndingCinemaUI();
+    } else {
+      triggerEnding(state.endingAnim.key);
+    }
+  });
+  document.getElementById('btn-end-cinema-finish').addEventListener('click', () => {
+    triggerEnding(state.endingAnim.key);
+  });
+  document.getElementById('btn-rewatch-end-cinema').addEventListener('click', () => {
+    openEndingCinema(state.endingAnim.key, state.endingAnim.fromArchive);
+  });
+
+  document.getElementById('btn-restart-game').addEventListener('click', resetGameStateAndReturnLobby);
+
+  bindDevEvents();
+
   window.addEventListener('keydown', (e) => {
     if (state.verdict.active) {
-      if (e.key === 'Enter' || e.key === ' ') {
+      if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
         e.preventDefault();
-        if (!state.verdict.step1Done && !document.getElementById('btn-verdict-step1').classList.contains('hidden')) {
-          performVerdictStep1();
+        if (!state.verdict.step1Done) {
+          document.getElementById('btn-verdict-step1').click();
         } else {
-          confirmFinalVerdict();
+          startBiometricHold();
         }
       }
       return;
     }
     if (!state.isShiftRunning) return;
-    if (e.key === '1') handleInspectAction();
-    else if (e.key === '2') handleRewriteAction();
-    else if (e.key === '3') handleArrestAction();
-    else if (e.key === '4') handlePurgeAction();
-    else if (e.key === ' ') {
+    if (e.key === 'Tab' || e.key === 'ArrowDown') {
       e.preventDefault();
-      document.getElementById('btn-bullet-time').click();
+      cycleSelectNextPacket();
+    } else if (e.key === '1') {
+      handleInspectAction();
+    } else if (e.key === '2') {
+      handleRewriteAction();
+    } else if (e.key === '3') {
+      handleArrestAction();
+    } else if (e.key === '4') {
+      handlePurgeAction();
+    } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
+      if (state.selectedPacketId !== null) fastAllowPacket(state.selectedPacketId);
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      triggerBulletTime();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (state.verdict.active && (e.key === 'Enter' || e.key === ' ')) {
+      cancelBiometricHold();
     }
   });
 }
 
-// ==================== 12. 啟動初始化 ====================
 window.addEventListener('DOMContentLoaded', () => {
-  loadUnlockedEndings();
   bindAllEvents();
   startBootSequence();
   lastFrameTime = performance.now();
-  mainLoopRaf = requestAnimationFrame(gameLoop);
+  mainLoopRaf = requestAnimationFrame(mainGameLoop);
 });

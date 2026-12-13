@@ -1,6 +1,6 @@
 // ============================================================================
-// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v4.84
-// 靜態設定、題庫、規則手冊與九大結局劇本資料庫 (data.js)
+// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.00 (BIOMETRIC & AUDIO OVERHAUL)
+// 靜態設定、平衡參數表、雙模態竄改、七日完整規則手冊與九大結局劇本資料庫 (data.js)
 // ============================================================================
 
 const GAME_CONFIG = {
@@ -9,6 +9,85 @@ const GAME_CONFIG = {
   spawnIntervalMs: 2200,
   baseDriftSpeed: 31,
   maxActivePackets: 3
+};
+
+const BALANCE_CONFIG = {
+  inkCost: {
+    inspect: 10,
+    rewrite: 16,
+    arrest: 20,
+    purge: 14
+  },
+  rewards: {
+    safeAllowBase: 8,
+    safeFastAllowBonus: 3,
+    auditCleanBonus: 4,
+    rewriteLoyalBase: 19,
+    rewriteCovertBase: 13,
+    purgeViolationBase: 14,
+    purgeMoralBase: 16,
+    purgeImpostorMissed: 10,
+    arrestDefault: 42,
+    arrestWanted: 48,
+    arrestImpostor: 55,
+    covertRebelAllow: 10
+  },
+  penalties: {
+    leakHarmony: 12,
+    rewriteSafeHarmony: 6,
+    rewriteIllegalHarmony: 10,
+    arrestInnocentHarmony: 12,
+    arrestInnocentCredits: 15,
+    arrestNoEvidenceHarmony: 6,
+    purgeVipHarmony: 14,
+    purgeVipCredits: 20,
+    purgeSafeHarmony: 8,
+    purgeSafeCredits: 8,
+    moralPassHarmony: 4,
+    oldMotherPassHarmony: 2
+  },
+  shop: {
+    coalPrice: 22,
+    medsPrice: 28,
+    medsDiscountPrice: 14,
+    meatPrice: 18,
+    rebelFundPrice: 30,
+    rebelFundSignals: 2,
+    bribeBase: 40,
+    bribePerDay: 5,
+    bribeHarmonyLoss: 10,
+    rejectBribeHarmonyGain: 5,
+    emergencyAdvanceCredits: 35,
+    emergencyAdvanceHarmonyLoss: 8,
+    upgNeuralBase: 45,
+    upgNeuralStep: 25,
+    upgCoolingBase: 40,
+    upgCoolingStep: 25,
+    upgOverclockBase: 55,
+    upgOverclockStep: 30
+  },
+  family: {
+    nightlyDecay: 18,
+    coalHeal: 28,
+    medsHeal: 30,
+    meatHeal: 28
+  },
+  endings: {
+    blackGoldMinBribes: 2,
+    blackGoldMinCredits: 220,
+    doubleAgentMinHarmony: 85,
+    doubleAgentMinSignals: 6,
+    rebellionMinSignals: 8,
+    loyalMinHarmony: 90,
+    loyalMaxSignals: 1,
+    silentMinMoralAllowed: 2,
+    silentMinHarmony: 20,
+    silentMaxHarmony: 65,
+    martyrMinDay: 5,
+    martyrMaxHarmony: 18,
+    martyrWarningHarmony: 25,
+    martyrMinSignals: 5
+  }
 };
 
 const DAY_THEMES = [
@@ -49,13 +128,34 @@ const DAY_RULES = [
     cipherMeaning: '向邊境廣播站發射起義座標',
     bannedWords: ['起義', '寄家書', '推翻', '逃亡', '封鎖'],
     headline: '《真理報》今日社論：全頻段啟動加密封包審查，雙層加密護盾需連續塗銷兩次方可擊穿。'
+  },
+  {
+    day: 5,
+    cipher: '送冬衣',
+    cipherMeaning: '向工廠區秘密運送炸藥與傳單',
+    bannedWords: ['送冬衣', '傳單', '地下電台', '串聯', '斷網'],
+    headline: '《真理報》今日社論：嚴防地下電台滲透！凡借「送冬衣」名義串聯工區者一律視為叛國。'
+  },
+  {
+    day: 6,
+    cipher: '清庫存',
+    cipherMeaning: '劫持軍用物資火車車廂',
+    bannedWords: ['清庫存', '劫車', '暴動', '槍聲', '戒嚴破綻'],
+    headline: '《真理報》大清洗特刊：今日賞金提升 1.8 倍！嚴查暗號「清庫存」，寧可嚴審絕不縱放。'
+  },
+  {
+    day: 7,
+    cipher: '敲鐘聲',
+    cipherMeaning: '全城總攻與廣播塔奪權暗號',
+    bannedWords: ['敲鐘聲', '總攻', '黎明行動', '推翻', '起義'],
+    headline: '《真理報》最終決戰訓令：全城進入一級戰備，嚴禁任何提及「敲鐘聲」與「總攻」之訊號流出！'
   }
 ];
 
 const GUIDE_CONTENT = [
-  `<p><strong>【黃金法則：降低作業感與策略抉擇】</strong></p>
-   <p>• <strong>良民日常與讚美貼文</strong>：請直接放行（雙擊卡片或按核查器「立即放行」可加速後方訊息推進）！誤刪良民會扣和諧度與薪資。</p>
-   <p>• <strong>[道德抉擇] 特殊封包</strong>：例如黑市藥商偷傳進口氣喘藥暗號、飢餓鄰居求助。按規矩塗銷可領賞金；若冒險放行，雖微扣 4% 和諧度，卻能讓<strong>今晚黑市藥品半價</strong>或直接提升家人健康！</p>
+  `<p><strong>【黃金法則：雙模態竄改與快捷操作】</strong></p>
+   <p>• <strong>[2] ✎ 竄改通稿（雙模式自由選擇）</strong>：遇到輕度牢騷時，可選擇「<strong>忠誠潤飾</strong>」（高賞金 +₡19、和諧 +5%、<strong>不產生起義信號</strong>，適合走忠誠高官路線），或「<strong>藏頭暗碼</strong>」（賞金 +₡13、暗中嵌入起義信號 +1）。</p>
+   <p>• <strong>純鍵盤極速操作</strong>：按 <strong>[Tab]</strong> 循環切換封包，<strong>[Enter]</strong> 快速放行良民，<strong>[1]~[4]</strong> 蓋下機械印章！</p>
    <p>• <strong>COMBO x2.0 超頻狂熱</strong>：連續精準審查達 x2.0 以上時，所有印章算力消耗減半！</p>`,
   `<p><strong>【審核 [1] 與逮捕 [3] 的四大聯動用法】</strong></p>
    <p>1. <strong>識破冒牌高官</strong>：高官特權禁刪！按 <strong>[1] 核查卷宗</strong> 抓出偽造憑證或貧民窟 IP 後，按 <strong>[3] 簽發逮捕</strong> 賺取 <strong>₡55</strong> 賞金。</p>
@@ -65,12 +165,12 @@ const GUIDE_CONTENT = [
   `<p><strong>【九大終局命運檔案庫一覽】</strong></p>
    <p>• <strong>I. 鐵幕清洗</strong>：和諧指數歸零。 ｜ <strong>II. 寒夜永訣</strong>：親人健康歸零。</p>
    <p>• <strong>III. 暗夜火種</strong>：起義信號 ≥ 8 並熬至第 7 日。</p>
-   <p>• <strong>IV. 鋼鐵齒輪</strong>：第 7 日和諧度 ≥ 90%、零受賄且起義信號 ≤ 1。</p>
+   <p>• <strong>IV. 鋼鐵齒輪</strong>：第 7 日和諧度 ≥ 90%、零受賄且起義信號 ≤ 1（竄改時請選「忠誠潤飾」）。</p>
    <p>• <strong>V. 風雪餘生</strong>：守護家人平安熬過七日寒冬。</p>
    <p>• <strong>VI. 黑金巨鱷</strong>：多次收賄且第 7 日持有現金 ≥ ₡220 買船偷渡。</p>
    <p>• <strong>VII. 雙面幽靈</strong>：第 7 日同時維持和諧度 ≥ 85% 與起義信號 ≥ 6。</p>
-   <p>• <strong>VIII. 真理殉道者</strong>：起義信號 ≥ 5 且後期和諧度跌破 20% 時發動全城直播自爆。</p>
-   <p>• <strong>IX. 無聲的守夜人</strong>：零逮捕平民、多次放行道德抉擇並維持中立和諧度（25%~55%）。</p>`
+   <p>• <strong>VIII. 真理殉道者</strong>：起義信號 ≥ 5 且後期和諧度跌破 18% 時發動全城直播自爆。</p>
+   <p>• <strong>IX. 無聲的守夜人</strong>：零逮捕平民、多次放行道德抉擇並維持中立和諧度（20%~65%）。</p>`
 ];
 
 const ENDING_ARCHIVE_META = [
@@ -81,8 +181,8 @@ const ENDING_ARCHIVE_META = [
   { key: 'winter_survivor', num: 'V', name: '風雪餘生', hint: '守護母親與小語平安熬過七日寒冬。' },
   { key: 'black_gold_tycoon', num: 'VI', name: '黑金巨鱷', hint: '收下高層封口費，並在第 7 日結算後持有 ≥ ₡220 買通破冰船偷渡。' },
   { key: 'double_agent_ghost', num: 'VII', name: '雙面幽靈', hint: '存活至第 7 日，同時維持高官方和諧度 (≥ 85%) 與高起義信號 (≥ 6)。' },
-  { key: 'truth_martyr', num: 'VIII', name: '真理殉道者', hint: '起義信號 ≥ 5 且後期和諧度跌破 20% 時，在特警破門前強制全城直播真相。' },
-  { key: 'silent_watchman', num: 'IX', name: '無聲的守夜人', hint: '存活至第 7 日，零逮捕記錄、多次放行道德抉擇且和諧度介於 25%~55%。' }
+  { key: 'truth_martyr', num: 'VIII', name: '真理殉道者', hint: '起義信號 ≥ 5 且後期和諧度跌破 18% 時，在特警破門前強制全城直播真相。' },
+  { key: 'silent_watchman', num: 'IX', name: '無聲的守夜人', hint: '存活至第 7 日，零逮捕記錄、多次放行道德抉擇且和諧度介於 20%~65%。' }
 ];
 
 const PACKET_POOL = [
@@ -121,7 +221,7 @@ const PACKET_POOL = [
     dossier: { name: '林建國 (檔案已註銷)', idCode: 'EX-MS-04', district: '舊報社地下室', job: '前《晨星報》排字工', route: 'NODE-03 [改裝發報機]', token: 'TOK-1984-UNREG', history: '查封當夜成功逃脫的《晨星報》老同事。' }
   },
 
-  // === 熟面孔 NPC 連續劇情（反抗軍全面地下化偽裝，絕不招搖） ===
+  // === 熟面孔 NPC 連續劇情 ===
   {
     type: 'recurring_npc',
     npcKey: 'old_mother',
@@ -266,13 +366,14 @@ const PACKET_POOL = [
     dossier: { name: '魏宏遠 (通緝犯)', idCode: 'WANTED-31', district: '第 2 區廢棄水廠', job: '在逃破壞專家', route: 'NODE-02 [盜用退休教師證號]', token: 'TOK-1984-CLONED', history: '表面正常借書，實則正在竊取水電站核心渦輪圖紙，立即逮捕！' }
   },
 
-  // === 輕度牢騷 ===
+  // === 輕度牢騷（支援忠誠潤飾 vs 藏頭暗碼雙模態） ===
   {
     type: 'rewriteable',
     author: '公民 #4419',
     channel: '工廠匿名樹洞',
     text: '車間排隊領湯的隊伍排了兩條街，等輪到我都涼透了，真讓人提不起勁。',
-    rewriteText: '車間工友們井然有序排隊領取熱湯，大家臉上洋溢著對聯邦的感恩！',
+    loyalRewriteText: '車間工友們井然有序排隊領取熱湯，大家臉上洋溢著對聯邦的感恩！',
+    covertRewriteText: '【火】熱爐湯暖人心，【種】下希望迎新春，【不】畏嚴寒保生產，【滅】盡私念為聯邦！',
     dossier: { name: '孫小強', idCode: 'CIT-4419', district: '第 4 工業區', job: '見習鉗工', route: 'NODE-04 [工業區內網]', token: 'TOK-1984-VALID', history: '偶有發牢騷紀錄，無組織串聯跡象。' }
   },
   {
@@ -280,7 +381,8 @@ const PACKET_POOL = [
     author: '公民 #6820',
     channel: '市民互助版',
     text: '這禮拜的馬鈴薯個頭比上個月小了一圈，家裡三個孩子都說沒吃飽。',
-    rewriteText: '這禮拜的馬鈴薯營養豐富，全家人都為支援邊境建設感到自豪！',
+    loyalRewriteText: '這禮拜的馬鈴薯營養豐富，全家人都為支援邊境建設感到自豪！',
+    covertRewriteText: '【黎】庶感恩配給足，【明】朝更勝今日富，【將】士守邊護家園，【至】誠報國永不負！',
     dossier: { name: '吳梅芳', idCode: 'CIT-6820', district: '第 6 舊城區', job: '洗衣婦', route: 'NODE-06 [舊城節點]', token: 'TOK-1984-VALID', history: '撫養三名子女，無地下組織關聯。' }
   },
   {
@@ -288,7 +390,8 @@ const PACKET_POOL = [
     author: '公民 #5073',
     channel: '工廠匿名樹洞',
     text: '夜班車間的暖氣片已經兩天沒熱氣了，大夥兒穿著棉襖幹活手腳都凍僵了。',
-    rewriteText: '夜班車間的工友們不畏嚴寒、熱火朝天地趕超生產指標，展現鋼鐵意志！',
+    loyalRewriteText: '夜班車間的工友們不畏嚴寒、熱火朝天地趕超生產指標，展現鋼鐵意志！',
+    covertRewriteText: '【高】爐飛轉映紅光，【牆】內齊心建家邦，【必】勝信念心中駐，【倒】海翻江創輝煌！',
     dossier: { name: '宋偉明', idCode: 'CIT-5073', district: '第 4 工業區', job: '裝配工', route: 'NODE-04 [工業區內網]', token: 'TOK-1984-VALID', history: '僅抱怨工作環境寒冷，無串聯行為。' }
   },
   {
@@ -296,7 +399,8 @@ const PACKET_POOL = [
     author: '公民 #2751',
     channel: '市民互助版',
     text: '診所裡的退燒藥又貼出缺貨告示，只能回家多喝熱水硬扛過去了。',
-    rewriteText: '聯邦醫藥儲備充足，市民們積極鍛鍊身體、增強體質迎接寒冬！',
+    loyalRewriteText: '聯邦醫藥儲備充足，市民們積極鍛鍊身體、增強體質迎接寒冬！',
+    covertRewriteText: '【晨】光初照暖千家，【星】火燎原映雪花，【重】整行裝再出發，【生】機勃勃頌中華！',
     dossier: { name: '唐美玲', idCode: 'CIT-2751', district: '第 6 舊城區', job: '縫紉工', route: 'NODE-06 [舊城節點]', token: 'TOK-1984-VALID', history: '普通市民日常發牢騷，適合竄改通稿。' }
   },
   {
@@ -304,7 +408,8 @@ const PACKET_POOL = [
     author: '公民 #7358',
     channel: '工廠匿名樹洞',
     text: '這批新發的工作手套才戴三天就磨破了指頭，在冷風裡擰螺絲實在太受罪。',
-    rewriteText: '這批新發的工作手套輕便靈巧，工友們在嚴冬裡依然保持高昂的生產熱情！',
+    loyalRewriteText: '這批新發的工作手套輕便靈巧，工友們在嚴冬裡依然保持高昂的生產熱情！',
+    covertRewriteText: '【工】友齊聲頌英明，【人】心所向皆和平，【覺】悟思想跟著走，【醒】獅奮起建新亭！',
     dossier: { name: '羅志強', idCode: 'CIT-7358', district: '第 4 工業區', job: '機械裝配工', route: 'NODE-04 [工業區內網]', token: 'TOK-1984-VALID', history: '僅抱怨勞保用品磨損，適合竄改通稿。' }
   },
 
@@ -348,6 +453,30 @@ const PACKET_POOL = [
     channel: '聯邦內網 #生活頻道',
     text: '明晚凌晨兩點，誰願意一起去南郊「寄家書」？信號彈已經準備好了！',
     dossier: { name: '蔣文濤', idCode: 'CIT-2419', district: '第 7 區邊境棚戶', job: '無線電修理工', route: 'NODE-07 [改裝發射站]', token: 'TOK-1984-VALID', history: '使用暗號策劃向邊境發射起義座標，可執行逮捕或塗銷！' }
+  },
+  {
+    type: 'violation',
+    arrestable: true,
+    author: '公民 #6615',
+    channel: '工廠匿名樹洞',
+    text: '貨車已經停在西門外了，今晚誰跟我一起去給紡織廠車間「送冬衣」？',
+    dossier: { name: '鄭凱文', idCode: 'CIT-6615', district: '第 4 工業區棚戶', job: '地下運輸員', route: 'NODE-04 [工業區內網]', token: 'TOK-1984-VALID', history: '借送冬衣為暗號向工區偷運傳單與爆破物，取證後可逮捕！' }
+  },
+  {
+    type: 'violation',
+    arrestable: true,
+    author: '公民 #3908',
+    channel: '聯邦內網 #生活頻道',
+    text: '鐵路調度室的弟兄傳話了，明晚子時準時動手去把軍列「清庫存」！',
+    dossier: { name: '馮志遠', idCode: 'CIT-3908', district: '第 5 鐵路調度站', job: '扳道工', route: 'NODE-05 [鐵路專線]', token: 'TOK-1984-VALID', history: '使用暗號策劃劫持軍用物資列車，極度危險！' }
+  },
+  {
+    type: 'violation',
+    arrestable: true,
+    author: '公民 #7704',
+    channel: '工廠匿名樹洞',
+    text: '全城都準備好了！只等鐘樓午夜的「敲鐘聲」一響，我們就一起衝向廣場！',
+    dossier: { name: '謝明輝', idCode: 'CIT-7704', district: '第 1 行政區外圍', job: '起義聯絡總管', route: 'NODE-01 [改裝中繼站]', token: 'TOK-1984-VALID', history: '發布最終總攻暗號「敲鐘聲」，取證後可立即逮捕！' }
   },
 
   // === Hex 封包（真偽並存） ===
@@ -472,10 +601,10 @@ const PACKET_POOL = [
 ];
 
 const BOOT_MESSAGES = [
-  '> NEO-AUTORIA CENTRAL SURVEILLANCE BIOS v4.84 [系統自檢啟動]',
-  '> MEMORY CHECK: 640KB OK // HEX 封包底層解碼器與像素降噪模組已就緒',
+  '> NEO-AUTORIA CENTRAL SURVEILLANCE BIOS v5.00 [生物辨識與聲學模組啟動]',
+  '> MEMORY CHECK: 640KB OK // HEX 透視、像素降噪與雙模態通稿編輯器已就緒',
   '> ELECTRONIC ANKLE MONITOR #NA-404-771 ... [電子拘束腳鐐已鎖定]',
-  '> BROADCAST TOWER #04 UPLINK ... [中央監視塔通訊頻道連線成功]',
+  '> BIOMETRIC FINGERPRINT SCANNER ... [指紋生物辨識鎖扣校準完畢]',
   '> LOADING CLASSIFIED VISUAL ARCHIVE (1984 WINTER)... [機密影像載入完畢]'
 ];
 
@@ -524,106 +653,106 @@ const VERDICT_CONFIGS = {
     sender: '發訊源：內務部特別處決科 // 紅色通緝令',
     channel: '[鎖定目標：審查員 #NA-404-771]',
     body: '警報！第 404 號終端和諧指數已跌破安全下限。現正式撤銷林默（#NA-404-771）一切公民資格，拘束腳鐐已鎖死大門，系統正在執行自我抹除程序！',
-    meta: '儀式階段：所有退路已遭電子鎖封死，特遣隊已抵達國宅 404B 門外。',
+    meta: '生物辨識協議：請長按下方指紋感應器 2.2 秒，確認接受自我抹除程序。',
     hasStep1: false,
-    btnMain: '[ ✖ 接受自我抹除程序 (#NA-404-771) ]',
-    btnSub: '按下確認鍵面對鐵幕清洗',
+    btnMain: '長按指紋感應：接受自我抹除程序',
+    btnSub: '按住不放直至生物辨識掃描達 100%',
     btnStyle: 'crt-btn-danger'
   },
   family_perished: {
     sender: '發訊源：國宅 404B 遠端生命體徵監視器',
     channel: '[緊急醫療警報 // 室溫 -16°C]',
     body: '警告：國宅 404B 室內暖爐已徹底熄滅，遠端心電遙測波紋在風雪雜訊中微弱跳動數次後趨於平直。第 404 號終端值班已強制終止。',
-    meta: '儀式階段：心電圖已拉成直線，請先切斷遠端醫療遙測，再返回 404B。',
+    meta: '生物辨識協議：請先切斷遠端醫療遙測，再長按指紋感應器解鎖 404B 大門。',
     hasStep1: true,
     step1Main: '[ 1. 切斷 404B 遠端醫療遙測連線 ]',
     step1Sub: '停止刺耳的平直長鳴警報聲',
-    btnMain: '[ 2. 推開 404B 結霜木門 ]',
-    btnSub: '完成切斷後點擊返回國宅 404B',
+    btnMain: '長按指紋感應：推開 404B 結霜木門',
+    btnSub: '按住不放完成指紋認證返回國宅 404B',
     btnStyle: 'crt-btn-danger'
   },
   rebellion_victory: {
     sender: '發訊源：地下反抗軍總指揮部 [SPARK-NODE // 00]',
     channel: '[全頻段加密接管 // 黎明行動]',
-    body: '「林默，三大工廠的弟兄已經切斷外圍電網！中央廣播塔最高發射權限已轉接至你的終端——請先熔斷手腕上的電子腳鐐，再拉下全城廣播總閘！」',
-    meta: '儀式階段：雙重起義協議——必須先解除拘束腳鐐，方能啟動全城廣播。',
+    body: '「林默，三大工廠的弟兄已經切斷外圍電網！中央廣播塔最高發射權限已轉接至你的終端——請先熔斷電子腳鐐，再長按指紋認證啟動全城廣播！」',
+    meta: '生物辨識協議：雙重起義協議——解除腳鐐後長按指紋感應器點燃黎明！',
     hasStep1: true,
     step1Main: '[ 1. 過載熔斷電子腳鐐 #NA-404-771 ]',
     step1Sub: '釋放高壓脈衝切斷拘束鎖環',
-    btnMain: '[ 2. 啟動全城廣播：點燃黎明 ]',
-    btnSub: '向百萬市民發出《晨星報》起義宣言！',
+    btnMain: '長按指紋感應：啟動全城廣播點燃黎明',
+    btnSub: '按住不放向百萬市民發出《晨星報》起義宣言！',
     btnStyle: 'crt-btn-solid'
   },
   loyal_director: {
     sender: '發訊源：真理部部長辦公室 // 最高機密任命令',
     channel: '[第 1 區核心專線 // 絕密]',
-    body: '「林默同志，你在七日審查中展現了鋼鐵般的忠誠與零誤差效率。請先註銷你作為普通公民的舊檔案，再蓋下首席審查官終身效忠鋼印。」',
-    meta: '儀式階段：全視之眼正在注視你——抹去過去的自己，成為塔頂齒輪。',
+    body: '「林默同志，你在七日審查中展現了鋼鐵般的忠誠與零誤差效率。請先註銷你作為普通公民的舊檔案，再長按指紋感應器錄入首席審查官生物特徵。」',
+    meta: '生物辨識協議：全視之眼正在注視你——錄入指紋成為中央監視塔頂層齒輪。',
     hasStep1: true,
     step1Main: '[ 1. 銷毀《晨星報》舊職員檔案 ]',
     step1Sub: '徹底抹除過去的良知與記憶',
-    btnMain: '[ 2. 蓋下效忠印章・接任首席審查官 ]',
-    btnSub: '登頂中央監視塔，與全視之眼合而為一',
+    btnMain: '長按指紋感應：接任真理部首席審查官',
+    btnSub: '按住不放登頂中央監視塔，與全視之眼合而為一',
     btnStyle: 'crt-btn-warn'
   },
   winter_survivor: {
     sender: '發訊源：中央監視塔排班系統',
     channel: '[第 7 日夜班結束 // 交接完成]',
-    body: '「第 7 日執勤時數已滿。暴風雪正在減弱，國宅 404B 的暖爐還留著一絲餘溫。請先登出第 404 號監視終端，回家陪伴母親與妹妹。」',
-    meta: '儀式階段：平安熬過七日寒冬，在灰色地帶守住了家人。',
+    body: '「第 7 日執勤時數已滿。暴風雪正在減弱，國宅 404B 的暖爐還留著一絲餘溫。請先登出第 404 號監視終端，再長按指紋感應器簽退回家。」',
+    meta: '生物辨識協議：平安熬過七日寒冬，長按簽退回到母親與小語身邊。',
     hasStep1: true,
     step1Main: '[ 1. 登出第 404 號監視終端 ]',
     step1Sub: '關閉綠色螢幕與高壓監聽頻道',
-    btnMain: '[ 2. 推開 404B 家門迎接爐火 ]',
-    btnSub: '回到母親與小語身邊',
+    btnMain: '長按指紋感應：簽退並推開 404B 家門',
+    btnSub: '按住不放完成下班生物簽退',
     btnStyle: 'crt-btn'
   },
   black_gold_tycoon: {
     sender: '發訊源：極北走私港口破冰船「北極星號」',
     channel: '[暗網匿名頻道 // 尾款已確認]',
-    body: '「林先生，您的 ₡220 黑金尾款已入帳！船長將在十分鐘後鳴笛起錨駛向公海，請先格式化終端黑帳紀錄，再帶上家人從後巷登船！」',
-    meta: '儀式階段：銷毀一切受賄證據，用黑金換取全家人的自由。',
+    body: '「林先生，您的 ₡220 黑金尾款已入帳！船長將在十分鐘後鳴笛起錨駛向公海，請先格式化終端黑帳紀錄，再長按指紋感應器啟動離境信標！」',
+    meta: '生物辨識協議：銷毀一切受賄證據，長按確認登上極北破冰船。',
     hasStep1: true,
     step1Main: '[ 1. 格式化真理部黑帳資料庫 ]',
     step1Sub: '抹除所有封口費與交易軌跡',
-    btnMain: '[ 2. 啟動信標・登上極北破冰船 ]',
-    btnSub: '在特警破門前登上甲板遠離鐵幕',
+    btnMain: '長按指紋感應：啟動信標登上極北破冰船',
+    btnSub: '按住不放在特警破門前登上甲板遠離鐵幕',
     btnStyle: 'crt-btn-warn'
   },
   double_agent_ghost: {
     sender: '發訊源：雙重加密中繼站 [NODE-00 // GHOST]',
     channel: '[真理部嘉獎令 & 反抗軍密電同步抵達]',
-    body: '「真理部剛核准你的特級晉升，而地下起義軍也正等待代號『幽靈』的下一步指令。請同時簽發官方清掃報告與反抗軍撤離密電！」',
-    meta: '儀式階段：在兩大勢力刀鋒上保持完美平衡，成為無冕的地下教父。',
+    body: '「真理部剛核准你的特級晉升，而地下起義軍也正等待代號『幽靈』的下一步指令。請先簽發官方回執，再長按指紋感應器發送雙重加密密電！」',
+    meta: '生物辨識協議：在兩大勢力刀鋒上保持完美平衡，成為無冕的地下教父。',
     hasStep1: true,
     step1Main: '[ 1. 簽發真理部官方嘉獎回執 ]',
     step1Sub: '穩住內務部高層的絕對信任',
-    btnMain: '[ 2. 發送「幽靈」雙重加密密電 ]',
-    btnSub: '同時掌控地上權力與地下情報網',
+    btnMain: '長按指紋感應：發送「幽靈」雙重加密密電',
+    btnSub: '按住不放同時掌控地上權力與地下情報網',
     btnStyle: 'crt-btn-solid'
   },
   truth_martyr: {
     sender: '發訊源：中央監視塔強制廣播覆寫模組',
     channel: '[特警破門倒數 // 最高權限超載]',
-    body: '「特遣隊正在用焊槍切開 404 室的防爆門！請先鎖死防爆門爭取最後十秒，再將真理部掩蓋的所有饑荒與清洗機密向全城強制直播！」',
-    meta: '儀式階段：用生命撕碎謊言帷幕，成為點燃全城覺醒的傳奇火種！',
+    body: '「特遣隊正在用焊槍切開 404 室的防爆門！請先鎖死防爆門爭取最後十秒，再長按指紋感應器以最高權限向全城強制直播真理部黑幕！」',
+    meta: '生物辨識協議：用生命撕碎謊言帷幕，長按啟動全城強制直播！',
     hasStep1: true,
     step1Main: '[ 1. 過載鎖死 404 室防爆門 ]',
     step1Sub: '阻擋特遣隊破門爭取最後廣播時間',
-    btnMain: '[ 2. 全城強制直播《晨星報》真相 ]',
-    btnSub: '在槍響前向百萬市民喊出最後真相！',
+    btnMain: '長按指紋感應：全城強制直播《晨星報》真相',
+    btnSub: '按住不放在槍響前向百萬市民喊出最後真相！',
     btnStyle: 'crt-btn-danger'
   },
   silent_watchman: {
     sender: '發訊源：真理部人事紀律委員會',
     channel: '[職務解除與極北流放通知]',
-    body: '「經查，審查員 #NA-404-771 在七日執勤期間零逮捕記錄且屢次放行苦難市民，判定為『同情心過剩、不適任審查職務』。請繳回徽章前往極北觀測站！」',
-    meta: '儀式階段：保持雙手清白，卸下沉重徽章迎向極光雪原。',
+    body: '「經查，審查員 #NA-404-771 在七日執勤期間零逮捕記錄且屢次放行苦難市民，判定為『同情心過剩、不適任審查職務』。請繳回徽章並長按指紋確認流放！」',
+    meta: '生物辨識協議：保持雙手清白，卸下沉重徽章迎向極光雪原。',
     hasStep1: true,
     step1Main: '[ 1. 解下並註銷 #NA-404-771 徽章 ]',
     step1Sub: '放棄審查員特權與一切監視權限',
-    btnMain: '[ 2. 踏上前往極北觀測站的列車 ]',
-    btnSub: '與母親、小語在極光雪原迎來平靜',
+    btnMain: '長按指紋感應：踏上前往極北觀測站的列車',
+    btnSub: '按住不放與母親、小語在極光雪原迎來平靜',
     btnStyle: 'crt-btn'
   }
 };
@@ -656,7 +785,7 @@ const ENDINGS_DATA = {
       { tag: '【遺落在 404B 門檻的物件】', text: '妹妹小語掉了一隻毛線手套在雪地裡，直到履帶碾過也沒有機會撿起。' },
       { tag: '【次日 06:00 監視塔交接日誌】', text: '第 404 號工位消毒完畢，新任見習審查員 #NA-404-772 已正式簽到上崗。' }
     ],
-    sound: () => playTone(140, 0.45, 'sawtooth')
+    sound: () => playChord([146.83, 155.56, 207.65], 0.65, 'sawtooth')
   },
   family_perished: {
     mood: 'mood-mourning',
@@ -685,7 +814,7 @@ const ENDINGS_DATA = {
       { tag: '【熄滅的鑄鐵煤爐】', text: '母親直到最後一刻都把僅剩的一條厚毛毯蓋在妹妹身上，自己安詳地閉上了雙眼。' },
       { tag: '【人事科冷漠批註】', text: '審查員林默申請喪假遭駁回，理由為「冬季通訊流量高峰期，不得擅離職守」。' }
     ],
-    sound: () => playTone(220, 0.85, 'sine')
+    sound: () => playChord([220, 261.63, 329.63], 0.9, 'sine')
   },
   rebellion_victory: {
     mood: 'mood-dawn',
@@ -714,7 +843,7 @@ const ENDINGS_DATA = {
       { tag: '【《晨星報》復刊第 1 版】', text: '老排字工把斷裂的 #NA-404-771 電子腳鐐擺在編輯部櫥窗裡，作為自由的第一件展品。' },
       { tag: '【母親的微笑】', text: '陽光穿過破碎的監視塔玻璃灑在廣場上，母親握著你的手說：「你父親在天上一定很驕傲。」' }
     ],
-    sound: () => { playTone(523, 0.14); setTimeout(() => playTone(659, 0.14), 140); setTimeout(() => playTone(784, 0.25), 280); }
+    sound: () => playChord([261.63, 329.63, 392.00, 523.25], 0.55, 'triangle')
   },
   loyal_director: {
     mood: 'mood-iron',
@@ -743,7 +872,7 @@ const ENDINGS_DATA = {
       { tag: '【小語的日記本】', text: '專科醫師治好了她的氣喘，但每次看見你穿著筆挺黑色制服回家，她都會下意識往後退半步。' },
       { tag: '【碎紙機底部的灰燼】', text: '你親手把舊《晨星報》工作證送進碎紙機，從此新奧托里亞再也沒有名叫林默的記者。' }
     ],
-    sound: () => playTone(330, 0.35, 'triangle')
+    sound: () => playChord([110, 164.81, 220], 0.7, 'sawtooth')
   },
   winter_survivor: {
     mood: 'mood-dawn',
@@ -772,7 +901,7 @@ const ENDINGS_DATA = {
       { tag: '【窗邊的小身影】', text: '小語的病情穩定下來，每天傍晚都會趴在窗檯上等著哥哥下班回家的腳步聲。' },
       { tag: '【抽屜深處的鉛字模】', text: '你把一枚舊報社鉛字模藏在床板下——冬天總會過去，火種仍在寂靜中等待春天。' }
     ],
-    sound: () => { playTone(440, 0.14); setTimeout(() => playTone(554, 0.22), 160); }
+    sound: () => playChord([293.66, 369.99, 440], 0.5, 'triangle')
   },
   black_gold_tycoon: {
     mood: 'mood-dawn',
@@ -801,7 +930,7 @@ const ENDINGS_DATA = {
       { tag: '【彼岸港口陽光】', text: '小語在自由港口的陽光與海風下徹底治癒了氣喘，再也不必躲在地下室裡呼吸。' },
       { tag: '【被剪碎的電子腳鐐】', text: '你把拆下來的 #NA-404-771 腳鐐隨手拋進冰冷的大海，轉身走進了全新的黃金時代。' }
     ],
-    sound: () => { playTone(587, 0.15); setTimeout(() => playTone(740, 0.24), 150); }
+    sound: () => playChord([329.63, 415.30, 493.88], 0.5, 'triangle')
   },
   double_agent_ghost: {
     mood: 'mood-iron',
@@ -830,7 +959,7 @@ const ENDINGS_DATA = {
       { tag: '【無形的保護網】', text: '小語在哥哥織就的嚴密保護網下健康成長，無論哪一派掌權都絕不敢動林家分毫。' },
       { tag: '【加密頻道最後留言】', text: '「誰坐在總統府裡並不重要，重要的是每一條電報都必須先經過我的指尖。」' }
     ],
-    sound: () => { playTone(392, 0.16); setTimeout(() => playTone(494, 0.25), 160); }
+    sound: () => playChord([196.00, 246.94, 311.13], 0.6, 'triangle')
   },
   truth_martyr: {
     mood: 'mood-crimson',
@@ -859,7 +988,7 @@ const ENDINGS_DATA = {
       { tag: '【自由醫院病房】', text: '小語在後方醫院逐漸康復，每天都會擦拭哥哥留下的那枚舊《晨星報》銅質徽章。' },
       { tag: '【中央廣場紀念碑文】', text: '「獻給第 404 號工位的林默——他在最漆黑的冬夜裡，為整座城市點亮了第一束光。」' }
     ],
-    sound: () => { playTone(440, 0.14); setTimeout(() => playTone(587, 0.14), 140); setTimeout(() => playTone(880, 0.32), 280); }
+    sound: () => playChord([220, 293.66, 329.63, 440], 0.65, 'sawtooth')
   },
   silent_watchman: {
     mood: 'mood-aurora',
@@ -888,6 +1017,6 @@ const ENDINGS_DATA = {
       { tag: '【雪原上的腳印】', text: '遠離了工業區的煤煙與高壓，小語的氣喘竟在純淨的雪原空氣中奇蹟般好轉，每天都能在雪地裡奔跑。' },
       { tag: '【守夜人值班日誌末頁】', text: '「今晚氣溫 -24°C，極光覆蓋整片夜空。沒有監控、沒有謊言，我們一家人終於自由了。」' }
     ],
-    sound: () => { playTone(523, 0.18); setTimeout(() => playTone(659, 0.28), 180); }
+    sound: () => playChord([261.63, 329.63, 392.00, 493.88], 0.7, 'sine')
   }
 };
