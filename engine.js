@@ -1235,7 +1235,7 @@ function fastAllowPacket(uid) {
   const pkt = state.packets.find(p => p.uid === uid);
   if (!pkt) return;
   if (state.isTutorial) {
-    if (state.tutStep === 5 && pkt.type === 'moral_dilemma') {
+    if ((state.tutStep === 6 || state.tutStep === 5) && pkt.type === 'moral_dilemma') {
       evaluatePacketCrossedTop(pkt, true);
       completeTutorial();
       return;
@@ -2009,7 +2009,10 @@ function mainGameLoop(now) {
           if (nextY < minAllowedY) nextY = minAllowedY;
         }
         p.y = nextY;
-        if (p.el) p.el.style.top = `${p.y}px`;
+        if (p.el) {
+          p.el.style.top = `${p.y}px`;
+          p.el.classList.toggle('critical-focus', p.y < 52);
+        }
       }
 
       const crossed = state.packets.filter(p => p.y <= 4);
@@ -2182,6 +2185,20 @@ function updateNightShopUI() {
 }
 
 function proceedToNextDay() {
+  if (state.devLockedEndingKey) {
+    const targetEnding = state.devLockedEndingKey;
+    state.devLockedEndingKey = null;
+    const nightScreen = document.getElementById('night-shop-screen');
+    nightScreen.classList.remove('preview-locked-mode');
+    const banner = document.getElementById('dev-night-lock-banner');
+    if (banner) banner.remove();
+    showDay7MidnightTransition(
+      '⏳ 第七日午夜 23:58 // 終局命運已鎖定',
+      '所有參數與因果軌跡已封存完畢。長按生物辨識指紋後，將完整播放對應結局的三幕電影與終局檔案。',
+      targetEnding
+    );
+    return;
+  }
   if (state.credits < GAME_CONFIG.dailyRent) {
     showToast(`⚠️ 現金不足 ₡${GAME_CONFIG.dailyRent} 無法繳納國宅房租！可點擊下方「緊急預支」或先放棄部分升級。`, 'danger');
     playAlarmSound();
@@ -2543,43 +2560,51 @@ function renderEndingCinemaCanvas() {
   const h = canvas.height;
   const { primary, dim, danger } = getThemeColors();
 
+  // 差異化鏡頭節奏（悲劇與流放停留更長，起義與處決節奏更緊湊）
+  const key = state.endingAnim.key;
+  const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 480 : 400;
+
   state.endingAnim.tick++;
-  if (state.endingAnim.tick % 420 === 0 && state.endingAnim.act < 2) {
+  if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 2) {
     state.endingAnim.act++;
+    state.endingAnim.staticBurst = 16; // 轉場類比雜訊幀數
     updateEndingCinemaUI();
   }
 
   const t = state.endingAnim.tick;
   const act = state.endingAnim.act;
-  const key = state.endingAnim.key;
+  const localT = t % actTicks;
   const data = ENDINGS_DATA[key] || ENDINGS_DATA.winter_survivor;
 
   ctx.fillStyle = '#010703';
   ctx.fillRect(0, 0, w, h);
 
+  // 背景細網格
   ctx.strokeStyle = dim;
   ctx.lineWidth = 1;
   for (let y = 36; y < h - 70; y += 34) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
 
+  // ===== 第一幕：終局臨界瞬間 =====
   if (act === 0) {
     if (key === 'harmony_zero') {
-      if (Math.floor(t / 14) % 2 === 0) {
-        ctx.fillStyle = 'rgba(255, 59, 59, 0.22)';
+      if (Math.floor(t / 12) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 59, 59, 0.24)';
         ctx.fillRect(0, 0, w, h);
       }
+      const shakeX = Math.sin(t * 0.9) * 3;
       ctx.strokeStyle = danger;
       ctx.lineWidth = 3;
-      ctx.strokeRect(110, 88, 220, 125);
-      ctx.strokeRect(330, 118, 110, 95);
+      ctx.strokeRect(110 + shakeX, 88, 220, 125);
+      ctx.strokeRect(330 + shakeX, 118, 110, 95);
       ctx.beginPath();
-      ctx.arc(165, 226, 24, 0, Math.PI * 2);
-      ctx.arc(385, 226, 24, 0, Math.PI * 2);
+      ctx.arc(165 + shakeX, 226, 24, 0, Math.PI * 2);
+      ctx.arc(385 + shakeX, 226, 24, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = danger;
       ctx.font = 'bold 16px Courier New';
-      ctx.fillText('TARGET #NA-404-771 // 押送極北礦區', 135, 146);
+      ctx.fillText('TARGET #NA-404-771 // 押送極北第七礦區', 120 + shakeX, 146);
     } else if (key === 'family_perished') {
       ctx.strokeStyle = '#7ea8be';
       ctx.lineWidth = 2;
@@ -2587,21 +2612,45 @@ function renderEndingCinemaCanvas() {
       ctx.moveTo(45, 165);
       ctx.lineTo(w - 45, 165);
       ctx.stroke();
-      ctx.fillStyle = '#7ea8be';
+      // 飄落雪花
+      ctx.fillStyle = 'rgba(200, 224, 236, 0.55)';
+      for (let i = 0; i < 28; i++) {
+        const sx = (i * 73 + t * 0.6) % w;
+        const sy = (i * 41 + t * 1.1) % (h - 70);
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+      ctx.fillStyle = '#9ecae1';
       ctx.font = 'bold 15px Courier New';
-      ctx.fillText('HEART RATE: 0 BPM // 國宅 404B 室溫 -16°C', 120, 132);
+      ctx.fillText('HEART RATE: 0 BPM // 國宅 404B 室溫 -18°C', 118, 128);
     } else if (key === 'rebellion_victory' || key === 'truth_martyr') {
-      ctx.strokeStyle = primary;
+      ctx.strokeStyle = key === 'truth_martyr' ? '#ffcc00' : primary;
       ctx.lineWidth = 2.5;
-      for (let r = 1; r <= 7; r++) {
-        const rad = ((r * 36 + t * 3.2) % 250);
+      for (let r = 1; r <= 8; r++) {
+        const rad = ((r * 34 + t * 3.4) % 270);
         ctx.beginPath();
         ctx.arc(w / 2, 165, rad, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.fillStyle = '#ffcc00';
       ctx.font = 'bold 17px Courier New';
-      ctx.fillText('全城廣播塔接管成功 // 自由訊號覆蓋全城！', 115, 72);
+      ctx.fillText(
+        key === 'truth_martyr'
+          ? '緊急廣播劫持 // 《晨星報》真相全頻段播出！'
+          : `全城廣播塔接管 // ${state.stats.rebelSignalsSent} 道起義火種同步點燃！`,
+        95, 72
+      );
+    } else if (key === 'black_gold_tycoon') {
+      ctx.strokeStyle = '#ffcc00';
+      ctx.lineWidth = 2.5;
+      const waveY = Math.sin(t * 0.06) * 5;
+      ctx.beginPath();
+      ctx.moveTo(140, 195 + waveY); ctx.lineTo(500, 195 + waveY);
+      ctx.lineTo(465, 225 + waveY); ctx.lineTo(175, 225 + waveY);
+      ctx.closePath(); ctx.stroke();
+      ctx.strokeRect(230, 150 + waveY, 130, 45);
+      ctx.fillStyle = '#ffcc00';
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText(`PORT SECTOR 9 // 走私破冰船離港 (攜帶資金 ₡${state.credits})`, 92, 92);
     } else {
       ctx.strokeStyle = primary;
       ctx.lineWidth = 2.5;
@@ -2613,34 +2662,135 @@ function renderEndingCinemaCanvas() {
       ctx.font = 'bold 15px Courier New';
       ctx.fillText('SHIFT COMPLETE // 第七日執勤終章', 175, 42);
     }
+
+  // ===== 第二幕：依結局屬性分流 4 種專屬媒介（打破單一報紙公式感） =====
   } else if (act === 1) {
-    ctx.fillStyle = '#020b05';
-    ctx.fillRect(64, 48, w - 128, 220);
-    ctx.strokeStyle = primary;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(64, 48, w - 128, 220);
+    if (key === 'harmony_zero' || key === 'family_perished') {
+      // 媒介 A：冰冷系統銷戶終端與遺物清單逐行打印
+      ctx.fillStyle = '#030608';
+      ctx.fillRect(58, 42, w - 116, 232);
+      ctx.strokeStyle = key === 'harmony_zero' ? danger : '#7ea8be';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(58, 42, w - 116, 232);
 
-    ctx.fillStyle = primary;
-    ctx.font = 'bold 17px Courier New';
-    ctx.fillText('NEW AUTORIA DAILY // 隔日頭版紀錄', 88, 82);
-    ctx.strokeRect(88, 96, w - 176, 86);
+      const headerColor = key === 'harmony_zero' ? danger : '#9ecae1';
+      ctx.fillStyle = headerColor;
+      ctx.font = 'bold 16px Courier New';
+      ctx.fillText(
+        key === 'harmony_zero'
+          ? 'CIVIL REGISTRY // 聯邦公民戶籍銷毀終端'
+          : '404B INVENTORY // 國宅 404B 封存遺物清冊',
+        82, 76
+      );
 
-    ctx.fillStyle = '#ffcc00';
-    ctx.font = 'bold 14px Courier New';
-    const hl = data.headline;
-    ctx.fillText(hl.slice(0, 24), 98, 128);
-    ctx.fillText(hl.slice(24, 50), 98, 154);
+      const lines = key === 'harmony_zero'
+        ? [
+            '> 對象編號：#NA-404-771（林默）',
+            `> 累計逮捕紀錄：${state.totalArrestedAllDays} 份卷宗已移交內務部`,
+            '> 戶籍狀態：[已註銷 // 永久除名]',
+            '> 家屬配給卡：[立即凍結並收回]',
+            '> 執行單位：真理部紀律肅清科'
+          ]
+        : [
+            `> 母親健康指標：${state.family.momHealth}% ｜ 妹妹小語：${state.family.sisHealth}%`,
+            '> 遺物 #01：用了一半的進口氣喘噴霧空罐',
+            '> 遺物 #02：夾在《晨星報》舊刊裡的全家福',
+            '> 遺物 #03：未燃盡的最後半塊劣質煤渣',
+            '> 國宅 404B 門鎖狀態：[已貼上封條]'
+          ];
 
-    ctx.save();
-    ctx.translate(w - 175, 222);
-    ctx.rotate(-0.14);
-    ctx.strokeStyle = danger;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-76, -22, 152, 44);
-    ctx.fillStyle = danger;
-    ctx.font = 'bold 16px Courier New';
-    ctx.fillText(data.stamp, -62, 6);
-    ctx.restore();
+      const visibleCount = Math.min(lines.length, Math.floor(localT / 55) + 1);
+      ctx.font = '13px Courier New';
+      for (let i = 0; i < visibleCount; i++) {
+        ctx.fillStyle = i === visibleCount - 1 ? '#ffffff' : headerColor;
+        ctx.fillText(lines[i], 86, 114 + i * 28);
+      }
+    } else if (key === 'rebellion_victory' || key === 'truth_martyr') {
+      // 媒介 B：全城多頻道無線電劫持頻譜與街頭火光剪影
+      ctx.fillStyle = '#020c05';
+      ctx.fillRect(54, 42, w - 108, 232);
+      ctx.strokeStyle = '#ffcc00';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(54, 42, w - 108, 232);
+
+      ctx.fillStyle = '#ffcc00';
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('PIRATE BROADCAST // 全城 12 個行政區頻道同步覆寫', 78, 72);
+
+      // 動態聲波頻譜柱
+      for (let b = 0; b < 32; b++) {
+        const amp = 18 + Math.abs(Math.sin(t * 0.14 + b * 0.45)) * 74;
+        ctx.fillStyle = b % 3 === 0 ? '#ffcc00' : primary;
+        ctx.fillRect(78 + b * 15, 195 - amp, 10, amp);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px Courier New';
+      ctx.fillText(`「麵包與自由屬於新奧托里亞的每一個人！」（起義火種：${state.stats.rebelSignalsSent}）`, 78, 232);
+    } else if (key === 'silent_watchman') {
+      // 媒介 C：極北列車車窗外飛逝的雪原電線桿＋手寫家書
+      ctx.fillStyle = '#020b0d';
+      ctx.fillRect(58, 42, w - 116, 232);
+      ctx.strokeStyle = '#4ef5c8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(58, 42, w - 116, 232);
+
+      // 窗框與飛逝電線桿
+      ctx.strokeRect(80, 62, 210, 185);
+      const poleX = 280 - ((t * 4) % 210);
+      ctx.beginPath();
+      ctx.moveTo(poleX, 62); ctx.lineTo(poleX, 247);
+      ctx.moveTo(poleX - 18, 92); ctx.lineTo(poleX + 18, 92);
+      ctx.stroke();
+
+      // 右側家書紙張
+      ctx.fillStyle = '#e8fff8';
+      ctx.font = 'bold 13px Courier New';
+      ctx.fillText('【極北列車上的家書】', 312, 86);
+      ctx.font = '12px Courier New';
+      ctx.fillText('媽、小語：', 312, 116);
+      ctx.fillText('這七天我沒有抓過任何', 312, 142);
+      ctx.fillText(`無辜的人（放行 ${state.moralAllowedCount} 次）。`, 312, 166);
+      ctx.fillText('極北觀測站雖冷，但我的', 312, 192);
+      ctx.fillText('良心終於可以睡個好覺。', 312, 218);
+    } else {
+      // 媒介 D：體制 / 黑金 / 餘生路線 — 動態數據頭版報紙
+      ctx.fillStyle = '#020b05';
+      ctx.fillRect(64, 48, w - 128, 220);
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(64, 48, w - 128, 220);
+
+      ctx.fillStyle = primary;
+      ctx.font = 'bold 17px Courier New';
+      ctx.fillText('NEW AUTORIA DAILY // 隔日頭版紀錄', 88, 82);
+      ctx.strokeRect(88, 96, w - 176, 86);
+
+      ctx.fillStyle = '#ffcc00';
+      ctx.font = 'bold 14px Courier New';
+      const hl = data.headline;
+      ctx.fillText(hl.slice(0, 24), 98, 126);
+      ctx.fillText(hl.slice(24, 50), 98, 150);
+
+      ctx.fillStyle = primary;
+      ctx.font = '12px Courier New';
+      ctx.fillText(
+        `核定結算：逮捕 ${state.totalArrestedAllDays} 人 ｜ 和諧 ${state.harmony}% ｜ 餘額 ₡${state.credits}`,
+        88, 206
+      );
+
+      ctx.save();
+      ctx.translate(w - 172, 222);
+      ctx.rotate(-0.14);
+      ctx.strokeStyle = danger;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-76, -22, 152, 44);
+      ctx.fillStyle = danger;
+      ctx.font = 'bold 16px Courier New';
+      ctx.fillText(data.stamp, -62, 6);
+      ctx.restore();
+    }
+
+  // ===== 第三幕：終局歸宿定格 =====
   } else {
     if (key === 'rebellion_victory' || key === 'truth_martyr') {
       ctx.strokeStyle = '#ffcc00';
@@ -2691,6 +2841,15 @@ function renderEndingCinemaCanvas() {
       ctx.fillStyle = primary;
       ctx.font = 'bold 15px Courier New';
       ctx.fillText('BLOCK 404B // 寒冬過後的溫暖燈火', 165, 84);
+    }
+  }
+
+  // 類比訊號切換雪花雜訊轉場
+  if (state.endingAnim.staticBurst && state.endingAnim.staticBurst > 0) {
+    state.endingAnim.staticBurst--;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    for (let s = 0; s < 140; s++) {
+      ctx.fillRect(Math.random() * w, Math.random() * h, 18, 2);
     }
   }
 
@@ -3312,10 +3471,14 @@ updateDashboardUI = function() {
 };
 
 function enterDevNightBeforeEnding(endingKey) {
-  ['modal-dev', 'modal-guide', 'modal-archive', 'morning-press-overlay'].forEach(id => {
+  ['modal-dev', 'modal-guide', 'modal-archive', 'morning-press-overlay',
+   'intro-stage-boot', 'intro-stage-cutscene', 'intro-stage-dossier', 'intro-stage-lobby',
+   'game-workstation', 'final-verdict-screen', 'ending-cinema-screen', 'ending-screen'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
+  const rootEl = document.getElementById('crt-monitor-root');
+  if (rootEl) rootEl.classList.remove('in-game-lock');
 
   state.isShiftRunning = false;
   state.isShiftOvertime = false;
@@ -3921,3 +4084,80 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+
+// ============================================================================
+// v5.30 高顯眼度教練指令卡、封包貼身浮標與第 6 步放行按鈕解鎖強化
+// ============================================================================
+function attachTutorialInlineCallout(pkt, labelText) {
+  if (!pkt || !pkt.el) return;
+  const old = pkt.el.querySelector('.tut-inline-callout');
+  if (old) old.remove();
+  const tag = document.createElement('div');
+  tag.className = 'tut-inline-callout';
+  tag.textContent = labelText;
+  pkt.el.insertBefore(tag, pkt.el.firstChild);
+}
+
+const _v530OrigSetupTutorialStep = setupTutorialStep;
+setupTutorialStep = function(step, subPhase = false) {
+  _v530OrigSetupTutorialStep(step, subPhase);
+
+  const banner = document.getElementById('tutorial-hud-banner');
+  const badgeEl = document.getElementById('tut-step-badge');
+  const titleEl = document.getElementById('tut-step-title');
+  const descEl = document.getElementById('tut-step-desc');
+  const wsEl = document.getElementById('game-workstation');
+
+  if (wsEl) wsEl.classList.add('tut-focus-active');
+
+  if (banner) {
+    banner.classList.remove('step-updated', 'step-cleared');
+    void banner.offsetWidth;
+    banner.classList.add('step-updated');
+  }
+
+  const stepNames = {
+    1: '識別暗號與塗銷刪除',
+    2: '識破冒牌高官並逮捕',
+    3: 'HEX 十六進位暗碼透視',
+    4: '雙模態竄改通稿',
+    5: '高噪點圖檔降噪取證',
+    6: '道德抉擇與放行考核'
+  };
+
+  if (badgeEl) badgeEl.textContent = `🎯 訓練任務 ${step}/6`;
+  if (titleEl) titleEl.textContent = stepNames[step] || '實機操作訓練';
+
+  const pkt = state.packets[0];
+  if (pkt) {
+    const callouts = {
+      1: subPhase ? '⚡ 已鎖定違禁封包 → 請按下方【[4] ✖ 塗銷刪除】' : '👇 第一步：請先點擊此封包選中它',
+      2: subPhase ? '🚨 已查出假高官 IP → 請按【[3] 🚨 簽發逮捕】' : '🔍 高官禁刪！請按下方【[1] 🔍 核查卷宗】',
+      3: subPhase ? '💣 已還原爆破暗碼 → 請按【[4] ✖ 塗銷刪除】' : '👉 請在右側「檔案核查器」把透視滑桿拉至 80% 以上',
+      4: subPhase ? '✍️ 請在右側編輯器點選「忠誠潤飾」或「藏頭暗碼」' : '✎ 請按下方【[2] ✎ 竄改通稿】開啟雙模態編輯器',
+      5: subPhase ? '📸 影像還原為抗議標語 → 請按【[3] 🚨 簽發逮捕】' : '👉 請在右側「檔案核查器」把降噪滑桿拉至 80% 以上',
+      6: '⚖️ 市民求助封包 → 請按核查器右上角【[Enter] ✔ 放行】'
+    };
+    attachTutorialInlineCallout(pkt, callouts[step] || '👇 請依上方教練指令操作');
+  }
+
+  // 確保第 6 步「放行」按鈕絕對可點擊並加上聚光燈
+  if (step === 6) {
+    const allowBtn = document.getElementById('btn-fixed-quick-allow');
+    if (allowBtn) {
+      allowBtn.disabled = false;
+      allowBtn.classList.add('tut-spotlight');
+    }
+    if (descEl) {
+      descEl.innerHTML = '最後一步：這是【⚖️ 道德抉擇】求助封包！請點擊檔案核查器右上角發光的 <strong>【[Enter] ✔ 放行】</strong>（或直接按鍵盤 <strong>Enter</strong>）完成畢業考核！';
+    }
+  }
+};
+
+const _v530OrigCompleteTutorial = completeTutorial;
+completeTutorial = function() {
+  const wsEl = document.getElementById('game-workstation');
+  if (wsEl) wsEl.classList.remove('tut-focus-active');
+  _v530OrigCompleteTutorial();
+};

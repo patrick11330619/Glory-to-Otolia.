@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.20</title>
+  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.30</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -204,16 +204,17 @@
 
     <!-- ==================== 主執勤畫面（無捲動自適應工位） ==================== -->
     <main id="game-workstation" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0; gap:4px; overflow:hidden;">
-      <!-- 互動教學橫幅 (v5.20 高顯眼度強化版) -->
-      <div id="tutorial-hud-banner" class="crt-box tut-banner-prominent hidden" style="padding:7px 9px; border:2px solid var(--crt-warn); background:linear-gradient(180deg, rgba(58,42,4,0.98) 0%, rgba(24,18,2,0.98) 100%); flex-shrink:0;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
-          <span id="tut-step-title" style="color:#ffe866; font-weight:bold; font-size:0.8rem; letter-spacing:0.4px;">🎓 實機教學 1/6</span>
-          <div style="display:flex; gap:4px; align-items:center;">
-            <button id="btn-retry-tut-step" class="crt-btn crt-btn-warn" style="padding:2px 6px; font-size:0.64rem;">↻ 重試本步</button>
-            <button id="btn-exit-tutorial" class="crt-btn crt-btn-danger" style="padding:2px 6px; font-size:0.64rem;">⏭ 跳過教學</button>
+      <!-- 互動教學橫幅 (v5.30 高顯眼度教練指令卡) -->
+      <div id="tutorial-hud-banner" class="crt-box tut-command-card hidden">
+        <div class="tut-card-header">
+          <span id="tut-step-badge" class="tut-badge">🎯 訓練任務 1/6</span>
+          <span id="tut-step-title" class="tut-title">識別暗號與塗銷刪除</span>
+          <div style="display:flex; gap:5px; margin-left:auto;">
+            <button id="btn-retry-tut-step" class="crt-btn crt-btn-warn" style="padding:3px 8px; font-size:0.7rem;">↻ 重試本步</button>
+            <button id="btn-exit-tutorial" class="crt-btn crt-btn-danger" style="padding:3px 8px; font-size:0.7rem;">⏭ 跳過教學</button>
           </div>
         </div>
-        <div id="tut-progress-dots" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; margin-bottom:5px;">
+        <div id="tut-progress-dots" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:5px; margin:6px 0;">
           <div class="tut-dot" data-tut-dot="1"></div>
           <div class="tut-dot" data-tut-dot="2"></div>
           <div class="tut-dot" data-tut-dot="3"></div>
@@ -221,7 +222,8 @@
           <div class="tut-dot" data-tut-dot="5"></div>
           <div class="tut-dot" data-tut-dot="6"></div>
         </div>
-        <div id="tut-step-desc" style="font-size:0.76rem; line-height:1.45; color:#fff8d6;"></div>
+        <div id="tut-step-desc" class="tut-action-text"></div>
+      </div>
       </div>
 
       <!-- 頂部標題與六鍵快捷列 -->
