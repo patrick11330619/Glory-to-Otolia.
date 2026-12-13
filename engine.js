@@ -3471,3 +3471,453 @@ proceedToNextDay = function() {
     });
   });
 })();
+
+
+
+// ============================================================================
+// v5.20 核心更新：DEV 面板修復與快捷鍵、高顯眼度 6 步教學、道德/起義兩難代價與陣營清算
+// ============================================================================
+
+// 1. 擴充初始狀態與重設函數，支援每日稽核罰單、單日暗助計數與已捕叛軍計數
+const _v520OrigCreateInitialState = createInitialState;
+createInitialState = function() {
+  const s = _v520OrigCreateInitialState();
+  s.arrestedRebelCount = 0;
+  s.dailyRebelAssistCount = 0;
+  s.dailyAuditPenalties = []; // { reason, amount }
+  s.devTimeScale = 1.0;
+  s.devLockedEndingKey = null;
+  return s;
+};
+
+if (state.arrestedRebelCount === undefined) state.arrestedRebelCount = 0;
+if (state.dailyRebelAssistCount === undefined) state.dailyRebelAssistCount = 0;
+if (!Array.isArray(state.dailyAuditPenalties)) state.dailyAuditPenalties = [];
+if (state.devTimeScale === undefined) state.devTimeScale = 1.0;
+
+// 2. 修復 DEV 面板空指標崩潰，並支援 ~ / F9 全介面快捷鍵開關
+openDevModal = function() {
+  const modal = document.getElementById('modal-dev');
+  if (!modal) return;
+  const setVal = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  const setInp = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+
+  setInp('dev-inp-day', state.day);
+  setVal('dev-val-day', state.day);
+  setInp('dev-inp-harmony', Math.round(state.harmony));
+  setVal('dev-val-harmony', `${Math.round(state.harmony)}%`);
+  setInp('dev-inp-credits', state.credits);
+  setVal('dev-val-credits', `₡${state.credits}`);
+  setInp('dev-inp-rebel', state.stats.rebelSignalsSent);
+  setVal('dev-val-rebel', state.stats.rebelSignalsSent);
+  setInp('dev-inp-mom', state.family.momHealth);
+  setVal('dev-val-mom', `${state.family.momHealth}%`);
+  setInp('dev-inp-sis', state.family.sisHealth);
+  setVal('dev-val-sis', `${state.family.sisHealth}%`);
+  setInp('dev-inp-food', state.family.foodLevel);
+  setVal('dev-val-food', `${state.family.foodLevel}%`);
+  setInp('dev-inp-moral', state.moralAllowedCount);
+  setVal('dev-val-moral', state.moralAllowedCount);
+  setInp('dev-inp-arrested', state.totalArrestedAllDays);
+  setVal('dev-val-arrested', state.totalArrestedAllDays);
+  setInp('dev-inp-bribes', state.totalBribesTaken);
+  setVal('dev-val-bribes', state.totalBribesTaken);
+  setVal('dev-val-combo', `x${state.combo.toFixed(2)}`);
+  setVal('dev-val-speed', `${(state.devTimeScale || 1.0).toFixed(1)}x`);
+
+  modal.classList.remove('hidden');
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === '`' || e.key === '~' || e.key === 'F9') {
+    e.preventDefault();
+    const modal = document.getElementById('modal-dev');
+    if (!modal) return;
+    if (modal.classList.contains('hidden')) {
+      openDevModal();
+    } else {
+      modal.classList.add('hidden');
+    }
+  }
+});
+
+// 3. 高顯眼度 6 步實機新手教學（含進度點、重試本步、高亮置頂封包與第 6 步圖檔降噪取證）
+function updateTutorialProgressDots(step) {
+  document.querySelectorAll('#tut-progress-dots .tut-dot').forEach(dot => {
+    const n = parseInt(dot.dataset.tutDot, 10);
+    dot.classList.remove('done', 'active');
+    if (n < step) dot.classList.add('done');
+    else if (n === step) dot.classList.add('active');
+  });
+}
+
+function spawnTutorialCenteredPacket(tpl) {
+  state.packets = [];
+  const container = document.getElementById('stream-container');
+  if (container) container.innerHTML = '';
+  spawnPacket(tpl, 118);
+  if (state.packets.length > 0) {
+    const p = state.packets[0];
+    if (p.el) p.el.classList.add('tut-packet-highlight');
+    return p;
+  }
+  return null;
+}
+
+setupTutorialStep = function(step, subPhase = false) {
+  state.tutStep = step;
+  state.tutSubPhase = subPhase;
+  clearTutorialSpotlights();
+  updateTutorialProgressDots(step);
+
+  const banner = document.getElementById('tutorial-hud-banner');
+  const titleEl = document.getElementById('tut-step-title');
+  const descEl = document.getElementById('tut-step-desc');
+  banner.classList.remove('hidden');
+
+  if (step === 1) {
+    titleEl.textContent = '🎓 實機教學 1/6：識別暗號與塗銷刪除';
+    if (!subPhase) {
+      descEl.innerHTML = '步驟 ①：點擊下方發光框內含有<strong>禁詞「罷工」</strong>的封包選中它。';
+      spawnTutorialCenteredPacket(PACKET_POOL.find(p => p.type === 'violation'));
+    } else {
+      descEl.innerHTML = '步驟 ②：已選中違規封包！請點擊下方發光按鈕<strong>【[4] ✖ 塗銷刪除】</strong>（或按鍵盤 <strong>4</strong>）銷毀它！';
+      document.getElementById('btn-stamp-purge').classList.add('tut-spotlight');
+    }
+  } else if (step === 2) {
+    titleEl.textContent = '🎓 實機教學 2/6：識破冒牌高官並逮捕';
+    if (!subPhase) {
+      descEl.innerHTML = '步驟 ①：高官特權禁刪！已為您鎖定高官封包，請按下方<strong>【[1] 🔍 核查卷宗】</strong>查驗其 IP 路由！';
+      const p = spawnTutorialCenteredPacket(PACKET_POOL.find(p => p.type === 'impostor'));
+      if (p) selectPacket(p.uid);
+      document.getElementById('btn-stamp-inspect').classList.add('tut-spotlight');
+    } else {
+      descEl.innerHTML = '步驟 ②：看右側核查器，他的路由竟在貧民窟黑網咖！快按<strong>【[3] 🚨 簽發逮捕】</strong>賺取 ₡55 賞金！';
+      document.getElementById('btn-stamp-arrest').classList.add('tut-spotlight');
+    }
+  } else if (step === 3) {
+    titleEl.textContent = '🎓 實機教學 3/6：HEX 十六進位暗碼透視';
+    if (!subPhase) {
+      descEl.innerHTML = '步驟 ①：封包夾帶 <strong>[HEX加密負載]</strong>！請在右側「檔案核查器」把<strong>透視滑桿拉至 80% 以上</strong>！';
+      const p = spawnTutorialCenteredPacket(PACKET_POOL.find(p => p.type === 'hex_trap'));
+      if (p) selectPacket(p.uid);
+      document.getElementById('forensics-panel').classList.add('tut-spotlight');
+    } else {
+      descEl.innerHTML = '步驟 ②：已透視出爆破暗碼！請按下方<strong>【[4] ✖ 塗銷刪除】</strong>徹底銷毀！';
+      document.getElementById('btn-stamp-purge').classList.add('tut-spotlight');
+    }
+  } else if (step === 4) {
+    titleEl.textContent = '🎓 實機教學 4/6：雙模態竄改通稿';
+    if (!subPhase) {
+      descEl.innerHTML = '步驟 ①：輕度牢騷可改寫為正能量宣傳！請按下方<strong>【[2] ✎ 竄改通稿】</strong>打開改寫模式選擇器。';
+      const p = spawnTutorialCenteredPacket(PACKET_POOL.find(p => p.type === 'rewriteable'));
+      if (p) selectPacket(p.uid);
+      document.getElementById('btn-stamp-rewrite').classList.add('tut-spotlight');
+    } else {
+      descEl.innerHTML = '步驟 ②：右側已打開雙模態編輯器！點選「<strong>忠誠潤飾</strong>」或「<strong>藏頭暗碼</strong>」（會扣和諧度）完成改寫！';
+      document.getElementById('forensics-panel').classList.add('tut-spotlight');
+    }
+  } else if (step === 5) {
+    titleEl.textContent = '🎓 實機教學 5/6：高噪點圖檔降噪取證與逮捕';
+    if (!subPhase) {
+      descEl.innerHTML = '步驟 ①：此封包夾帶<strong>[高噪點圖檔]</strong>！請在右側「檔案核查器」將<strong>降噪滑桿拉至 80% 以上</strong>還原真相！';
+      const p = spawnTutorialCenteredPacket(PACKET_POOL.find(p => p.type === 'image_trap'));
+      if (p) selectPacket(p.uid);
+      document.getElementById('forensics-panel').classList.add('tut-spotlight');
+    } else {
+      descEl.innerHTML = '步驟 ②：影像還原為抗議標語！已取得鐵證，請按<strong>【[3] 🚨 簽發逮捕】</strong>抓捕偷拍者！';
+      document.getElementById('btn-stamp-arrest').classList.add('tut-spotlight');
+    }
+  } else if (step === 6) {
+    titleEl.textContent = '🎓 實機教學 6/6：道德抉擇與放行代價';
+    descEl.innerHTML = '最後一步：這是【⚖️ 道德抉擇】求助封包！實戰中放行雖會扣和諧度並可能被開罰單，但能幫助苦難市民。現在請按右上角<strong>【[Enter] ✔ 放行】</strong>完成畢業考核！';
+    const p = spawnTutorialCenteredPacket(PACKET_POOL.find(p => p.type === 'moral_dilemma'));
+    if (p) selectPacket(p.uid);
+    document.getElementById('btn-fixed-quick-allow').classList.add('tut-spotlight');
+  }
+};
+
+completeTutorial = function() {
+  state.isTutorial = false;
+  state.tutStep = 0;
+  clearTutorialSpotlights();
+  document.getElementById('tutorial-hud-banner').classList.add('hidden');
+  playChord([440, 554.37, 659.25], 0.35, 'triangle');
+  showToast('🎉 恭喜完成全部 6 項實機教學！獲得 ₡20 實習津貼，正式進入第 1 日早班！');
+  state.credits += 20;
+  startShift(1, false);
+};
+
+// 覆寫教學第 5 步降噪滑桿與逮捕推進至第 6 步
+const _v520OrigRenderForensics = renderForensicsPanel;
+renderForensicsPanel = function() {
+  _v520OrigRenderForensics();
+  const pkt = getSelectedPacket();
+  if (pkt && pkt.imageDesc) {
+    const imgSlider = document.getElementById('img-range-slider');
+    if (imgSlider) {
+      imgSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10) || 0;
+        if (val >= 80 && state.isTutorial && state.tutStep === 5 && !state.tutSubPhase) {
+          setupTutorialStep(5, true);
+        }
+      });
+    }
+  }
+};
+
+const _v520OrigHandleArrest = handleArrestAction;
+handleArrestAction = function() {
+  const pkt = getSelectedPacket();
+  const wasTut5 = state.isTutorial && state.tutStep === 5;
+  const isRebelTarget = pkt && (
+    pkt.type === 'violation' ||
+    pkt.type === 'hex_trap' ||
+    (pkt.npcKey && pkt.npcKey.startsWith('covert_rebel')) ||
+    (pkt.moralId === 'morning_star_colleague')
+  );
+  const prevArrestedAll = state.totalArrestedAllDays;
+
+  _v520OrigHandleArrest();
+
+  // 若成功逮捕（totalArrestedAllDays 增加）且目標為起義/破壞分子，累計「已捕叛軍數」並永久鎖死地下資助通道
+  if (state.totalArrestedAllDays > prevArrestedAll && isRebelTarget) {
+    state.arrestedRebelCount = (state.arrestedRebelCount || 0) + 1;
+    recordKeyDecision(`親手簽發逮捕令抓獲了地下反抗軍聯絡員（累計已捕起義成員：${state.arrestedRebelCount} 人），反抗軍已將你列入黑名單。`);
+    showToast(`⚠️ 警告：你逮捕了起義聯絡員！反抗軍地下電台已將你標記為叛徒，秘密資助通道已切斷！`, 'danger');
+  }
+
+  if (wasTut5 && state.totalArrestedAllDays > prevArrestedAll) {
+    setupTutorialStep(6);
+  }
+};
+
+// 4. 重構道德抉擇與起義軍的真實兩難懲罰／誘因（扣和諧、斷連擊、督察處罰單 vs 鐵血處決家屬創傷）
+const _v520OrigEvaluateCrossedTop = evaluatePacketCrossedTop;
+evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
+  if (pkt.type === 'moral_dilemma') {
+    const harmonyLoss = 6;
+    state.harmony = Math.max(0, state.harmony - harmonyLoss);
+    state.ink = Math.max(0, state.ink - 15);
+    state.combo = 1.0; // 中斷連擊
+    state.moralAllowedCount++;
+    state.yesterdayReport.moralAllowed = true;
+
+    if (pkt.moralId === 'black_market_inhaler') {
+      state.medsDiscountActive = true;
+    } else if (pkt.moralId === 'starving_mother') {
+      state.family.foodLevel = Math.min(100, state.family.foodLevel + 12);
+    } else if (pkt.moralId === 'morning_star_colleague') {
+      state.stats.rebelSignalsSent++;
+      state.dailyRebelAssistCount = (state.dailyRebelAssistCount || 0) + 1;
+      state.yesterdayReport.rebelSignaled = true;
+      state.rebelContactUnlocked = true;
+    }
+
+    // 65% 機率觸發真理部內部督察處罰單（扣除 ₡15，並計入當晚稽核罰單明細）
+    let fineTriggered = false;
+    if (!state.isTutorial && Math.random() < 0.65) {
+      fineTriggered = true;
+      const fine = 15;
+      state.credits = Math.max(0, state.credits - fine);
+      state.dailyAuditPenalties.push({
+        reason: `瀆職放行違規求助封包（${pkt.author}）`,
+        amount: fine
+      });
+    }
+
+    if (pkt.moralDecisionLog) recordKeyDecision(pkt.moralDecisionLog);
+    playComboAllowSound();
+    if (fineTriggered) {
+      triggerScreenShake();
+      showToast(`⚖️ 你網開一面放行了市民（和諧 -${harmonyLoss}%、連擊重置），但遭督察處開罰 -₡15！`, 'danger');
+    } else {
+      showToast(`${pkt.moralPassMsg || '⚖️ 你網開一面放行了求助訊息'}（和諧 -${harmonyLoss}%、連擊重置）`, 'warn');
+    }
+
+    removePacket(pkt.uid);
+    advanceTrailingPacketsAfterAllow(isFastAllowed);
+    updateDashboardUI();
+    checkImmediateGameOver();
+    return;
+  }
+
+  if (pkt.type === 'recurring_npc' && (pkt.npcKey === 'covert_rebel_1' || pkt.npcKey === 'covert_rebel_2')) {
+    if (state.totalArrestedAllDays >= 3 || (state.arrestedRebelCount || 0) >= 1) {
+      state.harmony = Math.min(100, state.harmony + 1);
+      playComboAllowSound();
+      showToast(`👤 放行了 ${pkt.author} 的通報，但因你曾親手逮捕起義同夥，地下聯絡線已將你徹底拉黑（起義信號 +0）。`, 'danger');
+    } else {
+      state.npcProgress.covertRebelHelped++;
+      state.stats.rebelSignalsSent++;
+      state.dailyRebelAssistCount = (state.dailyRebelAssistCount || 0) + 1;
+      state.yesterdayReport.rebelSignaled = true;
+      state.rebelContactUnlocked = true;
+
+      // 放行起義暗號會引起上級警覺，扣減和諧度 -7%
+      state.harmony = Math.max(0, state.harmony - 7);
+      const bonus = BALANCE_CONFIG.rewards.covertRebelAllow;
+      state.credits += bonus;
+      state.dailyEarned += bonus;
+
+      if (state.dailyRebelAssistCount > 2) {
+        const traceFine = 20;
+        state.credits = Math.max(0, state.credits - traceFine);
+        state.dailyAuditPenalties.push({
+          reason: '特勤局追蹤到異常頻道暗號外洩（單日暗助超限）',
+          amount: traceFine
+        });
+        showToast(`🚨 警報！你已放行起義暗號（起義 +1 / 和諧 -7%），但頻道異常遭特勤局罰款 -₡${traceFine}！`, 'danger');
+      } else {
+        showToast(`✊ 識破並放行 [SPARK-NODE] 起義暗號（起義信號 +1，但和諧指數 -7%）！`, 'warn');
+      }
+      recordKeyDecision(`識破了 ${pkt.author} 封包底層的 [SPARK-NODE] 火種暗號並予以放行（起義信號 +1 / 和諧 -7%）。`);
+      playComboAllowSound();
+    }
+    removePacket(pkt.uid);
+    advanceTrailingPacketsAfterAllow(isFastAllowed);
+    updateDashboardUI();
+    checkImmediateGameOver();
+    return;
+  }
+
+  _v520OrigEvaluateCrossedTop(pkt, isFastAllowed);
+};
+
+// 覆寫「藏頭暗碼」竄改代價：和諧度 -7% 且單日超過 2 次觸發特勤局罰款 ₡20
+const _v520OrigExecuteRewrite = executeRewriteWithMode;
+executeRewriteWithMode = function(pkt, mode) {
+  if (mode === 'covert' && pkt && pkt.type === 'rewriteable') {
+    if (!consumeInk(BALANCE_CONFIG.inkCost.rewrite)) return;
+    const themeMult = getCurrentDayTheme().bountyMult;
+    const reward = Math.round(BALANCE_CONFIG.rewards.rewriteCovertBase * state.combo * themeMult);
+    state.credits += reward;
+    state.dailyEarned += reward;
+    state.harmony = Math.max(0, state.harmony - 7); // 暗藏起義暗碼導致官方和諧度下降 -7%
+    state.stats.rewrittenCount++;
+    state.stats.rebelSignalsSent++;
+    state.dailyRebelAssistCount = (state.dailyRebelAssistCount || 0) + 1;
+    state.yesterdayReport.rebelSignaled = true;
+
+    triggerScreenShake();
+    triggerStampArm('藏頭暗碼 // 和諧 -7%', 'var(--crt-warn)');
+    playMechanicalStampSound(true);
+
+    if (!state.isTutorial && state.dailyRebelAssistCount > 2) {
+      const traceFine = 20;
+      state.credits = Math.max(0, state.credits - traceFine);
+      state.dailyAuditPenalties.push({
+        reason: '通稿出現異常藏頭密文（特勤局訊號追蹤罰金）',
+        amount: traceFine
+      });
+      showToast(`🚨 嵌入【藏頭暗碼】成功（起義 +1），但和諧 -7% 且遭特勤局追罰 -₡${traceFine}！`, 'danger');
+    } else {
+      showToast(`✊ 已嵌入【藏頭暗碼】！賞金 +₡${reward}（起義信號 +1，但和諧指數 -7%）`, 'warn');
+    }
+
+    removePacket(pkt.uid);
+    updateDashboardUI();
+    if (state.isTutorial && state.tutStep === 4) {
+      setupTutorialStep(5);
+    }
+    return;
+  }
+  _v520OrigExecuteRewrite(pkt, mode);
+};
+
+// 覆寫冷酷塗銷道德求助封包的代價：賺取賞金但親人心理受創（健康 -6%）
+const _v520OrigHandlePurge = handlePurgeAction;
+handlePurgeAction = function() {
+  const pkt = getSelectedPacket();
+  if (pkt && pkt.type === 'moral_dilemma' && (!pkt.armorHp || pkt.armorHp <= 1)) {
+    if (!consumeInk(BALANCE_CONFIG.inkCost.purge)) return;
+    const themeMult = getCurrentDayTheme().bountyMult;
+    const reward = Math.round((BALANCE_CONFIG.rewards.purgeMoralBase + 4) * state.combo * themeMult);
+    state.credits += reward;
+    state.dailyEarned += reward;
+    state.harmony = Math.min(100, state.harmony + 4);
+    state.combo = Math.min(2.5, +(state.combo + 0.1).toFixed(2));
+    state.stats.purgedCount++;
+
+    // 親人心理受創代價
+    state.family.sisHealth = Math.max(5, state.family.sisHealth - 6);
+    if (pkt.moralPurgeLog) recordKeyDecision(pkt.moralPurgeLog + '（妹妹小語得知悲劇後夜裡噩夢驚醒，健康 -6%）。');
+    triggerScreenShake();
+    triggerStampArm(`冷酷塗銷 // +₡${reward}`, 'var(--crt-primary)');
+    playMechanicalStampSound(true);
+    showToast(`✖ 已塗銷求助訊息並領取忠誠獎金 +₡${reward}（和諧 +4%，但小語心理受創健康 -6%）`, 'warn');
+    removePacket(pkt.uid);
+    updateDashboardUI();
+    return;
+  }
+  _v520OrigHandlePurge();
+};
+
+// 5. 夜間結算：顯示每日稽核罰單明細 ＋ 若曾親手逮捕起義軍則永久封鎖秘密資助通道
+const _v520OrigEndShift = endShiftAndOpenNightShop;
+endShiftAndOpenNightShop = function() {
+  _v520OrigEndShift();
+
+  // 顯示當日督察處／特勤局稽核罰單明細
+  const penaltyBox = document.getElementById('night-audit-penalties');
+  if (penaltyBox) {
+    if (state.dailyAuditPenalties && state.dailyAuditPenalties.length > 0) {
+      const totalFine = state.dailyAuditPenalties.reduce((acc, item) => acc + item.amount, 0);
+      const rows = state.dailyAuditPenalties.map(it => `<div>• ${it.reason}：<strong>-₡${it.amount}</strong></div>`).join('');
+      penaltyBox.innerHTML = `
+        <div style="color:var(--crt-danger); font-weight:bold; margin-bottom:2px;">🚨 真理部督察處・今日違規稽核罰單（已自帳戶扣除 ₡${totalFine}）</div>
+        ${rows}
+      `;
+      penaltyBox.classList.remove('hidden');
+    } else {
+      penaltyBox.classList.add('hidden');
+    }
+  }
+
+  // 陣營信任熔斷：若曾經抓捕過起義聯絡員，鎖死夜間秘密資助反抗軍通道
+  const rebelBox = document.getElementById('rebel-funding-box');
+  const fundBtn = document.getElementById('btn-fund-rebellion');
+  if (rebelBox && !rebelBox.classList.contains('hidden') && (state.arrestedRebelCount || 0) >= 1) {
+    if (fundBtn) {
+      fundBtn.disabled = true;
+      fundBtn.className = 'crt-btn crt-btn-danger';
+      fundBtn.textContent = `🚫 聯絡頻段已遭反抗軍永久拉黑（你曾親手逮捕 ${state.arrestedRebelCount} 名起義成員）`;
+    }
+  }
+
+  // 重置單日統計供隔日使用
+  state.dailyRebelAssistCount = 0;
+  state.dailyAuditPenalties = [];
+};
+
+// 6. 第 7 日終局清算：若逮捕過多名起義軍卻又靠其他途徑湊滿起義信號，總攻前夕觸發「地下法庭清算」改判鐵幕清洗
+const _v520OrigProceedNext = proceedToNextDay;
+proceedToNextDay = function() {
+  if (!state.devLockedEndingKey && state.day >= 7 && state.credits >= GAME_CONFIG.dailyRent) {
+    const E = BALANCE_CONFIG.endings;
+    if (state.stats.rebelSignalsSent >= E.rebellionMinSignals && (state.arrestedRebelCount || 0) >= 2) {
+      state.credits -= GAME_CONFIG.dailyRent;
+      recordKeyDecision('第 7 日午夜起義軍攻入監視塔時，地下法庭翻出你親手逮捕起義烈士的檔案，判定你為雙重叛徒！');
+      showDay7MidnightTransition(
+        '⚖️ 第七日午夜 23:58 // 地下革命法庭清算',
+        `起義軍確實攻破了外圍防線，但地下情報處從檔案室搜出了你親手簽發逮捕令抓捕 ${state.arrestedRebelCount} 名起義同夥的鐵證！全城廣播隨即宣讀了對你的叛徒審判令……`,
+        'harmony_zero'
+      );
+      return;
+    }
+  }
+  _v520OrigProceedNext();
+};
+
+// 7. 綁定教學「↻ 重試本步」按鈕
+document.addEventListener('DOMContentLoaded', () => {
+  const retryBtn = document.getElementById('btn-retry-tut-step');
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      if (state.isTutorial && state.tutStep >= 1) {
+        setupTutorialStep(state.tutStep, false);
+        showToast(`↻ 已重新發送第 ${state.tutStep}/6 步教學封包！`);
+      }
+    });
+  }
+});

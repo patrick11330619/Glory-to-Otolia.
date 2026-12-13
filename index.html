@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.10</title>
+  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.20</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -28,7 +28,7 @@
     <!-- ==================== 階段 1/4：終端開機自檢 ==================== -->
     <section id="intro-stage-boot" class="stage-panel crt-box" style="margin: auto 0; gap:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px; font-size:0.74rem;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v5.10 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v5.20 ]</span>
         <div style="display:flex; align-items:center; gap:6px;">
           <button id="btn-toggle-mute-boot" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🔊 音效:開</button>
           <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/9</span>
@@ -104,7 +104,7 @@
     <!-- ==================== 階段 3/4：絕密人事檔案與聯邦派任令 ==================== -->
     <section id="intro-stage-dossier" class="stage-panel crt-box hidden" style="overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; font-size:0.71rem; opacity:0.85;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v5.10 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v5.20 ]</span>
         <span>STAGE 3/4 // PERSONNEL FILE</span>
       </div>
 
@@ -204,13 +204,24 @@
 
     <!-- ==================== 主執勤畫面（無捲動自適應工位） ==================== -->
     <main id="game-workstation" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0; gap:4px; overflow:hidden;">
-      <!-- 互動教學橫幅 -->
-      <div id="tutorial-hud-banner" class="crt-box hidden" style="padding:5px 8px; border-color:var(--crt-warn); background:rgba(35, 25, 2, 0.96); flex-shrink:0;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:2px;">
-          <span id="tut-step-title" style="color:var(--crt-warn); font-weight:bold; font-size:0.74rem;">🎓 實機教學 1/5</span>
-          <button id="btn-exit-tutorial" class="crt-btn crt-btn-danger" style="padding:2px 6px; font-size:0.65rem;">✖ 結束</button>
+      <!-- 互動教學橫幅 (v5.20 高顯眼度強化版) -->
+      <div id="tutorial-hud-banner" class="crt-box tut-banner-prominent hidden" style="padding:7px 9px; border:2px solid var(--crt-warn); background:linear-gradient(180deg, rgba(58,42,4,0.98) 0%, rgba(24,18,2,0.98) 100%); flex-shrink:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+          <span id="tut-step-title" style="color:#ffe866; font-weight:bold; font-size:0.8rem; letter-spacing:0.4px;">🎓 實機教學 1/6</span>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button id="btn-retry-tut-step" class="crt-btn crt-btn-warn" style="padding:2px 6px; font-size:0.64rem;">↻ 重試本步</button>
+            <button id="btn-exit-tutorial" class="crt-btn crt-btn-danger" style="padding:2px 6px; font-size:0.64rem;">⏭ 跳過教學</button>
+          </div>
         </div>
-        <div id="tut-step-desc" style="font-size:0.71rem; line-height:1.38;"></div>
+        <div id="tut-progress-dots" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; margin-bottom:5px;">
+          <div class="tut-dot" data-tut-dot="1"></div>
+          <div class="tut-dot" data-tut-dot="2"></div>
+          <div class="tut-dot" data-tut-dot="3"></div>
+          <div class="tut-dot" data-tut-dot="4"></div>
+          <div class="tut-dot" data-tut-dot="5"></div>
+          <div class="tut-dot" data-tut-dot="6"></div>
+        </div>
+        <div id="tut-step-desc" style="font-size:0.76rem; line-height:1.45; color:#fff8d6;"></div>
       </div>
 
       <!-- 頂部標題與六鍵快捷列 -->
@@ -340,6 +351,7 @@
       <div id="night-report-box" class="crt-box" style="padding:8px 10px; font-size:0.75rem; line-height:1.52;"></div>
 
       <div id="night-rent-breakdown" class="crt-box" style="padding:8px 10px; font-size:0.74rem; line-height:1.52; border-color:var(--crt-warn);"></div>
+      <div id="night-audit-penalties" class="crt-box hidden" style="padding:8px 10px; font-size:0.74rem; line-height:1.52; border-color:var(--crt-danger); background:rgba(38,4,4,0.88);"></div>
 
       <!-- 國宅 404B 家屬健康狀態欄 -->
       <div id="family-status-panel" class="crt-box" style="padding:8px 10px; display:flex; flex-direction:column; gap:6px;">
@@ -595,11 +607,11 @@
     </div>
   </div>
 
-  <!-- ==================== 開發者模式控制台彈窗 (DEVELOPER MODE v5.10) ==================== -->
+  <!-- ==================== 開發者模式控制台彈窗 (DEVELOPER MODE v5.20) ==================== -->
   <div id="modal-dev" class="modal-backdrop hidden">
     <div class="modal-window" style="border-color:var(--crt-warn);">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-warn); padding-bottom:6px;">
-        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v5.10</span>
+        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v5.20 [快捷鍵: ~ 或 F9]</span>
         <button id="btn-close-dev" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
       </div>
 
