@@ -3252,7 +3252,7 @@ function bindAllEvents() {
     updateNightShopUI();
   });
 
-  document.getElementById('btn-next-day').addEventListener('click', proceedToNextDay);
+  document.getElementById('btn-next-day').addEventListener('click', () => proceedToNextDay());
 
   document.getElementById('btn-emergency-advance').addEventListener('click', () => {
     state.credits += BALANCE_CONFIG.shop.emergencyAdvanceCredits;
@@ -3625,13 +3625,7 @@ proceedToNextDay = function() {
       });
     }
 
-    document.querySelectorAll('[data-dev-ending]').forEach(btn => {
-      const clone = btn.cloneNode(true);
-      btn.parentNode.replaceChild(clone, btn);
-      clone.addEventListener('click', () => {
-        enterDevNightBeforeEnding(clone.dataset.devEnding);
-      });
-    });
+
   });
 })();
 
