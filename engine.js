@@ -3032,7 +3032,7 @@ function bindDevEvents() {
     btn.addEventListener('click', () => {
       const key = btn.dataset.devEnding;
       document.getElementById('modal-dev').classList.add('hidden');
-      enterFinalVerdictStage(key);
+      enterDevNightBeforeEnding(key);
     });
   });
 }
