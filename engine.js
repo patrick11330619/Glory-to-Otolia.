@@ -2224,7 +2224,7 @@ function proceedToNextDay() {
       targetEnding = 'rebellion_victory';
       eveTitle = '🔥 第七日午夜 23:58 // 遠處傳來三聲鐘響';
       eveDesc = `你這七天暗中放行的 ${state.stats.rebelSignalsSent} 道火種訊號已經連成一片！全城工廠區的汽笛同時長鳴，總攻的時刻到了！`;
-    } else if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent === 0) {
+    } else if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent <= E.loyalMaxSignals) {
       targetEnding = 'loyal_director';
       eveTitle = '👁️ 第七日午夜 23:58 // 第一區專車抵達樓下';
       eveDesc = '零受賄、零放水、近乎完美的和諧指標。真理部部長的黑色轎車停在了國宅 404B 樓下，中央監視塔的最高權限正在向你敞開。';
