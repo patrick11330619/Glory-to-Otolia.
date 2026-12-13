@@ -1204,3 +1204,81 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
+
+
+/* ==================== v5.40 手機端新手教學修復 ＋ 網管冷戰終端演出 ==================== */
+@media (max-width: 540px) {
+  #tutorial-hud-banner.tut-command-card {
+    padding: 6px 8px !important;
+  }
+  #tutorial-hud-banner .tut-badge {
+    font-size: 0.68rem;
+    padding: 1px 6px;
+  }
+  #tutorial-hud-banner .tut-title {
+    font-size: 0.78rem;
+  }
+  #tutorial-hud-banner #tut-progress-dots {
+    margin: 4px 0 !important;
+    gap: 3px !important;
+  }
+  #tutorial-hud-banner .tut-action-text {
+    font-size: 0.78rem;
+    line-height: 1.38;
+  }
+  #game-workstation.tut-focus-active #stream-wrapper {
+    min-height: 162px;
+  }
+  .stamp-action-btn.tut-spotlight::after,
+  #forensics-panel.tut-spotlight::after {
+    top: 2px;
+    right: 4px;
+    font-size: 0.6rem;
+    padding: 0 5px;
+  }
+  #btn-fixed-quick-allow.tut-spotlight::after {
+    top: calc(100% + 3px);
+    right: 0;
+    transform: none;
+    font-size: 0.6rem;
+  }
+}
+
+.packet-card.netadmin-routing-ok {
+  border-color: var(--crt-primary) !important;
+  background: rgba(8, 42, 18, 0.96) !important;
+  transform: translateX(18px);
+  opacity: 0.25;
+  transition: transform 0.22s ease-out, opacity 0.22s ease-out;
+}
+.packet-card.netadmin-redacting {
+  border-color: var(--crt-danger) !important;
+  background: repeating-linear-gradient(
+    90deg,
+    #060606 0px,
+    #060606 10px,
+    #1f0505 10px,
+    #1f0505 14px
+  ) !important;
+  filter: contrast(1.4);
+  transform: scaleY(0.88);
+  transition: transform 0.2s ease-in;
+}
+.packet-card.netadmin-trace-lock {
+  border: 2px solid var(--crt-warn) !important;
+  background: rgba(45, 8, 8, 0.96) !important;
+  box-shadow: inset 0 0 18px rgba(255, 59, 59, 0.75) !important;
+}
+
+#night-shop-screen.eve-mood-border_truck {
+  border-color: #66e0ff !important;
+  box-shadow: inset 0 0 28px rgba(102, 224, 255, 0.18);
+}
+#night-shop-screen.eve-mood-hawk_coat {
+  border-color: #d4af37 !important;
+  box-shadow: inset 0 0 28px rgba(212, 175, 55, 0.22);
+}
+#night-shop-screen.eve-mood-south_train {
+  border-color: #7dff9b !important;
+  box-shadow: inset 0 0 28px rgba(125, 255, 155, 0.2);
+}

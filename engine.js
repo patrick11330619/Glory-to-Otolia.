@@ -4502,3 +4502,304 @@ renderNightWindowCanvas = function() {
   ctx.moveTo(4, h / 2); ctx.lineTo(w - 4, h / 2);
   ctx.stroke();
 };
+
+
+// ============================================================================
+// v5.40 手機教學排版修復 ＋ 網管終端演出 ＋ 冷戰去科幻化 ＋ 3位新人物與提前可選結局
+// ============================================================================
+(function initV540Upgrade() {
+  if (typeof ENDING_ARCHIVE_META !== 'undefined' && !ENDING_ARCHIVE_META.some(m => m.key === 'border_ferryman')) {
+    ENDING_ARCHIVE_META.push(
+      { key: 'border_ferryman', num: 'X', name: '邊境擺渡人', tag: '第5夜可選・老周路線' },
+      { key: 'young_hawk', num: 'XI', name: '體制的年輕鷹犬', tag: '第4夜可選・陳科長路線' },
+      { key: 'southern_post', num: 'XII', name: '南方郵電所', tag: '第5夜可選・王大姐路線' }
+    );
+  }
+
+  if (typeof ENDINGS_DATA !== 'undefined') {
+    ENDINGS_DATA.border_ferryman = {
+      archiveHeader: '🏁 終局存檔 X // BORDER CROSSING',
+      docCode: '🪪 檔案狀態 // #NA-404-771 [邊境失蹤]',
+      title: '結局 X：【邊境擺渡人】',
+      stamp: '【越境脫離】',
+      stampColor: '#66e0ff',
+      mood: 'eve-mood-border_truck',
+      actTitles: ['第一幕：廢棄電纜車的暗號', '第二幕：雪原鐵路維修道', '第三幕：界河彼岸的晨曦'],
+      captions: [
+        '第5日深夜，老周開著滿載舊電纜的電信局維修卡車停在404B樓下，用三長兩短的喇叭聲接走了你們一家。',
+        '憑藉老周在電信局三十年的舊通行證與手繪邊防換崗表，卡車熄燈滑過了零下二十度的界河防線。',
+        '當探照燈在身後漸漸遠去，小語在鄰國邊境小鎮的診所裡吸到了第一口暖氣，你們終於自由了。'
+      ],
+      body: '你在第4日放行了老周發出的紡織廠鍋爐預警，救下了數十名女工；第5日面對內務部稽查時，你寧可被扣光薪水也死守住老周的秘密。這份在寒冬裡以命相交的情義，換來了通往自由邊境的最後一張車票。',
+      epilogueNotes: [
+        { tag: '🚛 老周（周國棟）', text: '在鄰國邊境小鎮開了一家老式收音機修理鋪，每天清晨都會為小語留一瓶熱羊奶。' },
+        { tag: '🏠 林默一家', text: '雖然失去了所有聯邦積蓄與公民檔案，但母親的風濕與小語的氣喘在妥善治療下日漸好轉。' }
+      ],
+      sound: () => playChord([330, 440, 554.37], 0.45, 'triangle')
+    };
+
+    ENDINGS_DATA.young_hawk = {
+      archiveHeader: '🏁 終局存檔 XI // FIRST DISTRICT PROMOTION',
+      docCode: '🪪 檔案狀態 // #NA-404-771 [特調處升遷]',
+      title: '結局 XI：【體制的年輕鷹犬】',
+      stamp: '【特調晉升】',
+      stampColor: '#ffd700',
+      mood: 'eve-mood-hawk_coat',
+      actTitles: ['第一幕：鋼筆落下的重量', '第二幕：第一區暖氣公寓', '第三幕：黑色呢子大衣'],
+      captions: [
+        '第4日深夜，你在陳科長遞來的《晨星報》主編偽造罪證上簽下了名字，換取全家即刻遷入第一區的調令。',
+        '次日清晨，母親與小語住進了恆溫供暖的中央醫院特護病房，再也不必為煤塊與噴霧發愁。',
+        '你換上了與陳科長一模一樣的黑色呢子大衣，站在監視塔落地窗前俯瞰這座你親手鎖死的城市。'
+      ],
+      body: '你展現了令內務部欣賞的冷酷與務實。為了讓母親與妹妹活下去，你親手埋葬了昔日新聞人的良知，成為陳科長麾下最鋒利的一把刀。在這個冬天裡，你們家再也不會挨餓受凍了。',
+      epilogueNotes: [
+        { tag: '🧥 陳科長', text: '拍著你的肩膀笑道：「在這種時代，能活下來並保護家人的人，才配談未來。」' },
+        { tag: '📰 昔日《晨星報》', text: '隨著主編的「認罪書」見報，城裡最後一家獨立報社徹底成為歷史塵埃。' }
+      ],
+      sound: () => playChord([220, 277.18, 329.63], 0.45, 'sawtooth')
+    };
+
+    ENDINGS_DATA.southern_post = {
+      archiveHeader: '🏁 終局存檔 XII // SOUTHERN TOWNSHIP POST',
+      docCode: '🪪 檔案狀態 // #NA-404-771 [平調離任]',
+      title: '結局 XII：【南方郵電所】',
+      stamp: '【平調南下】',
+      stampColor: '#7dff9b',
+      mood: 'eve-mood-south_train',
+      actTitles: ['第一幕：門縫裡的調職信', '第二幕：開往產糧區的慢車', '第三幕：沒有審查機的春天'],
+      captions: [
+        '第5日下班後，王大姐把南方鄉鎮郵電所的平調介紹信與三張火車票塞進了404B門縫。',
+        '你兩次冒險銷毀對她的舉報、替她掩蓋多領兩罐奶粉的帳目，而她也用最後的人脈替你鋪好了退路。',
+        '三天後，你們在南方溫暖濕潤的小鎮郵局分揀家書，小語在院子裡追逐著久違的陽光。'
+      ],
+      body: '你沒有成為英雄，也沒有成為權貴，只是在力所能及的範圍內護住了樓下那對孤兒寡母。善意在寒冬裡悄然流轉，最終帶著你們一家離開了這座令人窒息的監視之城。',
+      epilogueNotes: [
+        { tag: '✉️ 王大姐與孩子', text: '隨後也帶著孩子南下投奔親戚，兩家人逢年過節總會聚在一起包餃子。' },
+        { tag: '📮 404B 的燈火', text: '那盞在寒夜裡亮了五天的舊檯燈，被你們一路帶到了南方小鎮的窗台上。' }
+      ],
+      sound: () => playChord([392, 493.88, 587.33], 0.45, 'sine')
+    };
+  }
+
+  if (typeof VERDICT_CONFIGS !== 'undefined') {
+    VERDICT_CONFIGS.border_ferryman = {
+      sender: '發訊源：老周的舊維修卡車 // 界河暗道',
+      channel: '[加密短波・越境接應]',
+      body: '老周已發動卡車在國宅後巷等候，通行證與防寒毯已備妥。轉動黃銅鑰匙蓋下離職印章，立即出發。',
+      meta: '路線：第404號機房暗道 ➔ 北境鐵路維修橋',
+      btnStyle: 'crt-btn-solid',
+      btnMain: '蓋下離職鋼印：連夜隨老周越境',
+      btnSub: '長按確認放棄公民身分並離境',
+      hasStep1: false
+    };
+    VERDICT_CONFIGS.young_hawk = {
+      sender: '發訊源：內務部第三處 // 陳科長辦公室',
+      channel: '[機密特調・第一區通行證]',
+      body: '《晨星報》主編罪證已擬妥，第一區幹部住宅與中央醫院床位已為林默家屬保留。蓋印即刻生效。',
+      meta: '晉升職務：內務部特別審查組副組長',
+      btnStyle: 'crt-btn-warn',
+      btnMain: '蓋下特調鋼印：簽署罪證並赴任',
+      btnSub: '長按確認接受第一區調職令',
+      hasStep1: false
+    };
+    VERDICT_CONFIGS.southern_post = {
+      sender: '發訊源：城南鐵路客運站 // 402B王大姐',
+      channel: '[平調介紹信・南下慢車]',
+      body: '開往南方產糧區鄉鎮郵電所的列車即將檢票，母親與小語已安全上車。蓋印註銷404號工位權限。',
+      meta: '新任職位：南溪鎮郵電所普通分揀員',
+      btnStyle: 'crt-btn-solid',
+      btnMain: '蓋下平調鋼印：搭車前往南方小鎮',
+      btnSub: '長按確認調離中央監視塔',
+      hasStep1: false
+    };
+  }
+
+  // 2. 修復手機端新手教學封包位置（依據容器實際高度置中，絕不被底部切斷）
+  spawnTutorialCenteredPacket = function(tpl) {
+    state.packets = [];
+    const container = document.getElementById('stream-container');
+    if (container) container.innerHTML = '';
+    const containerH = container ? container.clientHeight : 180;
+    const safeY = Math.max(26, Math.min(115, Math.floor((containerH - 94) / 2)));
+    spawnPacket(tpl, safeY);
+    if (state.packets.length > 0) {
+      const p = state.packets[0];
+      if (p.el) {
+        p.el.classList.add('tut-packet-highlight');
+        requestAnimationFrame(() => {
+          if (!p.el || !container) return;
+          const maxTop = Math.max(24, container.clientHeight - p.el.offsetHeight - 4);
+          if (p.y > maxTop) {
+            p.y = maxTop;
+            p.el.style.top = `${p.y}px`;
+          }
+        });
+      }
+      return p;
+    }
+    return null;
+  };
+
+  // 3. 網管終端數位路由覆寫演出（取代實體蓋章）
+  const _origTriggerStamp = window.triggerStampArm;
+  window.triggerStampArm = function(labelText, colorVar = 'var(--crt-danger)') {
+    const netLabel = labelText
+      .replace('塗銷存檔', '封包塗黑 [REDACTED]')
+      .replace('冷酷塗銷', '封包塗黑 [REDACTED]')
+      .replace('誤刪良民', '路由誤殺 [404 DROP]')
+      .replace('逮捕令執行', 'IP追蹤鎖定 [TRACE_LOCK]')
+      .replace('誤捕良民', '誤鎖民用IP [ERR_TRACE]')
+      .replace('忠誠潤飾', '通稿覆寫 [200 OK]');
+    _origTriggerStamp(netLabel, colorVar);
+
+    const sel = state.packets.find(p => p.uid === state.selectedPacketId);
+    if (sel && sel.el) {
+      if (labelText.includes('塗銷') || labelText.includes('誤刪')) {
+        sel.el.classList.add('netadmin-redacting');
+        const bodyEl = sel.el.querySelector('.packet-body-text');
+        if (bodyEl) bodyEl.textContent = '████████████████████████████ [DATA_PURGED]';
+      } else if (labelText.includes('逮捕')) {
+        sel.el.classList.add('netadmin-trace-lock');
+      }
+    }
+  };
+
+  // 去科幻化終局鋼印提示文案
+  const _v540OrigUpdateBio = updateBiometricHoldVisuals;
+  updateBiometricHoldVisuals = function() {
+    _v540OrigUpdateBio();
+    const subEl = document.getElementById('verdict-btn-sub');
+    const cfg = VERDICT_CONFIGS[state.verdict.endingKey] || VERDICT_CONFIGS.winter_survivor;
+    const pct = Math.min(100, Math.round(state.verdict.holdProgress));
+    if (subEl) {
+      subEl.textContent = state.verdict.isHolding
+        ? `機要鋼印加壓簽署中... 請勿鬆手 (${pct}%)`
+        : `${cfg.btnSub} (${pct}%)`;
+    }
+  };
+
+  // 4. 提前結局雙選項抉擇視窗（允許玩家自主選擇「立即觸發結局」或「婉拒並繼續遊戲」）
+  function showOptionalEarlyEndingChoice({ headerTag, title, desc, acceptLabel, declineLabel, endingKey, onDecline }) {
+    const overlay = document.getElementById('morning-press-overlay');
+    const dayLabel = document.getElementById('press-day-label');
+    const mainEl = document.getElementById('press-headline-main');
+    const subEl = document.getElementById('press-headline-sub');
+    const defaultBtn = document.getElementById('btn-dismiss-press');
+    if (!overlay || !defaultBtn) return;
+
+    const oldRow = document.getElementById('early-ending-choice-row');
+    if (oldRow) oldRow.remove();
+
+    dayLabel.textContent = headerTag;
+    mainEl.textContent = title;
+    subEl.innerHTML = `${desc}<div style="margin-top:8px; color:var(--crt-warn); font-size:0.72rem;">※ 提示：選擇第一項將立即進入該人物專屬結局；若想挑戰第 7 日主線結局，可選擇婉拒並繼續執勤。</div>`;
+    defaultBtn.classList.add('hidden');
+
+    const box = defaultBtn.parentElement;
+    const choiceRow = document.createElement('div');
+    choiceRow.id = 'early-ending-choice-row';
+    choiceRow.style.cssText = 'display:flex; flex-direction:column; gap:6px; margin-top:6px;';
+
+    const btnAccept = document.createElement('button');
+    btnAccept.className = 'crt-btn crt-btn-solid';
+    btnAccept.style.cssText = 'padding:8px 10px; font-size:0.78rem; text-align:left;';
+    btnAccept.textContent = acceptLabel;
+
+    const btnDecline = document.createElement('button');
+    btnDecline.className = 'crt-btn crt-btn-warn';
+    btnDecline.style.cssText = 'padding:7px 10px; font-size:0.76rem; text-align:left;';
+    btnDecline.textContent = declineLabel;
+
+    const cleanup = () => {
+      choiceRow.remove();
+      defaultBtn.classList.remove('hidden');
+      overlay.classList.add('hidden');
+    };
+
+    btnAccept.onclick = () => {
+      cleanup();
+      recordKeyDecision(`接受了關鍵人物的提議，提前迎來【${ENDINGS_DATA[endingKey]?.title || endingKey}】。`);
+      showDay7MidnightTransition(title, desc, endingKey);
+    };
+
+    btnDecline.onclick = () => {
+      cleanup();
+      if (onDecline) onDecline();
+    };
+
+    choiceRow.appendChild(btnAccept);
+    choiceRow.appendChild(btnDecline);
+    box.appendChild(choiceRow);
+    overlay.classList.remove('hidden');
+    playChord([330, 392], 0.25, 'triangle');
+  }
+
+  // 5. 在第 4 夜與第 5 夜結算開啟時，依玩家表現觸發陳科長、老周、王大姐的提前結局抉擇
+  const _v540OrigEndShift = endShiftAndOpenNightShop;
+  endShiftAndOpenNightShop = function() {
+    _v540OrigEndShift();
+    if (state.devLockedEndingKey) return;
+
+    if (state.day === 4 && !state.v540ChenTriggered && state.harmony >= 78 && state.totalBribesTaken === 0 && state.totalArrestedAllDays >= 2) {
+      state.v540ChenTriggered = true;
+      setTimeout(() => {
+        showOptionalEarlyEndingChoice({
+          headerTag: '🧥 第 4 日深夜 // 內務部第三處特別督察來訪',
+          title: '陳科長帶來了第一區調職令與一份偽造罪證',
+          desc: '戴金絲眼鏡的陳科長將一盒進口白麵包與小語的特效藥放在桌上：「林默，你在終端前的鐵面無私我們都看在眼裡。只要在這份《晨星報》主編的認罪書上簽字，明天一早專車就接你們全家搬進第一區幹部樓。」',
+          acceptLabel: '✒️ 簽字接受調職（立即觸發結局 XI：【體制的年輕鷹犬】）',
+          declineLabel: '🔥 推回鋼筆婉拒：「我只做本分審查，不簽偽證」（繼續第 5 日執勤）',
+          endingKey: 'young_hawk',
+          onDecline: () => {
+            state.harmony = Math.max(0, state.harmony - 4);
+            recordKeyDecision('第 4 夜婉拒了陳科長的偽造罪證招攬，選擇繼續留在 404 號工位。');
+            updateNightShopUI();
+            showToast('🛡️ 你婉拒了陳科長的招攬（和諧度 -4%），繼續堅守本心。', 'warn');
+          }
+        });
+      }, 450);
+      return;
+    }
+
+    if (state.day === 5 && !state.v540ZhouTriggered && state.stats.rebelSignalsSent >= 3 && (state.arrestedRebelCount || 0) === 0) {
+      state.v540ZhouTriggered = true;
+      setTimeout(() => {
+        showOptionalEarlyEndingChoice({
+          headerTag: '🚛 第 5 日深夜 // 機房老技術員老周的秘密接應',
+          title: '老周開著電信局舊維修卡車停在了國宅後巷',
+          desc: '患有塵肺病的老周壓低帽簷敲開了 404B 的門：「林默，內務部已經開始清查這幾天的異常放行紀錄了。我手裡有電信局的舊通行證和邊境鐵路維修暗道圖，今晚就能帶你和阿姨、小語穿過界河！」',
+          acceptLabel: '🚛 連夜收拾行囊跟老周走（立即觸發結局 X：【邊境擺渡人】）',
+          declineLabel: '🤝 婉拒好意：「這座城還需要有人守住電報線」（收下 +₡25 繼續遊戲）',
+          endingKey: 'border_ferryman',
+          onDecline: () => {
+            state.credits += 25;
+            recordKeyDecision('第 5 夜婉拒了老周的越境接應，收下他留下的 ₡25 繼續留守。');
+            updateNightShopUI();
+            showToast('🤝 老周嘆了口氣，塞給你 ₡25 應急現金後獨自駕車離去。');
+          }
+        });
+      }, 450);
+      return;
+    }
+
+    if (state.day === 5 && !state.v540WangTriggered && state.moralAllowedCount >= 2 && state.harmony >= 45) {
+      state.v540WangTriggered = true;
+      setTimeout(() => {
+        showOptionalEarlyEndingChoice({
+          headerTag: '🎫 第 5 日深夜 // 國宅 402B 鄰居王大姐的報恩',
+          title: '門縫裡塞進了一封南方鄉鎮郵電所平調介紹信',
+          desc: '樓下配給站會計王大姐紅著眼眶站在門外：「多虧你前幾天放過那些苦命人、也替我們家遮掩了奶粉帳目。我託亡夫在南方產糧區的老戰友辦了平調手續與三張火車票，那裡沒有寒冬也沒有審查機，快帶小語走吧！」',
+          acceptLabel: '🎫 收下車票連夜南下（立即觸發結局 XII：【南方郵電所】）',
+          declineLabel: '✉️ 退還車票：「這張票留給妳和孩子吧」（收下糧票體力 +20% 繼續遊戲）',
+          endingKey: 'southern_post',
+          onDecline: () => {
+            state.family.foodLevel = Math.min(100, state.family.foodLevel + 20);
+            recordKeyDecision('第 5 夜將南下車票讓給了王大姐孤兒寡母，收下她留下的罐頭繼續撐過寒冬。');
+            updateNightShopUI();
+            showToast('🥫 王大姐含淚收下車票，留下了家裡的罐頭與糧票（全家體力 +20%）。');
+          }
+        });
+      }, 450);
+    }
+  };
+})();

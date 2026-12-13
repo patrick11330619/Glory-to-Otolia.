@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.30</title>
+  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.40</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -28,7 +28,7 @@
     <!-- ==================== 階段 1/4：終端開機自檢 ==================== -->
     <section id="intro-stage-boot" class="stage-panel crt-box" style="margin: auto 0; gap:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px; font-size:0.74rem;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v5.20 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v5.40 ]</span>
         <div style="display:flex; align-items:center; gap:6px;">
           <button id="btn-toggle-mute-boot" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🔊 音效:開</button>
           <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/9</span>
@@ -104,7 +104,7 @@
     <!-- ==================== 階段 3/4：絕密人事檔案與聯邦派任令 ==================== -->
     <section id="intro-stage-dossier" class="stage-panel crt-box hidden" style="overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; font-size:0.71rem; opacity:0.85;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v5.20 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v5.40 ]</span>
         <span>STAGE 3/4 // PERSONNEL FILE</span>
       </div>
 
@@ -427,19 +427,19 @@
       <!-- 黑市終端晶片升級列表 -->
       <div style="display:flex; flex-direction:column; gap:7px;">
         <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:5px;">
-          <div style="font-size:0.88rem; font-weight:bold;">神經情緒分析晶片 <span id="lv-neural">(Lv.0)</span></div>
+          <div style="font-size:0.88rem; font-weight:bold;">《內部禁詞批註手冊》 <span id="lv-neural">(Lv.0)</span></div>
           <div style="font-size:0.74rem; line-height:1.42; opacity:0.9;">部分高危隱晦反諷與通緝犯封包在通訊流中自動標示警示虛線框。</div>
           <button id="btn-upg-neural" class="crt-btn crt-btn-solid" style="width:100%; padding:8px; font-size:0.82rem;">購買 (₡45)</button>
         </div>
 
         <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:5px;">
-          <div style="font-size:0.88rem; font-weight:bold;">超導算力增壓冷卻槽 <span id="lv-cooling">(Lv.0)</span></div>
+          <div style="font-size:0.88rem; font-weight:bold;">雙迴路電傳繼電器 <span id="lv-cooling">(Lv.0)</span></div>
           <div style="font-size:0.74rem; line-height:1.42; opacity:0.9;">終端算力上限永久 +50，且算力自動冷卻恢復速度提升 45%。</div>
           <button id="btn-upg-cooling" class="crt-btn crt-btn-solid" style="width:100%; padding:8px; font-size:0.82rem;">購買 (₡40)</button>
         </div>
 
         <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:5px;">
-          <div style="font-size:0.88rem; font-weight:bold;">超頻主頻降速模組 <span id="lv-overclock">(Lv.0)</span></div>
+          <div style="font-size:0.88rem; font-weight:bold;">磁帶錄音機慢放踏板 <span id="lv-overclock">(Lv.0)</span></div>
           <div style="font-size:0.74rem; line-height:1.42; opacity:0.9;">每日執勤時可按「⚡ 降速」或 [Space]，讓全頻道滾動減速 70%（持續 6 秒）。</div>
           <button id="btn-upg-overclock" class="crt-btn crt-btn-solid" style="width:100%; padding:8px; font-size:0.82rem;">購買 (₡55)</button>
         </div>
@@ -457,7 +457,7 @@
     <!-- ==================== 終局鎖定：生物辨識指紋長按判決舞台 ==================== -->
     <section id="final-verdict-screen" class="verdict-stage-panel crt-box hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-danger); padding-bottom:6px; font-size:0.76rem;">
-        <span style="color:var(--crt-danger); font-weight:bold;">🚨 BIOMETRIC OVERRIDE // 終局生物辨識判決</span>
+        <span style="color:var(--crt-danger); font-weight:bold;">🚨 CLASSIFIED SEAL // 終局機要鋼印認證</span>
         <span id="verdict-status-code" style="color:var(--crt-warn); font-weight:bold;">[終局鎖定・不可撤銷]</span>
       </div>
 
@@ -483,11 +483,11 @@
 
       <div style="display:flex; flex-direction:column; gap:7px; margin-top:auto;">
         <div id="verdict-ritual-hint" style="text-align:center; font-size:0.73rem; color:var(--crt-warn);">
-          ▼ 請按住下方生物指紋感應器 2.2 秒完成最終命運認證 ▼
+          ▼ 請按住下方機要鑰匙與鋼印 2.2 秒完成最終命運簽署 ▼
         </div>
         <button id="btn-verdict-step1" class="crt-btn crt-btn-warn verdict-mega-btn hidden" style="min-height:52px;">
           <span id="verdict-step1-main">[ 1. 解除安全鎖 ]</span>
-          <span id="verdict-step1-sub" style="font-size:0.71rem; font-weight:normal; opacity:0.9;">完成前置儀式後方可啟動指紋感應器</span>
+          <span id="verdict-step1-sub" style="font-size:0.71rem; font-weight:normal; opacity:0.9;">完成前置核驗後方可啟動機要鋼印</span>
         </button>
 
         <!-- 指紋生物辨識長按按鈕 -->
@@ -500,7 +500,7 @@
               <span class="fp-core"></span>
             </div>
             <div style="display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px;">
-              <span id="verdict-btn-main" style="font-size:0.92rem;">長按指紋感應：執行最終判決</span>
+              <span id="verdict-btn-main" style="font-size:0.92rem;">長按機要鑰匙與鋼印：執行最終判決</span>
               <span id="verdict-btn-sub" style="font-size:0.7rem; font-weight:normal; opacity:0.92;">按住滑鼠左鍵、手指或 [Enter/Space] 不放 (0%)</span>
             </div>
           </div>
@@ -695,7 +695,7 @@
         <button id="btn-dev-end-shift" class="crt-btn crt-btn-solid" style="font-size:0.68rem; padding:6px;">🌙 立即下班進結算</button>
       </div>
 
-      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">③ 九大結局預覽（進入「前一夜鎖死面板」→ 確認後完整體驗結局）</div>
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">③ 十二結局預覽（進入「前一夜鎖死面板」→ 確認後完整體驗結局）</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
         <button class="crt-btn crt-btn-danger" data-dev-ending="harmony_zero" style="font-size:0.69rem; padding:6px;">🌙 結局 I：鐵幕清洗 (前一夜)</button>
         <button class="crt-btn crt-btn-danger" data-dev-ending="family_perished" style="font-size:0.69rem; padding:6px;">🌙 結局 II：寒夜永訣 (前一夜)</button>
@@ -705,12 +705,15 @@
         <button class="crt-btn crt-btn-warn" data-dev-ending="black_gold_tycoon" style="font-size:0.69rem; padding:6px;">🌙 結局 VI：黑金巨鱷 (前一夜)</button>
         <button class="crt-btn crt-btn-solid" data-dev-ending="double_agent_ghost" style="font-size:0.69rem; padding:6px;">🌙 結局 VII：雙面幽靈 (前一夜)</button>
         <button class="crt-btn crt-btn-danger" data-dev-ending="truth_martyr" style="font-size:0.69rem; padding:6px;">🌙 結局 VIII：真理殉道者 (前一夜)</button>
-        <button class="crt-btn" data-dev-ending="silent_watchman" style="font-size:0.69rem; padding:6px; grid-column:span 2;">🌙 結局 IX：無聲的守夜人 (前一夜鎖死預覽)</button>
+        <button class="crt-btn" data-dev-ending="silent_watchman" style="font-size:0.69rem; padding:6px;">🌙 結局 IX：無聲的守夜人 (前一夜)</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="border_ferryman" style="font-size:0.69rem; padding:6px;">🚛 結局 X：邊境擺渡人 (提前結局)</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="young_hawk" style="font-size:0.69rem; padding:6px;">✒️ 結局 XI：體制的年輕鷹犬 (提前結局)</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="southern_post" style="font-size:0.69rem; padding:6px;">🎫 結局 XII：南方郵電所 (提前結局)</button>
       </div>
     </div>
   </div>
 
-  <script src="data.js?v=5.33"></script>
-  <script src="engine.js?v=5.33"></script>
+  <script src="data.js?v=5.40"></script>
+  <script src="engine.js?v=5.40"></script>
 </body>
 </html>
