@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.01</title>
-  <link rel="stylesheet" href="style.css?v=5.01" />
+  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v5.10</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="crt-scanlines"></div>
@@ -28,7 +28,7 @@
     <!-- ==================== 階段 1/4：終端開機自檢 ==================== -->
     <section id="intro-stage-boot" class="stage-panel crt-box" style="margin: auto 0; gap:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px; font-size:0.74rem;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v5.01 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v5.10 ]</span>
         <div style="display:flex; align-items:center; gap:6px;">
           <button id="btn-toggle-mute-boot" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🔊 音效:開</button>
           <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/9</span>
@@ -104,7 +104,7 @@
     <!-- ==================== 階段 3/4：絕密人事檔案與聯邦派任令 ==================== -->
     <section id="intro-stage-dossier" class="stage-panel crt-box hidden" style="overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; font-size:0.71rem; opacity:0.85;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v5.01 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v5.10 ]</span>
         <span>STAGE 3/4 // PERSONNEL FILE</span>
       </div>
 
@@ -287,6 +287,7 @@
             <div style="display:flex; align-items:center; gap:5px;">
               <span>📁 檔案核查器</span>
               <span id="forensics-mode-tag" class="vip-green-badge">待命中</span>
+              <span id="ui-rebel-wave-meter" title="暗網起義波動訊號" style="font-size:0.61rem; color:var(--crt-warn); border:1px dashed var(--crt-warn); padding:0 4px;">📡 暗網:0/8</span>
             </div>
             <button id="btn-fixed-quick-allow" class="crt-btn crt-btn-solid" style="padding:1px 7px; font-size:0.65rem;" disabled>[Enter] ✔ 放行</button>
           </div>
@@ -369,7 +370,10 @@
             <div class="mini-bar-track"><div id="bar-fam-food" class="mini-bar-fill" style="width:80%;"></div></div>
           </div>
         </div>
-        <div id="family-status-note" style="font-size:0.73rem; line-height:1.48; padding:5px 7px; border:1px dashed var(--crt-border); background:rgba(1,8,3,0.85);"></div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <canvas id="night-window-canvas" width="112" height="68" style="border:1px solid var(--crt-border); background:#010602; flex-shrink:0;"></canvas>
+          <div id="family-status-note" style="flex:1; font-size:0.73rem; line-height:1.48; padding:5px 7px; border:1px dashed var(--crt-border); background:rgba(1,8,3,0.85);"></div>
+        </div>
       </div>
 
       <!-- 生存配給與秘密賄賂框 -->
@@ -591,15 +595,15 @@
     </div>
   </div>
 
-  <!-- ==================== 開發者模式控制台彈窗 (DEVELOPER MODE) ==================== -->
+  <!-- ==================== 開發者模式控制台彈窗 (DEVELOPER MODE v5.10) ==================== -->
   <div id="modal-dev" class="modal-backdrop hidden">
     <div class="modal-window" style="border-color:var(--crt-warn);">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-warn); padding-bottom:6px;">
-        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE</span>
+        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v5.10</span>
         <button id="btn-close-dev" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
       </div>
 
-      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn);">① 遊戲狀態與數值即時設定</div>
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn);">① 全狀態與隱藏路線變數即時設定</div>
       <div class="dev-grid-2">
         <div class="dev-control-row">
           <span>執勤天數 (Day 1~7)：<strong id="dev-val-day">1</strong></span>
@@ -629,46 +633,71 @@
           <input id="dev-inp-sis" class="crt-range" type="range" min="0" max="100" value="80" />
         </div>
         <div class="dev-control-row">
-          <span>終端算力：<strong id="dev-val-ink">100%</strong></span>
-          <button id="btn-dev-max-ink" class="crt-btn" style="padding:3px 6px; font-size:0.68rem;">⚡ 補滿算力 100%</button>
+          <span>全家體力/營養 (0~100%)：<strong id="dev-val-food">80%</strong></span>
+          <input id="dev-inp-food" class="crt-range" type="range" min="0" max="100" value="80" />
         </div>
         <div class="dev-control-row">
-          <span>連擊倍數：<strong id="dev-val-combo">x1.00</strong></span>
-          <button id="btn-dev-fever-combo" class="crt-btn crt-btn-warn" style="padding:3px 6px; font-size:0.68rem;">🔥 設為 COMBO x2.2 (超頻狂熱)</button>
+          <span>道德放行次數 (0~10)：<strong id="dev-val-moral">0</strong></span>
+          <input id="dev-inp-moral" class="crt-range" type="range" min="0" max="10" value="0" />
+        </div>
+        <div class="dev-control-row">
+          <span>累計逮捕人數 (0~10)：<strong id="dev-val-arrested">0</strong></span>
+          <input id="dev-inp-arrested" class="crt-range" type="range" min="0" max="10" value="0" />
+        </div>
+        <div class="dev-control-row">
+          <span>累計收賄次數 (0~7)：<strong id="dev-val-bribes">0</strong></span>
+          <input id="dev-inp-bribes" class="crt-range" type="range" min="0" max="7" value="0" />
+        </div>
+        <div class="dev-control-row">
+          <span>時間流速倍率：<strong id="dev-val-speed">1.0x</strong></span>
+          <div style="display:flex; gap:3px;">
+            <button class="crt-btn" data-dev-speed="0" style="padding:2px 5px; font-size:0.65rem;">⏸</button>
+            <button class="crt-btn" data-dev-speed="0.5" style="padding:2px 5px; font-size:0.65rem;">0.5x</button>
+            <button class="crt-btn crt-btn-solid" data-dev-speed="1" style="padding:2px 5px; font-size:0.65rem;">1.0x</button>
+            <button class="crt-btn" data-dev-speed="2" style="padding:2px 5px; font-size:0.65rem;">2.0x</button>
+          </div>
+        </div>
+        <div class="dev-control-row">
+          <span>終端快捷強化 (<strong id="dev-val-combo">x1.00</strong>)：</span>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button id="btn-dev-max-ink" class="crt-btn" style="padding:2px 5px; font-size:0.64rem;">⚡滿算力</button>
+            <button id="btn-dev-fever-combo" class="crt-btn crt-btn-warn" style="padding:2px 5px; font-size:0.64rem;">🔥狂熱</button>
+            <button id="btn-dev-max-upg" class="crt-btn crt-btn-solid" style="padding:2px 5px; font-size:0.64rem;">🔧滿晶片</button>
+          </div>
         </div>
       </div>
 
-      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">② 戰場封包投放與突發事件觸發</div>
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">② 戰場封包投放與班次控制</div>
       <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
-        <button class="crt-btn" data-dev-spawn="moral" style="font-size:0.68rem; padding:5px;">投放：道德兩難封包</button>
-        <button class="crt-btn" data-dev-spawn="impostor" style="font-size:0.68rem; padding:5px;">投放：冒牌高官間諜</button>
+        <button class="crt-btn" data-dev-spawn="moral" style="font-size:0.68rem; padding:5px;">投放：道德兩難</button>
+        <button class="crt-btn" data-dev-spawn="impostor" style="font-size:0.68rem; padding:5px;">投放：冒牌高官</button>
         <button class="crt-btn" data-dev-spawn="wanted_criminal" style="font-size:0.68rem; padding:5px;">投放：潛伏通緝犯</button>
-        <button class="crt-btn" data-dev-spawn="hex_trap" style="font-size:0.68rem; padding:5px;">投放：Hex 暗碼封包</button>
+        <button class="crt-btn" data-dev-spawn="hex_trap" style="font-size:0.68rem; padding:5px;">投放：Hex暗碼</button>
         <button class="crt-btn" data-dev-spawn="image_trap" style="font-size:0.68rem; padding:5px;">投放：高噪點圖檔</button>
-        <button class="crt-btn" data-dev-spawn="safe_armor" style="font-size:0.68rem; padding:5px;">投放：雙層加密良民</button>
+        <button id="btn-dev-clear-stream" class="crt-btn crt-btn-danger" style="font-size:0.68rem; padding:5px;">🧹 清空螢幕封包</button>
       </div>
       <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
-        <button id="btn-dev-trigger-decree" class="crt-btn crt-btn-danger" style="font-size:0.68rem; padding:6px;">📢 觸發部長特命</button>
+        <button id="btn-dev-trigger-decree" class="crt-btn crt-btn-danger" style="font-size:0.68rem; padding:6px;">📢 部長突發特命</button>
         <button id="btn-dev-unlock-rebel" class="crt-btn crt-btn-warn" style="font-size:0.68rem; padding:6px;">✊ 解鎖反抗軍接頭</button>
         <button id="btn-dev-end-shift" class="crt-btn crt-btn-solid" style="font-size:0.68rem; padding:6px;">🌙 立即下班進結算</button>
       </div>
 
-      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">③ 九大結局生物辨識判決與三幕電影預覽</div>
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">③ 九大結局預覽（進入「前一夜鎖死面板」→ 確認後完整體驗結局）</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
-        <button class="crt-btn crt-btn-danger" data-dev-ending="harmony_zero" style="font-size:0.69rem; padding:6px;">🎬 結局 I：鐵幕清洗 (和諧歸零)</button>
-        <button class="crt-btn crt-btn-danger" data-dev-ending="family_perished" style="font-size:0.69rem; padding:6px;">🎬 結局 II：寒夜永訣 (親人離世)</button>
-        <button class="crt-btn crt-btn-solid" data-dev-ending="rebellion_victory" style="font-size:0.69rem; padding:6px;">🎬 結局 III：暗夜火種 (全城起義)</button>
-        <button class="crt-btn crt-btn-warn" data-dev-ending="loyal_director" style="font-size:0.69rem; padding:6px;">🎬 結局 IV：鋼鐵齒輪 (首席審查官)</button>
-        <button class="crt-btn" data-dev-ending="winter_survivor" style="font-size:0.69rem; padding:6px;">🎬 結局 V：風雪餘生 (灰色倖存)</button>
-        <button class="crt-btn crt-btn-warn" data-dev-ending="black_gold_tycoon" style="font-size:0.69rem; padding:6px;">🎬 結局 VI：黑金巨鱷 (貪腐偷渡線)</button>
-        <button class="crt-btn crt-btn-solid" data-dev-ending="double_agent_ghost" style="font-size:0.69rem; padding:6px;">🎬 結局 VII：雙面幽靈 (地下教父)</button>
-        <button class="crt-btn crt-btn-danger" data-dev-ending="truth_martyr" style="font-size:0.69rem; padding:6px;">🎬 結局 VIII：真理殉道者 (直播自爆)</button>
-        <button class="crt-btn" data-dev-ending="silent_watchman" style="font-size:0.69rem; padding:6px; grid-column:span 2;">🎬 結局 IX：無聲的守夜人 (良心覺醒極北流亡)</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="harmony_zero" style="font-size:0.69rem; padding:6px;">🌙 結局 I：鐵幕清洗 (前一夜)</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="family_perished" style="font-size:0.69rem; padding:6px;">🌙 結局 II：寒夜永訣 (前一夜)</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="rebellion_victory" style="font-size:0.69rem; padding:6px;">🌙 結局 III：暗夜火種 (前一夜)</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="loyal_director" style="font-size:0.69rem; padding:6px;">🌙 結局 IV：鋼鐵齒輪 (前一夜)</button>
+        <button class="crt-btn" data-dev-ending="winter_survivor" style="font-size:0.69rem; padding:6px;">🌙 結局 V：風雪餘生 (前一夜)</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="black_gold_tycoon" style="font-size:0.69rem; padding:6px;">🌙 結局 VI：黑金巨鱷 (前一夜)</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="double_agent_ghost" style="font-size:0.69rem; padding:6px;">🌙 結局 VII：雙面幽靈 (前一夜)</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="truth_martyr" style="font-size:0.69rem; padding:6px;">🌙 結局 VIII：真理殉道者 (前一夜)</button>
+        <button class="crt-btn" data-dev-ending="silent_watchman" style="font-size:0.69rem; padding:6px; grid-column:span 2;">🌙 結局 IX：無聲的守夜人 (前一夜鎖死預覽)</button>
       </div>
     </div>
   </div>
 
-  <script src="data.js?v=5.01"></script>
-  <script src="engine.js?v=5.01"></script>
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
 </body>
 </html>

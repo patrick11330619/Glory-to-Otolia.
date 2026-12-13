@@ -914,3 +914,58 @@ body {
   border-left: 3px solid var(--crt-primary);
   background: rgba(1, 8, 4, 0.78);
 }
+
+/* ==================== v5.10 電影級微動畫與 DEV 前一夜鎖死樣式 ==================== */
+@keyframes packetIncinerate {
+  0% { transform: scale(1) skewX(0deg); opacity: 1; filter: brightness(1.45); }
+  45% { transform: scale(1.02, 0.72) skewX(12deg); opacity: 0.78; border-color: var(--crt-danger); }
+  100% { transform: scale(0.92, 0.05) skewX(-24deg); opacity: 0; }
+}
+
+.packet-card.incinerating {
+  pointer-events: none;
+  animation: packetIncinerate 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.packet-card.critical-focus {
+  border-color: var(--crt-danger) !important;
+  box-shadow: 0 0 16px rgba(255, 59, 59, 0.65), inset 0 0 10px rgba(255, 59, 59, 0.3) !important;
+}
+
+#stream-wrapper.fever-stream-glow {
+  border-color: var(--crt-warn);
+  box-shadow: inset 0 0 22px rgba(255, 204, 0, 0.18), 0 0 12px rgba(255, 204, 0, 0.25);
+}
+
+.stamp-ink-ripple {
+  position: fixed;
+  width: 90px;
+  height: 90px;
+  border: 2px solid var(--crt-danger);
+  border-radius: 50% !important;
+  pointer-events: none;
+  z-index: 899;
+  animation: stampRippleOut 0.55s ease-out forwards;
+}
+
+@keyframes stampRippleOut {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+.dev-preview-locked-banner {
+  border: 1px solid var(--crt-warn);
+  background: rgba(50, 36, 4, 0.94);
+  color: var(--crt-warn);
+  padding: 7px 10px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+#night-shop-screen.preview-locked-mode button:not(#btn-next-day) {
+  opacity: 0.32 !important;
+  pointer-events: none !important;
+  filter: grayscale(0.65);
+}

@@ -2224,7 +2224,7 @@ function proceedToNextDay() {
       targetEnding = 'rebellion_victory';
       eveTitle = '🔥 第七日午夜 23:58 // 遠處傳來三聲鐘響';
       eveDesc = `你這七天暗中放行的 ${state.stats.rebelSignalsSent} 道火種訊號已經連成一片！全城工廠區的汽笛同時長鳴，總攻的時刻到了！`;
-    } else if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent <= E.loyalMaxSignals) {
+    } else if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent === 0) {
       targetEnding = 'loyal_director';
       eveTitle = '👁️ 第七日午夜 23:58 // 第一區專車抵達樓下';
       eveDesc = '零受賄、零放水、近乎完美的和諧指標。真理部部長的黑色轎車停在了國宅 404B 樓下，中央監視塔的最高權限正在向你敞開。';
@@ -3198,3 +3198,276 @@ window.addEventListener('DOMContentLoaded', () => {
   lastFrameTime = performance.now();
   mainLoopRaf = requestAnimationFrame(mainGameLoop);
 });
+
+
+// ============================================================================
+// v5.10 電影級動態系統、新手漸進引導、夜晚404B小窗與 DEV 前一夜鎖死預覽擴充
+// ============================================================================
+
+state.devTimeScale = 1.0;
+state.devLockedEndingKey = null;
+
+(function upgradeMicroAnimations() {
+  window.triggerStampArm = function(labelText, colorVar = 'var(--crt-danger)') {
+    const overlay = document.getElementById('stamp-arm-overlay');
+    if (!overlay) return;
+    overlay.innerHTML = `
+      <div class="stamp-ink-ripple" style="border-color:${colorVar};"></div>
+      <div class="stamp-impact-badge" style="border-color:${colorVar}; color:${colorVar};">${labelText}</div>
+    `;
+    setTimeout(() => { overlay.innerHTML = ''; }, 1460);
+  };
+
+  window.removePacket = function(uid, incinerate = true) {
+    const idx = state.packets.findIndex(p => p.uid === uid);
+    if (idx === -1) return;
+    const [removed] = state.packets.splice(idx, 1);
+    if (removed && removed.el) {
+      if (incinerate) {
+        const el = removed.el;
+        el.classList.add('incinerating');
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 255);
+      } else {
+        removed.el.remove();
+      }
+    }
+    if (state.selectedPacketId === uid) {
+      state.selectedPacketId = null;
+      renderDefaultForensics();
+      updateDashboardUI();
+    }
+  };
+})();
+
+const _origRefillDeck = refillAndShuffleDeck;
+refillAndShuffleDeck = function() {
+  _origRefillDeck();
+  if (!state.isTutorial && state.day === 1) {
+    state.deckQueue = state.deckQueue.filter(idx => {
+      const p = PACKET_POOL[idx];
+      return p && !['hex_trap', 'hex_safe', 'image_trap', 'image_safe', 'impostor'].includes(p.type) && !p.armorHp;
+    });
+  } else if (!state.isTutorial && state.day === 2) {
+    state.deckQueue = state.deckQueue.filter(idx => {
+      const p = PACKET_POOL[idx];
+      return p && !['image_trap', 'image_safe'].includes(p.type);
+    });
+  }
+  if (state.deckQueue.length === 0) _origRefillDeck();
+};
+
+function renderNightWindowCanvas() {
+  const cvs = document.getElementById('night-window-canvas');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const w = cvs.width, h = cvs.height;
+  const t = performance.now() * 0.004;
+
+  ctx.fillStyle = '#010703';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#1b6e32';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(4, 4, w - 8, h - 8);
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 4); ctx.lineTo(w / 2, h - 4);
+  ctx.moveTo(4, h / 2); ctx.lineTo(w - 4, h / 2);
+  ctx.stroke();
+
+  if (state.family && state.family.coalBought) {
+    const flicker = 0.78 + Math.sin(t * 2.3) * 0.18;
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.65, 3, w * 0.5, h * 0.6, 46);
+    grad.addColorStop(0, `rgba(255, 195, 70, ${flicker})`);
+    grad.addColorStop(1, 'rgba(255, 90, 10, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(6, 6, w - 12, h - 12);
+  } else {
+    ctx.strokeStyle = 'rgba(160, 225, 255, 0.55)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(8, 8 + i * 9);
+      ctx.lineTo(24 + (i % 3) * 9, 14 + i * 8);
+      ctx.stroke();
+    }
+  }
+}
+
+const _origUpdateDashboardUI = updateDashboardUI;
+updateDashboardUI = function() {
+  _origUpdateDashboardUI();
+  const isFever = state.combo >= 2.0;
+  const streamWrap = document.getElementById('stream-wrapper');
+  if (streamWrap) streamWrap.classList.toggle('fever-stream-glow', isFever);
+
+  const waveEl = document.getElementById('ui-rebel-wave-meter');
+  if (waveEl) {
+    const sig = state.stats.rebelSignalsSent || 0;
+    waveEl.textContent = `📡 暗網:${sig}/8`;
+    waveEl.style.color = sig >= 5 ? 'var(--crt-primary)' : 'var(--crt-warn)';
+  }
+  if (!document.getElementById('night-shop-screen').classList.contains('hidden')) {
+    renderNightWindowCanvas();
+  }
+};
+
+function enterDevNightBeforeEnding(endingKey) {
+  ['modal-dev', 'modal-guide', 'modal-archive', 'morning-press-overlay'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+
+  state.isShiftRunning = false;
+  state.isShiftOvertime = false;
+  state.endingAnim.active = false;
+  state.verdict.active = false;
+  state.devLockedEndingKey = endingKey;
+
+  state.day = 7;
+  state.credits = 120;
+  state.harmony = 72;
+  state.stats.rebelSignalsSent = 3;
+  state.family.momHealth = 78;
+  state.family.sisHealth = 78;
+  state.family.foodLevel = 76;
+  state.moralAllowedCount = 1;
+  state.totalArrestedAllDays = 2;
+  state.totalBribesTaken = 0;
+
+  const presets = {
+    harmony_zero: { harmony: 4, credits: 55 },
+    family_perished: { mom: 12, sis: 10, food: 14, credits: 15 },
+    rebellion_victory: { rebel: 9, harmony: 62, credits: 95 },
+    loyal_director: { harmony: 95, rebel: 0, bribes: 0, credits: 160 },
+    winter_survivor: { harmony: 74, rebel: 3, mom: 82, sis: 80 },
+    black_gold_tycoon: { bribes: 3, credits: 265, harmony: 58 },
+    double_agent_ghost: { harmony: 88, rebel: 7, credits: 140 },
+    truth_martyr: { harmony: 14, rebel: 6, credits: 60 },
+    silent_watchman: { arrested: 0, moral: 4, harmony: 44 }
+  };
+  const p = presets[endingKey] || {};
+  if (p.harmony !== undefined) state.harmony = p.harmony;
+  if (p.credits !== undefined) state.credits = p.credits;
+  if (p.rebel !== undefined) state.stats.rebelSignalsSent = p.rebel;
+  if (p.mom !== undefined) state.family.momHealth = p.mom;
+  if (p.sis !== undefined) state.family.sisHealth = p.sis;
+  if (p.food !== undefined) state.family.foodLevel = p.food;
+  if (p.moral !== undefined) state.moralAllowedCount = p.moral;
+  if (p.arrested !== undefined) state.totalArrestedAllDays = p.arrested;
+  if (p.bribes !== undefined) state.totalBribesTaken = p.bribes;
+
+  endShiftAndOpenNightShop();
+
+  const nightScreen = document.getElementById('night-shop-screen');
+  nightScreen.classList.add('preview-locked-mode');
+  nightScreen.querySelectorAll('button').forEach(btn => {
+    if (btn.id !== 'btn-next-day') btn.disabled = true;
+  });
+
+  let banner = document.getElementById('dev-night-lock-banner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'dev-night-lock-banner';
+    banner.className = 'dev-preview-locked-banner';
+    nightScreen.insertBefore(banner, nightScreen.children[1]);
+  }
+  const meta = ENDING_ARCHIVE_META.find(m => m.key === endingKey);
+  banner.textContent = `🔒 [DEV 前一夜鎖死預覽] 目標終局：${meta ? meta.num + '. ' + meta.name : endingKey}（操作面板已鎖定，請點擊下方按鈕迎向最終命運）`;
+
+  renderNightWindowCanvas();
+  const nextBtn = document.getElementById('btn-next-day');
+  nextBtn.disabled = false;
+  nextBtn.textContent = '🌅 完成第 7 日結算，迎向最終命運判決 ▶';
+}
+
+const _origProceedToNextDay = proceedToNextDay;
+proceedToNextDay = function() {
+  if (state.devLockedEndingKey) {
+    const targetEnding = state.devLockedEndingKey;
+    state.devLockedEndingKey = null;
+    const nightScreen = document.getElementById('night-shop-screen');
+    nightScreen.classList.remove('preview-locked-mode');
+    const banner = document.getElementById('dev-night-lock-banner');
+    if (banner) banner.remove();
+    showDay7MidnightTransition(
+      '⏳ 第七日午夜 23:58 // 終局命運已鎖定',
+      '所有參數與因果軌跡已封存完畢。長按生物辨識指紋後，將完整播放對應結局的三幕電影與終局檔案。',
+      targetEnding
+    );
+    return;
+  }
+  _origProceedToNextDay();
+};
+
+(function bindDevExtensions() {
+  const origOpenDev = openDevModal;
+  openDevModal = function() {
+    origOpenDev();
+    const setVal = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    const setInp = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setInp('dev-inp-food', state.family.foodLevel); setVal('dev-val-food', `${state.family.foodLevel}%`);
+    setInp('dev-inp-moral', state.moralAllowedCount); setVal('dev-val-moral', state.moralAllowedCount);
+    setInp('dev-inp-arrested', state.totalArrestedAllDays); setVal('dev-val-arrested', state.totalArrestedAllDays);
+    setInp('dev-inp-bribes', state.totalBribesTaken); setVal('dev-val-bribes', state.totalBribesTaken);
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const bindRange = (inpId, valId, suffix, setter) => {
+      const inp = document.getElementById(inpId);
+      if (!inp) return;
+      inp.addEventListener('input', e => {
+        const v = parseInt(e.target.value, 10);
+        setter(v);
+        const valEl = document.getElementById(valId);
+        if (valEl) valEl.textContent = `${v}${suffix}`;
+        updateNightShopUI();
+      });
+    };
+    bindRange('dev-inp-food', 'dev-val-food', '%', v => { state.family.foodLevel = v; });
+    bindRange('dev-inp-moral', 'dev-val-moral', '', v => { state.moralAllowedCount = v; });
+    bindRange('dev-inp-arrested', 'dev-val-arrested', '', v => { state.totalArrestedAllDays = v; });
+    bindRange('dev-inp-bribes', 'dev-val-bribes', '', v => { state.totalBribesTaken = v; });
+
+    document.querySelectorAll('[data-dev-speed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.devTimeScale = parseFloat(btn.dataset.devSpeed);
+        const lbl = document.getElementById('dev-val-speed');
+        if (lbl) lbl.textContent = `${state.devTimeScale.toFixed(1)}x`;
+        showToast(`⏱️ 開發者設定：時間流速已調整為 ${state.devTimeScale.toFixed(1)}x`);
+      });
+    });
+
+    const maxUpgBtn = document.getElementById('btn-dev-max-upg');
+    if (maxUpgBtn) {
+      maxUpgBtn.addEventListener('click', () => {
+        state.upgrades.neural = 3;
+        state.upgrades.cooling = 3;
+        state.upgrades.overclock = 3;
+        state.maxInk = 250;
+        state.ink = 250;
+        updateDashboardUI();
+        updateNightShopUI();
+        showToast('🔧 開發者設定：三大黑市晶片已全數升至 Lv.3！');
+      });
+    }
+
+    const clearBtn = document.getElementById('btn-dev-clear-stream');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        state.packets.forEach(p => { if (p.el) p.el.remove(); });
+        state.packets = [];
+        state.selectedPacketId = null;
+        renderDefaultForensics();
+        showToast('🧹 已清空畫面上所有通訊封包');
+      });
+    }
+
+    document.querySelectorAll('[data-dev-ending]').forEach(btn => {
+      const clone = btn.cloneNode(true);
+      btn.parentNode.replaceChild(clone, btn);
+      clone.addEventListener('click', () => {
+        enterDevNightBeforeEnding(clone.dataset.devEnding);
+      });
+    });
+  });
+})();
