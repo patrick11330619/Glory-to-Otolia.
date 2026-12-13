@@ -735,6 +735,13 @@ function resetGameStateAndReturnLobby() {
   Object.assign(state, fresh);
   state.unlockedEndings = preservedEndings;
   state.audioMuted = preservedMute;
+  const nightScreen = document.getElementById('night-shop-screen');
+  if (nightScreen) {
+    nightScreen.className = 'stage-panel crt-box hidden';
+    nightScreen.querySelectorAll('button').forEach(btn => { btn.disabled = false; });
+  }
+  const banner = document.getElementById('dev-night-lock-banner');
+  if (banner) banner.remove();
   resetUiCache();
   switchIntroStage('intro-stage-lobby');
   showToast('🔄 終端檔案已重置，準備開始新一輪七日輪值！');
@@ -1785,12 +1792,17 @@ function renderCityscapeCanvas() {
   const w = canvas.width;
   const h = canvas.height;
   const { primary, dim, danger } = getThemeColors();
+  const now = performance.now() * 0.001;
 
   ctx.fillStyle = '#010703';
   ctx.fillRect(0, 0, w, h);
 
-  const now = performance.now() * 0.001;
-  ctx.fillStyle = dim;
+  // 遠景天際線層（視差暗影）
+  ctx.fillStyle = 'rgba(20, 70, 35, 0.35)';
+  const farBlds = [[0, 42, 18, 34], [24, 32, 20, 44], [50, 38, 18, 38], [70, 28, 20, 48]];
+  farBlds.forEach(([x, y, bw, bh]) => ctx.fillRect(x, y, bw, bh));
+
+  // 近景建築群與窗戶燈火
   const blds = [
     [4, 34, 14, 42],
     [20, 24, 16, 52],
@@ -1798,34 +1810,69 @@ function renderCityscapeCanvas() {
     [55, 28, 15, 48],
     [72, 36, 14, 40]
   ];
-  blds.forEach(([x, y, bw, bh]) => ctx.fillRect(x, y, bw, bh));
+  blds.forEach(([x, y, bw, bh], idx) => {
+    ctx.fillStyle = '#031207';
+    ctx.fillRect(x, y, bw, bh);
+    ctx.strokeStyle = dim;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
 
+    // 建築窗格微光
+    for (let wy = y + 6; wy < h - 8; wy += 7) {
+      for (let wx = x + 3; wx < x + bw - 4; wx += 5) {
+        const hash = (idx * 17 + wx * 3 + wy * 5) % 11;
+        const blink = Math.sin(now * 0.8 + hash) > 0.65;
+        if (hash < 4 || blink) {
+          ctx.fillStyle = state.harmony < 25 && hash % 2 === 0 ? 'rgba(255, 70, 50, 0.7)' : 'rgba(120, 255, 160, 0.35)';
+          ctx.fillRect(wx, wy, 2, 3);
+        }
+      }
+    }
+  });
+
+  // 中央監視塔天線與航空警示燈
   ctx.strokeStyle = primary;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(45, 4);
+  ctx.moveTo(45, 3);
   ctx.lineTo(45, 12);
   ctx.stroke();
 
-  if (Math.floor(now * 2) % 2 === 0) {
-    ctx.fillStyle = state.harmony < 35 ? danger : primary;
-    ctx.fillRect(44, 3, 3, 3);
-  }
+  const pulseAlpha = 0.55 + Math.sin(now * 6) * 0.45;
+  ctx.fillStyle = state.harmony < 35 ? `rgba(255, 59, 59, ${pulseAlpha})` : `rgba(51, 255, 102, ${pulseAlpha})`;
+  ctx.beginPath();
+  ctx.arc(45, 3, 2.2, 0, Math.PI * 2);
+  ctx.fill();
 
-  const beamX = 45 + Math.sin(now * 1.4) * 38;
-  ctx.fillStyle = 'rgba(51, 255, 102, 0.14)';
+  // 探照燈體積光錐漸層
+  const beamX = 45 + Math.sin(now * 1.45) * 38;
+  const beamGrad = ctx.createLinearGradient(45, 12, beamX, h);
+  beamGrad.addColorStop(0, state.harmony < 25 ? 'rgba(255, 65, 65, 0.32)' : 'rgba(51, 255, 102, 0.28)');
+  beamGrad.addColorStop(1, 'rgba(51, 255, 102, 0.02)');
+  ctx.fillStyle = beamGrad;
   ctx.beginPath();
   ctx.moveTo(45, 12);
-  ctx.lineTo(beamX - 10, h);
-  ctx.lineTo(beamX + 10, h);
+  ctx.lineTo(beamX - 13, h);
+  ctx.lineTo(beamX + 13, h);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = primary;
-  for (let i = 0; i < 14; i++) {
-    const sx = (i * 19 + now * 16) % w;
-    const sy = (i * 23 + now * 22) % h;
-    ctx.fillRect(sx, sy, 1.5, 1.5);
+  // 暴動狀態下的街頭火光與起義煙塵
+  if (state.harmony < 25) {
+    const fireGlow = ctx.createLinearGradient(0, h, 0, h - 24);
+    fireGlow.addColorStop(0, `rgba(255, 80, 20, ${0.45 + Math.sin(now * 11) * 0.2})`);
+    fireGlow.addColorStop(1, 'rgba(255, 80, 20, 0)');
+    ctx.fillStyle = fireGlow;
+    ctx.fillRect(0, h - 24, w, 24);
+  }
+
+  // 雙層景深風雪粒子
+  for (let i = 0; i < 18; i++) {
+    const layer = (i % 2) + 1;
+    const sx = (i * 19 + now * (12 * layer) + Math.sin(now * 2 + i) * 3) % w;
+    const sy = (i * 23 + now * (16 * layer)) % h;
+    ctx.fillStyle = layer === 2 ? primary : dim;
+    ctx.fillRect(sx, sy, layer === 2 ? 1.6 : 1.0, layer === 2 ? 1.6 : 1.0);
   }
 
   const cityStatusEl = document.getElementById('ui-city-status');
@@ -1925,7 +1972,8 @@ function updateDashboardUI() {
 }
 
 function mainGameLoop(now) {
-  const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+  const rawDt = Math.min(0.1, (now - lastFrameTime) / 1000);
+  const dt = rawDt * (state.devTimeScale || 1.0);
   lastFrameTime = now;
 
   if (!document.getElementById('intro-stage-cutscene').classList.contains('hidden')) {
@@ -2386,82 +2434,113 @@ function renderVerdictRitualCanvas() {
   ctx.fillStyle = '#010703';
   ctx.fillRect(0, 0, w, h);
 
+  // 動態科技座標格線
   ctx.strokeStyle = dim;
   ctx.lineWidth = 1;
   for (let x = 0; x < w; x += 28) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
   }
+  for (let y = 0; y < h; y += 28) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
 
-  // 指紋同心圓掃描網格 (右側生物辨識視覺)
+  // 右側生物辨識同心圓 + 脈衝波紋 + 雷射掃描
   const fpX = w - 72;
   const fpY = h / 2;
+  if (state.verdict.isHolding) {
+    const pulseR = 14 + ((t * 1.4) % 34);
+    ctx.strokeStyle = `rgba(255, 204, 0, ${1 - pulseR / 48})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(fpX, fpY, pulseR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   for (let r = 8; r <= 34; r += 6) {
     ctx.strokeStyle = holdPct > 0 ? '#ffcc00' : (done ? primary : dim);
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = r === 34 ? 2 : 1.4;
     ctx.beginPath();
-    ctx.arc(fpX, fpY, r, 0, Math.PI * 2 * (holdPct > 0 ? Math.max(0.25, holdPct) : 1));
+    const startAng = (r % 12 === 0 ? 1 : -1) * t * 0.02;
+    ctx.arc(fpX, fpY, r, startAng, startAng + Math.PI * 2 * (holdPct > 0 ? Math.max(0.25, holdPct) : 0.85));
     ctx.stroke();
   }
   if (state.verdict.isHolding) {
-    const scanY = fpY - 34 + ((t * 3) % 68);
+    const scanY = fpY - 34 + Math.abs(((t * 2.4) % 136) - 68);
     ctx.strokeStyle = danger;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(fpX - 36, scanY); ctx.lineTo(fpX + 36, scanY);
+    ctx.moveTo(fpX - 38, scanY); ctx.lineTo(fpX + 38, scanY);
     ctx.stroke();
   }
 
   ctx.font = 'bold 12px Courier New';
 
   if (key === 'rebellion_victory') {
-    const cx = w / 2 - 40, cy = h / 2;
+    const cx = w / 2 - 40, cy = h / 2 + 6;
     ctx.strokeStyle = done ? primary : danger;
     ctx.lineWidth = 4;
     if (!done) {
       ctx.beginPath();
-      ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 30, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = danger;
-      ctx.fillText('LOCKED: #NA-404-771 電子拘束腳鐐', 22, 26);
+      ctx.fillText('LOCKED: #NA-404-771 電子拘束腳鐐', 22, 24);
     } else {
-      const gap = 0.45 + Math.sin(t * 0.12) * 0.1;
+      const gap = 0.5 + Math.sin(t * 0.14) * 0.12;
       ctx.beginPath();
-      ctx.arc(cx - 8, cy, 32, gap, Math.PI * 2 - gap);
+      ctx.arc(cx - 8, cy, 30, gap, Math.PI * 2 - gap);
       ctx.stroke();
+      // 熔斷火花粒子
+      ctx.fillStyle = '#ffcc00';
+      for (let sp = 0; sp < 8; sp++) {
+        const ang = (sp * 0.9) + t * 0.18;
+        const dist = 10 + ((t * 2 + sp * 7) % 26);
+        ctx.fillRect(cx + 18 + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 2.5, 2.5);
+      }
       ctx.fillStyle = primary;
-      ctx.fillText('SHACKLE BROKEN // 腳鐐已過載熔斷！', 22, 26);
+      ctx.fillText('SHACKLE BROKEN // 腳鐐已過載熔斷！', 22, 24);
     }
   } else if (key === 'family_perished') {
     ctx.strokeStyle = done ? dim : danger;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(22, h / 2 + 6);
-    ctx.lineTo(w - 130, h / 2 + 6);
+    for (let x = 22; x < w - 130; x += 6) {
+      const jitter = done ? 0 : (Math.random() - 0.5) * 2.2;
+      const y = h / 2 + 8 + jitter;
+      x === 22 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
     ctx.stroke();
-    ctx.fillStyle = done ? primary : danger;
-    ctx.fillText(done ? 'TELEMETRY DISCONNECTED // 遙測已切斷' : 'ECG FLATLINE // 國宅 404B 生命體徵平直', 22, 26);
+    ctx.fillStyle = done ? primary : '#9ecae1';
+    ctx.fillText(done ? 'TELEMETRY DISCONNECTED // 遙測已切斷' : 'ECG FLATLINE // 國宅 404B 生命體徵平直', 22, 24);
   } else if (key === 'truth_martyr') {
     ctx.strokeStyle = danger;
     ctx.lineWidth = 3;
     ctx.strokeRect(26, 36, w - 160, 56);
-    const doorOffset = done ? 0 : Math.sin(t * 0.35) * 4;
+    const doorOffset = done ? 0 : Math.sin(t * 0.45) * 4.5;
     ctx.fillStyle = done ? 'rgba(51,255,102,0.18)' : 'rgba(255,59,59,0.22)';
     ctx.fillRect(30 + doorOffset, 40, w - 168, 48);
+    if (!done) {
+      // 電焊切割火花
+      ctx.fillStyle = '#ffcc00';
+      const cutX = 34 + ((t * 3.2) % (w - 176));
+      for (let k = 0; k < 6; k++) {
+        ctx.fillRect(cutX + (Math.random() - 0.5) * 18, 38 + Math.random() * 24, 2.5, 2.5);
+      }
+    }
     ctx.fillStyle = done ? primary : danger;
     ctx.fillText(done ? 'BLAST DOOR SEALED // 防爆門已過載鎖死' : 'BREACH DETECTED // 特警正在切割防爆門', 22, 24);
   } else {
     ctx.strokeStyle = done ? primary : danger;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let x = 22; x < w - 130; x += 6) {
-      const amp = done ? 26 : 12;
-      const y = h / 2 + 6 + Math.sin((x + t * 5) * 0.06) * amp;
-      if (x === 22) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    for (let x = 22; x < w - 130; x += 5) {
+      const amp = done ? 24 : 11;
+      const y = h / 2 + 8 + Math.sin((x + t * 5.5) * 0.06) * amp + Math.cos((x - t * 3) * 0.14) * 4;
+      x === 22 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.stroke();
     ctx.fillStyle = done ? primary : '#ffcc00';
-    ctx.fillText(done ? 'BIOMETRIC SCANNER ARMED // 指紋認證就緒' : 'SECURITY LOCK ACTIVE // 等待解除安全鎖', 22, 26);
+    ctx.fillText(done ? 'BIOMETRIC SCANNER ARMED // 指紋認證就緒' : 'SECURITY LOCK ACTIVE // 等待解除安全鎖', 22, 24);
   }
 }
 
@@ -2560,14 +2639,13 @@ function renderEndingCinemaCanvas() {
   const h = canvas.height;
   const { primary, dim, danger } = getThemeColors();
 
-  // 差異化鏡頭節奏（悲劇與流放停留更長，起義與處決節奏更緊湊）
   const key = state.endingAnim.key;
   const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 480 : 400;
 
   state.endingAnim.tick++;
   if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 2) {
     state.endingAnim.act++;
-    state.endingAnim.staticBurst = 16; // 轉場類比雜訊幀數
+    state.endingAnim.staticBurst = 16;
     updateEndingCinemaUI();
   }
 
@@ -2579,6 +2657,13 @@ function renderEndingCinemaCanvas() {
   ctx.fillStyle = '#010703';
   ctx.fillRect(0, 0, w, h);
 
+  // 電影鏡頭緩推（Ken Burns 微縮放）
+  ctx.save();
+  const zoom = 1 + (localT / actTicks) * 0.045;
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-w / 2, -h / 2);
+
   // 背景細網格
   ctx.strokeStyle = dim;
   ctx.lineWidth = 1;
@@ -2589,19 +2674,26 @@ function renderEndingCinemaCanvas() {
   // ===== 第一幕：終局臨界瞬間 =====
   if (act === 0) {
     if (key === 'harmony_zero') {
-      if (Math.floor(t / 12) % 2 === 0) {
-        ctx.fillStyle = 'rgba(255, 59, 59, 0.24)';
+      if (Math.floor(t / 10) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 59, 59, 0.22)';
         ctx.fillRect(0, 0, w, h);
       }
-      const shakeX = Math.sin(t * 0.9) * 3;
+      const shakeX = Math.sin(t * 0.95) * 3.5;
+      // 裝甲囚車剪影與旋轉車輪輻條
       ctx.strokeStyle = danger;
       ctx.lineWidth = 3;
       ctx.strokeRect(110 + shakeX, 88, 220, 125);
       ctx.strokeRect(330 + shakeX, 118, 110, 95);
-      ctx.beginPath();
-      ctx.arc(165 + shakeX, 226, 24, 0, Math.PI * 2);
-      ctx.arc(385 + shakeX, 226, 24, 0, Math.PI * 2);
-      ctx.stroke();
+      [165, 385].forEach(wx => {
+        ctx.beginPath();
+        ctx.arc(wx + shakeX, 226, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        const rot = t * 0.15;
+        ctx.beginPath();
+        ctx.moveTo(wx + shakeX + Math.cos(rot) * 20, 226 + Math.sin(rot) * 20);
+        ctx.lineTo(wx + shakeX - Math.cos(rot) * 20, 226 - Math.sin(rot) * 20);
+        ctx.stroke();
+      });
       ctx.fillStyle = danger;
       ctx.font = 'bold 16px Courier New';
       ctx.fillText('TARGET #NA-404-771 // 押送極北第七礦區', 120 + shakeX, 146);
@@ -2612,12 +2704,13 @@ function renderEndingCinemaCanvas() {
       ctx.moveTo(45, 165);
       ctx.lineTo(w - 45, 165);
       ctx.stroke();
-      // 飄落雪花
-      ctx.fillStyle = 'rgba(200, 224, 236, 0.55)';
-      for (let i = 0; i < 28; i++) {
-        const sx = (i * 73 + t * 0.6) % w;
-        const sy = (i * 41 + t * 1.1) % (h - 70);
-        ctx.fillRect(sx, sy, 2, 2);
+      // 雙層飄落雪花
+      for (let i = 0; i < 42; i++) {
+        const spd = (i % 3) * 0.45 + 0.6;
+        const sx = (i * 73 + t * spd + Math.sin(t * 0.03 + i) * 12) % w;
+        const sy = (i * 41 + t * (spd + 0.5)) % (h - 70);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(210, 235, 248, 0.7)' : 'rgba(158, 202, 225, 0.38)';
+        ctx.fillRect(sx, sy, (i % 2) + 1.5, (i % 2) + 1.5);
       }
       ctx.fillStyle = '#9ecae1';
       ctx.font = 'bold 15px Courier New';
@@ -2625,11 +2718,20 @@ function renderEndingCinemaCanvas() {
     } else if (key === 'rebellion_victory' || key === 'truth_martyr') {
       ctx.strokeStyle = key === 'truth_martyr' ? '#ffcc00' : primary;
       ctx.lineWidth = 2.5;
-      for (let r = 1; r <= 8; r++) {
-        const rad = ((r * 34 + t * 3.4) % 270);
+      for (let r = 1; r <= 9; r++) {
+        const rad = ((r * 32 + t * 3.6) % 280);
+        ctx.globalAlpha = 1 - rad / 290;
         ctx.beginPath();
-        ctx.arc(w / 2, 165, rad, 0, Math.PI * 2);
+        ctx.arc(w / 2, 168, rad, 0, Math.PI * 2);
         ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // 火星粒子升騰
+      ctx.fillStyle = '#ffcc00';
+      for (let p = 0; p < 24; p++) {
+        const px = (p * 47 + Math.sin(t * 0.05 + p) * 25) % w;
+        const py = h - 75 - ((t * 2.2 + p * 31) % 220);
+        ctx.fillRect(px, py, 2.2, 2.2);
       }
       ctx.fillStyle = '#ffcc00';
       ctx.font = 'bold 17px Courier New';
@@ -2643,11 +2745,28 @@ function renderEndingCinemaCanvas() {
       ctx.strokeStyle = '#ffcc00';
       ctx.lineWidth = 2.5;
       const waveY = Math.sin(t * 0.06) * 5;
+      // 海浪波紋線
+      for (let wl = 0; wl < 3; wl++) {
+        ctx.beginPath();
+        for (let wx = 60; wx < w - 60; wx += 14) {
+          const wy = 228 + wl * 11 + Math.sin(wx * 0.03 + t * 0.08 + wl) * 4;
+          wx === 60 ? ctx.moveTo(wx, wy) : ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+      }
+      // 破冰船船體與探照燈
       ctx.beginPath();
       ctx.moveTo(140, 195 + waveY); ctx.lineTo(500, 195 + waveY);
       ctx.lineTo(465, 225 + waveY); ctx.lineTo(175, 225 + waveY);
       ctx.closePath(); ctx.stroke();
       ctx.strokeRect(230, 150 + waveY, 130, 45);
+      ctx.fillStyle = 'rgba(255, 220, 100, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(360, 165 + waveY);
+      ctx.lineTo(580, 120 + waveY);
+      ctx.lineTo(580, 210 + waveY);
+      ctx.closePath(); ctx.fill();
+
       ctx.fillStyle = '#ffcc00';
       ctx.font = 'bold 15px Courier New';
       ctx.fillText(`PORT SECTOR 9 // 走私破冰船離港 (攜帶資金 ₡${state.credits})`, 92, 92);
@@ -2663,10 +2782,9 @@ function renderEndingCinemaCanvas() {
       ctx.fillText('SHIFT COMPLETE // 第七日執勤終章', 175, 42);
     }
 
-  // ===== 第二幕：依結局屬性分流 4 種專屬媒介（打破單一報紙公式感） =====
+  // ===== 第二幕：依結局屬性分流 4 種專屬媒介 =====
   } else if (act === 1) {
     if (key === 'harmony_zero' || key === 'family_perished') {
-      // 媒介 A：冰冷系統銷戶終端與遺物清單逐行打印
       ctx.fillStyle = '#030608';
       ctx.fillRect(58, 42, w - 116, 232);
       ctx.strokeStyle = key === 'harmony_zero' ? danger : '#7ea8be';
@@ -2706,7 +2824,6 @@ function renderEndingCinemaCanvas() {
         ctx.fillText(lines[i], 86, 114 + i * 28);
       }
     } else if (key === 'rebellion_victory' || key === 'truth_martyr') {
-      // 媒介 B：全城多頻道無線電劫持頻譜與街頭火光剪影
       ctx.fillStyle = '#020c05';
       ctx.fillRect(54, 42, w - 108, 232);
       ctx.strokeStyle = '#ffcc00';
@@ -2717,7 +2834,6 @@ function renderEndingCinemaCanvas() {
       ctx.font = 'bold 15px Courier New';
       ctx.fillText('PIRATE BROADCAST // 全城 12 個行政區頻道同步覆寫', 78, 72);
 
-      // 動態聲波頻譜柱
       for (let b = 0; b < 32; b++) {
         const amp = 18 + Math.abs(Math.sin(t * 0.14 + b * 0.45)) * 74;
         ctx.fillStyle = b % 3 === 0 ? '#ffcc00' : primary;
@@ -2727,22 +2843,19 @@ function renderEndingCinemaCanvas() {
       ctx.font = 'bold 13px Courier New';
       ctx.fillText(`「麵包與自由屬於新奧托里亞的每一個人！」（起義火種：${state.stats.rebelSignalsSent}）`, 78, 232);
     } else if (key === 'silent_watchman') {
-      // 媒介 C：極北列車車窗外飛逝的雪原電線桿＋手寫家書
       ctx.fillStyle = '#020b0d';
       ctx.fillRect(58, 42, w - 116, 232);
       ctx.strokeStyle = '#4ef5c8';
       ctx.lineWidth = 2;
       ctx.strokeRect(58, 42, w - 116, 232);
 
-      // 窗框與飛逝電線桿
       ctx.strokeRect(80, 62, 210, 185);
-      const poleX = 280 - ((t * 4) % 210);
+      const poleX = 280 - ((t * 4.5) % 210);
       ctx.beginPath();
       ctx.moveTo(poleX, 62); ctx.lineTo(poleX, 247);
       ctx.moveTo(poleX - 18, 92); ctx.lineTo(poleX + 18, 92);
       ctx.stroke();
 
-      // 右側家書紙張
       ctx.fillStyle = '#e8fff8';
       ctx.font = 'bold 13px Courier New';
       ctx.fillText('【極北列車上的家書】', 312, 86);
@@ -2753,7 +2866,6 @@ function renderEndingCinemaCanvas() {
       ctx.fillText('極北觀測站雖冷，但我的', 312, 192);
       ctx.fillText('良心終於可以睡個好覺。', 312, 218);
     } else {
-      // 媒介 D：體制 / 黑金 / 餘生路線 — 動態數據頭版報紙
       ctx.fillStyle = '#020b05';
       ctx.fillRect(64, 48, w - 128, 220);
       ctx.strokeStyle = primary;
@@ -2795,15 +2907,15 @@ function renderEndingCinemaCanvas() {
     if (key === 'rebellion_victory' || key === 'truth_martyr') {
       ctx.strokeStyle = '#ffcc00';
       ctx.lineWidth = 2;
-      for (let ray = -5; ray <= 5; ray++) {
+      for (let ray = -6; ray <= 6; ray++) {
         ctx.beginPath();
-        ctx.moveTo(w / 2, 195);
-        ctx.lineTo(w / 2 + ray * 70, 32);
+        ctx.moveTo(w / 2, 198);
+        ctx.lineTo(w / 2 + ray * 68 + Math.sin(t * 0.02 + ray) * 8, 32);
         ctx.stroke();
       }
       ctx.fillStyle = primary;
       ctx.font = 'bold 17px Courier New';
-      ctx.fillText('DAWN OVER NEW AUTORIA // 新奧托里亞破曉', 110, 232);
+      ctx.fillText('DAWN OVER NEW AUTORIA // 新奧托里亞破曉', 110, 234);
     } else if (key === 'silent_watchman') {
       ctx.strokeStyle = '#4ef5c8';
       ctx.lineWidth = 3;
@@ -2811,8 +2923,7 @@ function renderEndingCinemaCanvas() {
         ctx.beginPath();
         for (let x = 20; x < w - 20; x += 12) {
           const y = 78 + wv * 26 + Math.sin(x * 0.02 + t * 0.04 + wv) * 16;
-          if (x === 20) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          x === 20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
@@ -2820,29 +2931,45 @@ function renderEndingCinemaCanvas() {
       ctx.font = 'bold 15px Courier New';
       ctx.fillText('ARCTIC AURORA // 極北第 7 號氣象觀測站', 135, 232);
     } else if (key === 'loyal_director' || key === 'double_agent_ghost') {
+      // 全視之眼與轉動虹膜
+      const eyeLookX = Math.sin(t * 0.03) * 14;
       ctx.strokeStyle = primary;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.ellipse(w / 2, 145, 145, 65, 0, 0, Math.PI * 2);
+      ctx.ellipse(w / 2, 145, 148, 66, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(w / 2, 145, 34, 0, Math.PI * 2);
+      ctx.arc(w / 2 + eyeLookX, 145, 36, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = primary;
+      ctx.beginPath();
+      ctx.arc(w / 2 + eyeLookX, 145, 12, 0, Math.PI * 2);
+      ctx.fill();
       ctx.font = 'bold 15px Courier New';
       ctx.fillText('PANOPTICON OVERSEER // 監視塔最高權限', 140, 240);
     } else {
+      // 國宅 404B 溫暖窗光與裊裊炊煙
       ctx.strokeStyle = primary;
       ctx.lineWidth = 2;
       ctx.strokeRect(210, 105, 220, 115);
       ctx.fillStyle = '#ffcc00';
       ctx.fillRect(265, 138, 42, 42);
       ctx.fillRect(333, 138, 42, 42);
+      for (let sm = 0; sm < 6; sm++) {
+        const smY = 98 - ((t * 0.8 + sm * 11) % 52);
+        const smX = 395 + Math.sin(t * 0.04 + sm) * 8;
+        ctx.fillStyle = 'rgba(180, 255, 200, 0.35)';
+        ctx.beginPath();
+        ctx.arc(smX, smY, 4 + sm * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = primary;
       ctx.font = 'bold 15px Courier New';
       ctx.fillText('BLOCK 404B // 寒冬過後的溫暖燈火', 165, 84);
     }
   }
+
+  ctx.restore();
 
   // 類比訊號切換雪花雜訊轉場
   if (state.endingAnim.staticBurst && state.endingAnim.staticBurst > 0) {
@@ -2983,8 +3110,10 @@ function bindDevEvents() {
 
   document.getElementById('btn-dev-max-ink').addEventListener('click', () => {
     state.ink = state.maxInk;
-    document.getElementById('dev-val-ink').textContent = '100%';
+    const inkEl = document.getElementById('dev-val-ink');
+    if (inkEl) inkEl.textContent = '100%';
     updateDashboardUI();
+    showToast('⚡ 開發者設定：終端算力已補滿至 100%！');
   });
 
   document.getElementById('btn-dev-fever-combo').addEventListener('click', () => {
@@ -3062,7 +3191,7 @@ function bindAllEvents() {
   document.getElementById('btn-hud-mute').addEventListener('click', toggleAudioMute);
   document.getElementById('btn-dismiss-press').addEventListener('click', () => {
     document.getElementById('morning-press-overlay').classList.add('hidden');
-    if (state.packets.length === 0) spawnPacket();
+    if (state.isShiftRunning && state.packets.length === 0) spawnPacket();
   });
 
   document.getElementById('btn-skip-boot').addEventListener('click', () => switchIntroStage('intro-stage-dossier'));
@@ -3278,16 +3407,17 @@ function bindAllEvents() {
   });
 
   const bioBtn = document.getElementById('btn-execute-final-verdict');
-  bioBtn.addEventListener('mousedown', (e) => {
-    if (e.button === 0) startBiometricHold();
-  });
-  bioBtn.addEventListener('touchstart', (e) => {
-    e.preventDefault();
+  bioBtn.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    if (bioBtn.setPointerCapture) {
+      try { bioBtn.setPointerCapture(e.pointerId); } catch (_) {}
+    }
     startBiometricHold();
-  }, { passive: false });
+  });
+  bioBtn.addEventListener('pointerup', cancelBiometricHold);
+  bioBtn.addEventListener('pointercancel', cancelBiometricHold);
   window.addEventListener('mouseup', cancelBiometricHold);
   window.addEventListener('touchend', cancelBiometricHold);
-  bioBtn.addEventListener('mouseleave', cancelBiometricHold);
 
   document.getElementById('btn-end-cinema-prev').addEventListener('click', () => {
     state.endingAnim.act = Math.max(0, state.endingAnim.act - 1);
@@ -4154,4 +4284,221 @@ completeTutorial = function() {
   const wsEl = document.getElementById('game-workstation');
   if (wsEl) wsEl.classList.remove('tut-focus-active');
   _v530OrigCompleteTutorial();
+};
+
+
+// ============================================================================
+// v5.33 九大結局專屬「前一晚（第 7 日夜）＋ 終局前夕過渡」差異化視覺與動態窗景
+// ============================================================================
+const FINAL_EVE_PRESETS = {
+  harmony_zero: {
+    title: '🚨 第七日午夜 23:58 // 內務部肅清令已簽發',
+    desc: '樓下傳來沉重的軍靴聲與裝甲車引擎低鳴，紅藍警燈透過結霜的窗縫映在牆上——你的審查紀錄已觸發最高級別紀律肅清！',
+    windowMood: 'siren',
+    note: '🚨 門外走廊傳來急促的敲門與拉栓聲，母親緊緊抱住小語縮在牆角……'
+  },
+  family_perished: {
+    title: '🕯️ 第七日午夜 23:58 // 國宅 404B 爐火熄滅',
+    desc: '零下十八度的寒風灌進屋內，壁爐裡最後一點餘燼徹底冷卻。床頭的生命體徵監測儀發出一聲長鳴，再無起伏……',
+    windowMood: 'frost_dead',
+    note: '❄️ 窗玻璃結滿厚厚的冰花，屋裡安靜得只剩風雪拍打鐵皮的聲音。'
+  },
+  rebellion_victory: {
+    title: '🔥 第七日午夜 23:58 // 全城鐘樓三響齊鳴',
+    desc: '你暗中放出的火種訊號已點燃整座工業區！遠處無線電塔冒出沖天火光，街頭傳來無數市民敲擊鐵鍋與高唱自由之歌的回聲！',
+    windowMood: 'rebellion_fire',
+    note: '🔥 窗外夜空被起義的信號彈映得通紅，小語趴在窗邊驚喜地指著遠方的火光！'
+  },
+  loyal_director: {
+    title: '👁️ 第七日午夜 23:58 // 第一區黑色專車抵達',
+    desc: '零受賄、零放水、近乎完美的和諧指標。真理部部長的防彈轎車停在了國宅樓下，中央監視塔的最高權限正等待你親手接管。',
+    windowMood: 'panopticon_gold',
+    note: '🎖️ 內務部禮賓官已在樓下候命，母親替你撫平了制服領口上的每一道皺摺。'
+  },
+  winter_survivor: {
+    title: '🌑 第七日午夜 23:58 // 暴風雪漸歇',
+    desc: '你吹熄了油燈，替母親與小語掖好被角。窗外的探照燈依舊在雪地上緩慢掃過，但你們終究一起熬過了這個最冷的冬天。',
+    windowMood: 'warm_hearth',
+    note: '🕯️ 壁爐裡還留著一絲暖意，小語在睡夢中安穩地翻了個身。'
+  },
+  black_gold_tycoon: {
+    title: '🚢 第七日午夜 23:58 // 極北九號碼頭加密電報',
+    desc: '審計科已經盯上了你的異常資金，但帳戶裡鉅額的黑金足以買通破冰船船長。十分鐘後，走私船將在濃霧中鳴笛啟航……',
+    windowMood: 'harbor_fog',
+    note: '💼 兩只裝滿不記名金券與船票的皮箱已經鎖好，靜靜放在玄關門邊。'
+  },
+  double_agent_ghost: {
+    title: '🕵️ 第七日午夜 23:58 // 雙重加密頻道同步震動',
+    desc: '桌上同時擺著真理部的特級晉升密函，以及反抗軍送來的鐘樓密碼本。你在兩股勢力的刀鋒上走完了七天，現在是收網的時刻了。',
+    windowMood: 'dual_cipher',
+    note: '🎭 終端機螢幕上綠色與琥珀色兩道加密游標同時閃爍，等待最後指令。'
+  },
+  truth_martyr: {
+    title: '📡 第七日午夜 23:58 // 《晨星報》底片載入廣播塔',
+    desc: '防爆門外已經響起特警切割鎖芯的電鋸火花，你將父親留下的大饑荒底片推入全頻段發射槽——真相即將在十秒後響徹全城！',
+    windowMood: 'broadcast_spark',
+    note: '⚡ 整棟樓的燈光隨著發射機滿載運轉而劇烈閃爍，空氣中瀰漫著臭氧味。'
+  },
+  silent_watchman: {
+    title: '❄️ 第七日午夜 23:58 // 紀律委員會調職封條',
+    desc: '你七天內未曾簽發過一張逮捕令，屢次放行苦難市民的紀錄終究沒能逃過高層眼睛。一紙極北氣象觀測站的流放令從門縫塞了進來……',
+    windowMood: 'aurora_train',
+    note: '🚂 遠處傳來開往極北冰原的夜班列車汽笛聲，行囊裡只裝著全家福與舊圍巾。'
+  }
+};
+
+function resolveDay7EndingKey() {
+  if (state.devLockedEndingKey) return state.devLockedEndingKey;
+  if (state.family.momHealth <= 0 || state.family.sisHealth <= 0 || state.family.foodLevel <= 0) return 'family_perished';
+  if (state.harmony <= 0) return 'harmony_zero';
+  const E = BALANCE_CONFIG.endings;
+  if (state.totalBribesTaken >= E.blackGoldMinBribes) {
+    return state.credits >= E.blackGoldMinCredits ? 'black_gold_tycoon' : 'harmony_zero';
+  }
+  if (state.harmony >= E.doubleAgentMinHarmony && state.stats.rebelSignalsSent >= E.doubleAgentMinSignals) {
+    return 'double_agent_ghost';
+  }
+  if (state.stats.rebelSignalsSent >= E.rebellionMinSignals) {
+    if ((state.arrestedRebelCount || 0) >= 2) return 'harmony_zero';
+    return 'rebellion_victory';
+  }
+  if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent === 0) {
+    return 'loyal_director';
+  }
+  if (state.totalArrestedAllDays === 0 && state.moralAllowedCount >= E.silentMinMoralAllowed &&
+      state.harmony >= E.silentMinHarmony && state.harmony <= E.silentMaxHarmony) {
+    return 'silent_watchman';
+  }
+  return 'winter_survivor';
+}
+
+function applyNightEndingAtmosphere(endingKey) {
+  const nightScreen = document.getElementById('night-shop-screen');
+  if (!nightScreen) return;
+  nightScreen.className = nightScreen.className.replace(/\beve-mood-[a-z_]+\b/g, '').trim();
+  if (!endingKey) return;
+  const cfg = FINAL_EVE_PRESETS[endingKey] || FINAL_EVE_PRESETS.winter_survivor;
+  nightScreen.classList.add(`eve-mood-${cfg.windowMood}`);
+  const noteEl = document.getElementById('family-status-note');
+  if (noteEl && state.day >= 7) {
+    noteEl.innerHTML = `<span style="color:var(--crt-warn); font-weight:bold;">${cfg.note}</span>`;
+  }
+}
+
+const _v533OrigUpdateNightShopUI = updateNightShopUI;
+updateNightShopUI = function() {
+  _v533OrigUpdateNightShopUI();
+  if (state.day >= 7) {
+    const projected = resolveDay7EndingKey();
+    applyNightEndingAtmosphere(projected);
+    const titleEl = document.getElementById('night-summary-title');
+    const meta = ENDING_ARCHIVE_META.find(m => m.key === projected);
+    if (titleEl && meta) {
+      titleEl.textContent = `🌙 第 7 日終夜結算 // 命運傾向：【${meta.name}】`;
+    }
+  } else {
+    applyNightEndingAtmosphere(null);
+  }
+};
+
+const _v533OrigShowDay7MidnightTransition = showDay7MidnightTransition;
+showDay7MidnightTransition = function(title, desc, targetEnding) {
+  const cfg = FINAL_EVE_PRESETS[targetEnding] || {};
+  const finalTitle = cfg.title || title;
+  const finalDesc = cfg.desc || desc;
+  _v533OrigShowDay7MidnightTransition(finalTitle, finalDesc, targetEnding);
+  const dayLabel = document.getElementById('press-day-label');
+  const meta = ENDING_ARCHIVE_META.find(m => m.key === targetEnding);
+  if (dayLabel && meta) {
+    dayLabel.textContent = `⏳ FINAL EVE // 終局前夕過渡 [${meta.num}. ${meta.name}]`;
+  }
+};
+
+renderNightWindowCanvas = function() {
+  const cvs = document.getElementById('night-window-canvas');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const w = cvs.width, h = cvs.height;
+  const t = performance.now() * 0.001;
+  const endingKey = state.day >= 7 ? resolveDay7EndingKey() : null;
+  const mood = endingKey && FINAL_EVE_PRESETS[endingKey]
+    ? FINAL_EVE_PRESETS[endingKey].windowMood
+    : (state.family && state.family.coalBought ? 'warm_hearth' : 'cold_snow');
+
+  ctx.fillStyle = '#010703';
+  ctx.fillRect(0, 0, w, h);
+
+  // 遠景城市建築剪影
+  ctx.fillStyle = '#04140a';
+  ctx.fillRect(6, h * 0.56, 18, h * 0.38);
+  ctx.fillRect(28, h * 0.42, 22, h * 0.52);
+  ctx.fillRect(54, h * 0.50, 20, h * 0.44);
+  ctx.fillRect(78, h * 0.60, 18, h * 0.34);
+
+  if (mood === 'siren') {
+    const redPhase = Math.sin(t * 9.5) > 0;
+    const grad = ctx.createRadialGradient(w * 0.3, h * 0.72, 2, w * 0.5, h * 0.5, 58);
+    grad.addColorStop(0, redPhase ? 'rgba(255, 45, 45, 0.78)' : 'rgba(60, 145, 255, 0.68)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(4, 4, w - 8, h - 8);
+  } else if (mood === 'rebellion_fire' || mood === 'broadcast_spark') {
+    const flicker = 0.65 + Math.sin(t * 7.8) * 0.25;
+    const grad = ctx.createLinearGradient(0, h, 0, 8);
+    grad.addColorStop(0, `rgba(255, 110, 20, ${flicker})`);
+    grad.addColorStop(0.6, 'rgba(255, 204, 0, 0.28)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = '#ffcc00';
+    for (let i = 0; i < 14; i++) {
+      const ex = (i * 17 + Math.sin(t * 2 + i) * 8) % (w - 10) + 5;
+      const ey = h - ((t * 30 + i * 19) % (h - 10));
+      ctx.fillRect(ex, ey, 1.8, 1.8);
+    }
+  } else if (mood === 'aurora_train') {
+    ctx.strokeStyle = 'rgba(78, 245, 200, 0.7)';
+    ctx.lineWidth = 2;
+    for (let wave = 0; wave < 3; wave++) {
+      ctx.beginPath();
+      for (let x = 6; x < w - 6; x += 6) {
+        const y = 16 + wave * 9 + Math.sin(x * 0.08 + t * 2.6 + wave) * 4;
+        x === 6 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  } else if (mood === 'harbor_fog' || mood === 'dual_cipher') {
+    const beamX = w * 0.5 + Math.sin(t * 1.8) * 38;
+    ctx.fillStyle = mood === 'harbor_fog' ? 'rgba(255, 215, 80, 0.24)' : 'rgba(51, 255, 102, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, 12);
+    ctx.lineTo(beamX - 16, h - 4);
+    ctx.lineTo(beamX + 16, h - 4);
+    ctx.closePath();
+    ctx.fill();
+  } else if (mood === 'warm_hearth' || mood === 'panopticon_gold') {
+    const flicker = 0.74 + Math.sin(t * 3.1) * 0.16;
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.72, 3, w * 0.5, h * 0.62, 52);
+    grad.addColorStop(0, `rgba(255, 195, 70, ${flicker})`);
+    grad.addColorStop(1, 'rgba(255, 90, 10, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(5, 5, w - 10, h - 10);
+  }
+
+  // 飄雪粒子
+  ctx.fillStyle = mood === 'frost_dead' ? 'rgba(190, 235, 255, 0.85)' : 'rgba(180, 255, 200, 0.45)';
+  for (let s = 0; s < 16; s++) {
+    const sx = (s * 13 + t * (10 + (s % 3) * 5)) % (w - 8) + 4;
+    const sy = (s * 19 + t * (14 + (s % 2) * 8)) % (h - 8) + 4;
+    ctx.fillRect(sx, sy, 1.5, 1.5);
+  }
+
+  // 木質十字窗框
+  ctx.strokeStyle = '#1b6e32';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(4, 4, w - 8, h - 8);
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 4); ctx.lineTo(w / 2, h - 4);
+  ctx.moveTo(4, h / 2); ctx.lineTo(w - 4, h / 2);
+  ctx.stroke();
 };

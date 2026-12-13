@@ -1171,3 +1171,36 @@ body {
     max-height: 112px;
   }
 }
+
+/* ==================== v5.33 終局前夕夜間專屬氛圍與動畫強化 ==================== */
+#night-shop-screen.eve-mood-siren {
+  border-color: var(--crt-danger) !important;
+  box-shadow: inset 0 0 28px rgba(255, 59, 59, 0.22);
+}
+#night-shop-screen.eve-mood-frost_dead {
+  border-color: #7ea8be !important;
+  box-shadow: inset 0 0 32px rgba(126, 168, 190, 0.2);
+}
+#night-shop-screen.eve-mood-rebellion_fire,
+#night-shop-screen.eve-mood-broadcast_spark {
+  border-color: #ffcc00 !important;
+  box-shadow: inset 0 0 30px rgba(255, 170, 0, 0.22);
+}
+#night-shop-screen.eve-mood-panopticon_gold,
+#night-shop-screen.eve-mood-harbor_fog {
+  border-color: #ffd700 !important;
+  box-shadow: inset 0 0 26px rgba(255, 215, 0, 0.16);
+}
+#night-shop-screen.eve-mood-aurora_train {
+  border-color: #4ef5c8 !important;
+  box-shadow: inset 0 0 26px rgba(78, 245, 200, 0.16);
+}
+#night-shop-screen.eve-mood-dual_cipher {
+  border-color: #66ffaa !important;
+  box-shadow: inset 0 0 26px rgba(51, 255, 102, 0.18);
+}
+.biometric-hold-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
