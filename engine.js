@@ -7932,25 +7932,30 @@ renderNightWindowCanvas = function() {
     pBox(ctx, 30, 30, 260, 130, 'transparent', 'rgba(255, 255, 255, 0.18)');
 
     ctx.save();
+    const cx = (ctx.canvas ? ctx.canvas.width : 640) / 2;
+    const cy = (ctx.canvas ? ctx.canvas.height : 380) / 2;
+    const sc = (ctx.canvas ? ctx.canvas.width : 640) / 640;
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 54px Courier New';
-    ctx.fillText('THE END', 324, 178);
+    ctx.font = 'bold 52px Courier New';
+    ctx.fillText('THE END', 4, -22);
     ctx.fillStyle = cfg.textCol;
-    ctx.fillText('THE END', 320, 174);
+    ctx.fillText('THE END', 0, -26);
 
     ctx.fillStyle = cfg.accent;
-    ctx.fillRect(140, 196, 360, 3);
+    ctx.fillRect(-180, -4, 360, 3);
 
     ctx.fillStyle = cfg.accent;
     ctx.font = 'bold 15px Courier New';
-    ctx.fillText(cfg.sub, 320, 228);
+    ctx.fillText(cfg.sub, 0, 26);
 
     ctx.fillStyle = '#e8e2d0';
     ctx.font = 'bold 16px Courier New';
-    ctx.fillText(data.title || '', 320, 256);
+    ctx.fillText(data.title || '', 0, 56);
 
-    ctx.translate(492, 282);
+    ctx.translate(168, 86);
     ctx.rotate(-0.14);
     ctx.strokeStyle = cfg.accent;
     ctx.lineWidth = 2.5;
@@ -9949,7 +9954,7 @@ renderNightWindowCanvas = function() {
       const isAtonement16 = (key === 'rebellion_victory' && sig >= 16);
       const isMomOnlyPerished = (key === 'family_perished' && perishCause === 'mom');
       const isSisOnlyPerished = (key === 'family_perished' && perishCause === 'sis');
-      const isGhostAct2 = (key === 'double_agent_ghost' && act === 2);
+      const isGhostAct2 = false;
 
       if (act === 3 || (!isTribunal && !isBloodless14 && !isAtonement16 && !isMomOnlyPerished && !isSisOnlyPerished && !isGhostAct2)) {
         return _v710OrigRenderCinema.apply(this, arguments);
@@ -12264,6 +12269,524 @@ renderNightWindowCanvas = function() {
       }
 
       return _v840OrigCinema.apply(this, arguments);
+    };
+  }
+})();
+
+
+// =========================================================================
+// v8.50 全量過場動畫統一調度引擎（徹底消除多層覆寫放錯與分鏡錯位）
+// =========================================================================
+(function initNeoAutoriaV850UnifiedCinema() {
+  function resolveExactBranchId(baseKey) {
+    const key = baseKey || state.endingAnim.key || 'winter_survivor';
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const perishCause = state._familyPerishedCause || 'both';
+    const subReb = state._rebellionSubBranch ||
+      ((state.totalArrestedAllDays || 0) === 0 && sig >= 12 ? 'bloodless' :
+       ((state.totalArrestedAllDays || 0) >= 2 && sig >= 14 ? 'redemption' : 'standard'));
+
+    if (key === 'tribunal_liquidation' || (key === 'harmony_zero' && state._isTribunalLiquidation)) {
+      return 'tribunal_liquidation';
+    }
+    if (key === 'family_perished_mom' || (key === 'family_perished' && perishCause === 'mom')) {
+      return 'family_perished_mom';
+    }
+    if (key === 'family_perished_sis' || (key === 'family_perished' && perishCause === 'sis')) {
+      return 'family_perished_sis';
+    }
+    if (key === 'rebellion_bloodless' || (key === 'rebellion_victory' && subReb === 'bloodless')) {
+      return 'rebellion_bloodless';
+    }
+    if (key === 'rebellion_redemption' || (key === 'rebellion_victory' && subReb === 'redemption')) {
+      return 'rebellion_redemption';
+    }
+    return key;
+  }
+
+  const BRANCH_CINEMA_META = {
+    tribunal_liquidation: {
+      actTitles: ['第一幕：404 檔案櫃的紅印存根', '第二幕：革命特別法庭公審', '第三幕：開往北境苦役營的風雪'],
+      captions: [
+        '起義軍攻入監視塔後，在 404 號檔案櫃深處翻出你親筆蓋印的無辜者紅色逮捕令存根。',
+        '革命特別法庭燈光冷冽，面對昔日被你送進看守所的市民證詞，法庭當庭宣判剝奪赦免資格。',
+        '鐵窗外大雪紛飛，你被戴上重鐐押往北境苦役營服刑贖罪，回望逐漸遠去的監視塔剪影。'
+      ],
+      theEnd: { bg: '#0d0b14', accent: '#c77dff', textCol: '#f3e8ff', sub: 'CASE #NA-404-771 // TRIBUNAL LIQUIDATION', stamp: 'DISGRACED' }
+    },
+    family_perished_mom: {
+      actTitles: ['第一幕：留給妹妹的最後一塊煤', '第二幕：城西雪塚前的白花', '第三幕：404B 的藥碗與紅圍巾'],
+      captions: [
+        '母親把最後一塊無煙煤與配給黑麵包全留給了小語，自己卻在零下二十度的寒夜裡衰竭離世。',
+        '你在城西雪塚前放下一朵小白花，強忍悲痛將母親那條未織完的紅圍巾親手系在妹妹頸間。',
+        '白天你戴上冷酷面具準時上工，深夜回到 404B 守著爐火與王大姐送來的熱粥，替小語一口口熬藥。'
+      ],
+      theEnd: { bg: '#0a1420', accent: '#48cae4', textCol: '#e0fbfc', sub: 'RESIDENCE 404B // SOLE GUARDIAN', stamp: 'ENDURED' }
+    },
+    family_perished_sis: {
+      actTitles: ['第一幕：停止起伏的呼吸', '第二幕：窗台上的舊布偶與塗鴉本', '第三幕：冰封的 404 號黑衣審查員'],
+      captions: [
+        '斷藥的寒夜裡，小語沒能熬過急性氣喘發作，在母親懷裡慢慢停止了微弱的呼吸。',
+        '一夜白髮的母親終日抱著褪色小熊枯坐窗前，桌上是小語還沒畫完的金色太陽塗鴉本。',
+        '你披上黑色大衣回到 404 號終端前，再也沒有放行過任何一絲溫度，成為全塔最冷酷的齒輪。'
+      ],
+      theEnd: { bg: '#0b0e14', accent: '#94a3b8', textCol: '#cbd5e1', sub: 'RESIDENCE 404B // FROZEN HEART', stamp: 'SILENCED' }
+    },
+    rebellion_bloodless: {
+      actTitles: ['第一幕：雪地上的整齊步槍', '第二幕：篝火旁的熱茶與《晨星報》', '第三幕：無高牆的朝陽大道'],
+      captions: [
+        '零誤捕的七天執勤凝聚了全城民心，守衛監視塔的年輕士兵在歌聲感召下主動將步槍整齊放上雪地。',
+        '中央廣場沒有留下一枚彈殼，士兵與市民圍坐在篝火旁交換熱茶與剛印好的《晨星報》復刊號外。',
+        '《零流血的黎明》頭版傳遍全城，母親與小語摘下腳鐐與厚圍巾，在無高牆的陽光大道上並肩漫步。'
+      ],
+      theEnd: { bg: '#072227', accent: '#00f5d4', textCol: '#ccfbf1', sub: 'THE MORNING STAR // BLOODLESS DAWN', stamp: 'PEACEFUL DAWN' }
+    },
+    rebellion_redemption: {
+      actTitles: ['第一幕：冒著電弧拉斷主電閘', '第二幕：背起工具箱坦承罪責', '第三幕：高牆廢墟上的白樺樹苗'],
+      captions: [
+        '特警破門前一秒，你冒著高壓電火花親手拉斷監視塔中樞電源閘門，雙手掌心留下焦黑灼痕。',
+        '光復後你主動放棄一切榮譽頭銜，背起修理工具箱走向工人糾察隊，請求以基層勞動洗刷前罪。',
+        '春日融雪後，你與家人在昔日隔離牆的廢墟上種下第一排白樺樹苗，靜靜守護這座重生的城市。'
+      ],
+      theEnd: { bg: '#1c120c', accent: '#f4a261', textCol: '#ffedd5', sub: 'SECTOR 01 REBUILD // ATONEMENT', stamp: 'REDEEMED' }
+    }
+  };
+
+  if (typeof FINAL_EVE_PRESETS !== 'undefined') {
+    FINAL_EVE_PRESETS.tribunal_liquidation = {
+      title: '⚖️ 第七日午夜 23:58 // 赤紅搜捕探照燈與檔案櫃警訊',
+      desc: '外圍傳來起義軍攻破外牆的號角，但你抽屜裡那疊無辜者逮捕存根正散發著不安的寒意……',
+      windowMood: 'siren',
+      note: '⚠️ 警笛與探照燈交錯掃過 404B 窗櫺，雙重背叛的清算時刻即將到來。'
+    };
+    FINAL_EVE_PRESETS.rebellion_bloodless = {
+      title: '🕊️ 第七日午夜 23:58 // 全城熄火・和平燭光串聯',
+      desc: '七天零誤捕讓整座城市對你報以絕對信任，各區街角正點亮和平燭光等待午夜廣播。',
+      windowMood: 'broadcast_spark',
+      note: '🕊️ 寒夜中沒有槍聲，只有遠處傳來市民低聲合唱的《晨星小夜曲》。'
+    };
+    FINAL_EVE_PRESETS.rebellion_redemption = {
+      title: '⚡ 第七日午夜 23:58 // 404 機房高壓覆寫閘門就緒',
+      desc: '你已切斷大半監控頻段，只要在午夜前拉下右側紅銅高壓主電閘，便能以戴罪之身癱瘓整座監視塔！',
+      windowMood: 'rebellion_fire',
+      note: '⚡ 機箱右側紅銅閘門正發出低頻蜂鳴，電弧微光照亮你緊握把手的雙手。'
+    };
+    FINAL_EVE_PRESETS.family_perished_mom = {
+      title: '🕯️ 第七日午夜 23:58 // 404B 孤燈守夜',
+      desc: '母親留下的紅圍巾靜靜疊在床頭，爐火旁的小語在藥效下沉沉睡去，窗外大雪無聲飄落。',
+      windowMood: 'cold_snow',
+      note: '🧣 為了守住妹妹最後一絲體溫，你必須撐過今晚的最終考驗。'
+    };
+    FINAL_EVE_PRESETS.family_perished_sis = {
+      title: '🖤 第七日午夜 23:58 // 冰封的 404 終端',
+      desc: '窗台上的舊布偶一動不動，母親枯坐在陰影裡，你的心已隨那個寒夜徹底化為鋼鐵。',
+      windowMood: 'cold_snow',
+      note: '❄️ 零下二十度的寒氣滲入骨髓，再也沒有任何事能動搖你的冷酷。'
+    };
+  }
+
+  // DEV 面板支援 II-B（母親獨逝）與 II-C（小語獨逝）模擬測試
+  if (typeof enterDevNightBeforeEnding === 'function') {
+    const _v850OrigDevEnter = enterDevNightBeforeEnding;
+    enterDevNightBeforeEnding = function(endingKey) {
+      if (endingKey === 'family_perished_mom') {
+        state._familyPerishedCause = 'mom';
+        _v850OrigDevEnter.call(this, 'family_perished');
+        state.family.momHealth = 0;
+        state.family.sisHealth = 46;
+        state.harmony = 62;
+        state.credits = 55;
+        state.decisionLog = [
+          '第 2 日：煤炭與配給糧緊缺，母親暗中把最後一塊無煙煤與熱粥全讓給了小語。',
+          '第 5 日：風雪夜體溫驟降，母親因舊疾併發力竭離世，枕邊留下半條未織完的紅圍巾。',
+          '第 7 日：你強忍悲痛準時上工賺取藥費，深夜守在 404B 爐火旁獨自撫養妹妹小語。'
+        ];
+        if (state._devSimulatedSnapshot) {
+          state._devSimulatedSnapshot.endingKey = 'family_perished';
+          state._devSimulatedSnapshot.momHealth = 0;
+          state._devSimulatedSnapshot.sisHealth = 46;
+          state._devSimulatedSnapshot.decisionLog = [...state.decisionLog];
+        }
+        return;
+      }
+      if (endingKey === 'family_perished_sis') {
+        state._familyPerishedCause = 'sis';
+        _v850OrigDevEnter.call(this, 'family_perished');
+        state.family.momHealth = 54;
+        state.family.sisHealth = 0;
+        state.harmony = 78;
+        state.credits = 65;
+        state.decisionLog = [
+          '第 3 日：氣喘吸入劑斷供，小語在寒夜裡呼吸急促，高燒遲遲未退。',
+          '第 6 日：熬不到清晨配給站開門，小語在母親懷裡慢慢停止了微弱的呼吸。',
+          '第 7 日：母親一夜白髮抱著舊布偶枯坐窗前，你披上黑大衣回到 404 號終端化為無情齒輪。'
+        ];
+        if (state._devSimulatedSnapshot) {
+          state._devSimulatedSnapshot.endingKey = 'family_perished';
+          state._devSimulatedSnapshot.momHealth = 54;
+          state._devSimulatedSnapshot.sisHealth = 0;
+          state._devSimulatedSnapshot.decisionLog = [...state.decisionLog];
+        }
+        return;
+      }
+      if (endingKey === 'family_perished') {
+        state._familyPerishedCause = 'both';
+      }
+      return _v850OrigDevEnter.apply(this, arguments);
+    };
+  }
+
+  // 確保高階分支的 4 幕標題與字幕在進入過場及切換上下幕時始終匹配
+  if (typeof openEndingCinema === 'function') {
+    const _v850OrigOpenCinema = openEndingCinema;
+    openEndingCinema = function(rawKey, fromArchive = false) {
+      let baseKey = rawKey;
+      if (rawKey === 'tribunal_liquidation') {
+        state._isTribunalLiquidation = true;
+        baseKey = 'harmony_zero';
+      } else if (rawKey === 'family_perished_mom') {
+        state._familyPerishedCause = 'mom';
+        baseKey = 'family_perished';
+      } else if (rawKey === 'family_perished_sis') {
+        state._familyPerishedCause = 'sis';
+        baseKey = 'family_perished';
+      } else if (rawKey === 'rebellion_bloodless') {
+        state._rebellionSubBranch = 'bloodless';
+        baseKey = 'rebellion_victory';
+      } else if (rawKey === 'rebellion_redemption') {
+        state._rebellionSubBranch = 'redemption';
+        baseKey = 'rebellion_victory';
+      } else if (fromArchive) {
+        if (rawKey === 'harmony_zero') state._isTribunalLiquidation = false;
+        if (rawKey === 'family_perished') state._familyPerishedCause = 'both';
+        if (rawKey === 'rebellion_victory') state._rebellionSubBranch = 'standard';
+      }
+
+      _v850OrigOpenCinema.call(this, baseKey, fromArchive);
+
+      const branchId = resolveExactBranchId(rawKey);
+      const bMeta = BRANCH_CINEMA_META[branchId];
+      if (bMeta) {
+        state.endingAnim.titles = bMeta.actTitles;
+        state.endingAnim.captions = bMeta.captions;
+        if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+      }
+    };
+  }
+
+  if (typeof updateEndingCinemaUI === 'function') {
+    const _v850OrigUpdateCinemaUI = updateEndingCinemaUI;
+    updateEndingCinemaUI = function() {
+      _v850OrigUpdateCinemaUI.apply(this, arguments);
+      const branchId = resolveExactBranchId(state.endingAnim.key);
+      const bMeta = BRANCH_CINEMA_META[branchId];
+      if (!bMeta) return;
+      const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      const titleEl = document.getElementById('end-cinema-title');
+      const subEl = document.getElementById('end-cinema-subtitle');
+      if (act < 3) {
+        if (titleEl) titleEl.textContent = bMeta.actTitles[act] || '';
+        if (subEl && typeof runTypewriter === 'function') runTypewriter(subEl, bMeta.captions[act] || '', 'ending');
+      } else {
+        if (subEl && typeof runTypewriter === 'function') {
+          runTypewriter(subEl, `${bMeta.theEnd.sub} ｜ 點擊「查看終局檔案」閱覽完整因果紀錄。`, 'ending');
+        }
+      }
+    };
+  }
+
+  // 統一接管易錯分支與重繪場景的 4 幕像素過場
+  if (typeof renderEndingCinemaCanvas === 'function') {
+    const _v850PrevCinema = renderEndingCinemaCanvas;
+    renderEndingCinemaCanvas = function() {
+      const canvas = document.getElementById('ending-cinema-canvas');
+      if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+
+      const branchId = resolveExactBranchId(state.endingAnim.key);
+      const managedBranches = [
+        'tribunal_liquidation',
+        'family_perished_mom',
+        'family_perished_sis',
+        'rebellion_bloodless',
+        'rebellion_redemption',
+        'southern_post'
+      ];
+
+      if (!managedBranches.includes(branchId)) {
+        return _v850PrevCinema.apply(this, arguments);
+      }
+
+      const devModal = document.getElementById('modal-dev');
+      if ((devModal && !devModal.classList.contains('hidden')) || state.devTimeScale === 0) {
+        return;
+      }
+
+      const actTicks = branchId.startsWith('family_perished') ? 540 : 480;
+      state.endingAnim.tick++;
+      if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 3) {
+        state.endingAnim.act++;
+        state.endingAnim.staticBurst = 12;
+        if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+      }
+
+      const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      const t = state.endingAnim.tick;
+      const localT = t % actTicks;
+      const ctx = canvas.getContext('2d');
+
+      ctx.save();
+      const camZoom = act < 3 ? (1 + (localT / actTicks) * 0.03) : 1;
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.scale((canvas.width / 320) * camZoom, (canvas.height / 190) * camZoom);
+      ctx.translate(-160, -95);
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 320, 190);
+
+      const sky = (bands) => {
+        const bh = Math.ceil(190 / bands.length);
+        bands.forEach((c, idx) => { ctx.fillStyle = c; ctx.fillRect(0, idx * bh, 320, bh + 1); });
+      };
+      const box = (x, y, w, h, fill, border = '#0b0e14') => {
+        ctx.fillStyle = border; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+        ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+      };
+      const actor = (x, y, hair, coat, scarf = null, facing = 1, crouch = false) => {
+        const bob = crouch ? 4 : (Math.floor(t / 45) % 2);
+        const hOff = crouch ? 5 : 0;
+        ctx.fillStyle = '#090c10'; ctx.fillRect(x, y - 34 + bob + hOff, 14, 34 - bob - hOff);
+        ctx.fillStyle = hair; ctx.fillRect(x + 1, y - 33 + bob + hOff, 12, 4);
+        ctx.fillStyle = '#e8b882'; ctx.fillRect(x + 2, y - 29 + bob + hOff, 10, 7);
+        ctx.fillStyle = '#111827'; ctx.fillRect(facing >= 0 ? x + 8 : x + 3, y - 27 + bob + hOff, 2, 2);
+        ctx.fillStyle = coat; ctx.fillRect(x + 1, y - 22 + bob + hOff, 12, 14 - hOff);
+        if (scarf) {
+          ctx.fillStyle = scarf; ctx.fillRect(x + 1, y - 22 + bob + hOff, 12, 3);
+        }
+        ctx.fillStyle = '#1b263b';
+        ctx.fillRect(x + 2, y - 8, 4, 8);
+        ctx.fillRect(x + 8, y - 8, 4, 8);
+      };
+      const snow = (cnt, col = '#ffffff', vx = -0.8, vy = 0.85, maxY = 138) => {
+        ctx.fillStyle = col;
+        for (let i = 0; i < cnt; i++) {
+          const px = ((i * 53 + t * vx + Math.sin(t * 0.03 + i) * 5) % 320 + 320) % 320;
+          const py = ((i * 37 + t * vy) % maxY + maxY) % maxY;
+          ctx.fillRect(px, py, 1, 1);
+        }
+      };
+
+      if (branchId === 'rebellion_bloodless') {
+        if (act === 0) {
+          sky(['#1e293b', '#334155', '#64748b']);
+          box(0, 136, 320, 54, '#e2e8f0');
+          box(24, 42, 74, 94, '#1e293b');
+          actor(112, 136, '#415a77', '#2b4c7e', null, 1);
+          actor(188, 136, '#1f2421', '#334155', null, -1);
+          for (let rx = 138; rx <= 166; rx += 14) {
+            ctx.fillStyle = '#475569'; ctx.fillRect(rx, 132, 11, 3);
+            ctx.fillStyle = '#78350f'; ctx.fillRect(rx + 2, 133, 4, 3);
+          }
+          snow(30, '#f8fafc', -0.5, 0.6, 136);
+        } else if (act === 1) {
+          sky(['#1e1b4b', '#312e81', '#4338ca']);
+          box(0, 136, 320, 54, '#cbd5e1');
+          box(148, 128, 24, 8, '#78350f');
+          ctx.fillStyle = '#f97316'; ctx.fillRect(153, 118 - (t % 4), 14, 10);
+          ctx.fillStyle = '#fde047'; ctx.fillRect(156, 121 - (t % 3), 8, 7);
+          actor(114, 136, '#415a77', '#2b4c7e', '#dc2626', 1);
+          actor(186, 136, '#1f2421', '#334155', null, -1);
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(130, 116, 10, 8);
+        } else if (act === 2) {
+          sky(['#38bdf8', '#7dd3fc', '#bae6fd']);
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(258, 28, 16, 0, Math.PI * 2); ctx.fill();
+          box(0, 134, 320, 56, '#65a30d');
+          actor(118, 134, '#2b2d42', '#3c4f3d', null, 1);
+          actor(152, 134, '#9ca3af', '#588157', null, 1);
+          actor(180, 134, '#3d2c2e', '#457b9d', '#e63946', 1);
+        } else {
+          sky(['#072227', '#0e3a42']);
+          box(76, 26, 168, 138, '#fef9c3', '#00f5d4');
+          ctx.fillStyle = '#0d9488'; ctx.fillRect(90, 38, 140, 16);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(90, 62, 140, 8);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(90, 78, 62, 68);
+          ctx.fillStyle = '#475569';
+          for (let ly = 80; ly <= 136; ly += 14) ctx.fillRect(160, ly, 70, 6);
+        }
+      } else if (branchId === 'rebellion_redemption') {
+        if (act === 0) {
+          sky(['#090d16', '#111827', '#1f2937']);
+          box(0, 138, 320, 52, '#111827');
+          box(188, 52, 64, 86, '#334155', '#000');
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(212, 86, 16, 6);
+          ctx.fillStyle = (t % 6 < 3) ? '#38bdf8' : '#fde047';
+          ctx.fillRect(204 + (t % 12), 78, 4, 4);
+          ctx.fillRect(228 - (t % 10), 94, 4, 4);
+          actor(156, 138, '#2b2d42', '#3c4f3d', null, 1);
+        } else if (act === 1) {
+          sky(['#1e293b', '#334155', '#475569']);
+          box(0, 136, 320, 54, '#cbd5e1');
+          actor(112, 136, '#415a77', '#2b4c7e', '#dc2626', 1);
+          actor(142, 136, '#5c4033', '#6d597a', '#dc2626', 1);
+          actor(192, 136, '#2b2d42', '#3c4f3d', null, -1);
+          box(176, 126, 12, 10, '#d97706');
+        } else if (act === 2) {
+          sky(['#60a5fa', '#93c5fd', '#dbeafe']);
+          box(0, 134, 320, 56, '#78716c');
+          box(34, 108, 56, 26, '#57534e');
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(148, 96, 3, 38);
+          ctx.fillStyle = '#4ade80'; ctx.fillRect(140, 86, 19, 14);
+          actor(116, 134, '#2b2d42', '#3c4f3d', null, 1);
+          actor(174, 134, '#9ca3af', '#588157', null, -1);
+          actor(200, 134, '#3d2c2e', '#457b9d', '#e63946', -1);
+        } else {
+          sky(['#fb923c', '#fdba74', '#fed7aa']);
+          box(0, 124, 320, 66, '#57534e');
+          box(64, 58, 66, 66, '#78716c');
+          ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(97, 86, 13, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(206, 78, 4, 46);
+          ctx.fillStyle = '#22c55e'; ctx.fillRect(194, 66, 28, 18);
+        }
+      } else if (branchId === 'southern_post') {
+        if (act === 0) {
+          sky(['#0a101d', '#141e30', '#1e2c44']);
+          box(14, 30, 92, 104, '#1e293b');
+          box(0, 134, 320, 56, '#cbd5e1');
+          actor(108, 134, '#5c4033', '#6d597a', null, 1);
+          actor(144, 134, '#2b2d42', '#3c4f3d', null, -1);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(128, 108, 12, 7);
+          snow(38);
+        } else if (act === 1) {
+          box(0, 0, 320, 190, '#3f2e21');
+          box(36, 28, 108, 68, '#bae6fd', '#1c1917');
+          box(176, 28, 108, 68, '#bae6fd', '#1c1917');
+          const scroll = (t * 1.4) % 108;
+          ctx.fillStyle = '#65a30d';
+          ctx.fillRect(36, 74, 108, 22);
+          ctx.fillRect(176, 74, 108, 22);
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(36 + ((108 - scroll) % 96), 66, 10, 12);
+          ctx.fillRect(176 + ((108 - scroll) % 96), 66, 10, 12);
+          box(0, 132, 320, 58, '#78350f');
+          actor(96, 132, '#2b2d42', '#3c4f3d', null, 1);
+          ctx.fillStyle = '#fef9c3'; ctx.fillRect(111, 108, 10, 8);
+          actor(204, 132, '#9ca3af', '#588157', null, -1);
+          actor(232, 132, '#3d2c2e', '#457b9d', '#e63946', -1);
+        } else if (act === 2) {
+          box(0, 0, 320, 190, '#9a3412');
+          box(188, 28, 104, 68, '#bae6fd', '#451a03');
+          ctx.fillStyle = '#65a30d'; ctx.fillRect(188, 76, 104, 20);
+          actor(234, 96, '#9ca3af', '#588157', null, -1);
+          box(0, 134, 320, 56, '#78350f');
+          box(64, 104, 112, 30, '#b45309');
+          actor(92, 104, '#2b2d42', '#15803d', null, 1);
+          ctx.fillStyle = '#22c55e'; ctx.fillRect(116, 100, 10, 4);
+          actor(146, 134, '#cbd5e1', '#78350f', null, -1);
+        } else {
+          sky(['#112118', '#183324']);
+          box(68, 26, 184, 138, '#fefae0', '#7dff9b');
+          ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(160, 92, 34, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#15803d'; ctx.fillRect(136, 88, 48, 8);
+        }
+      } else if (branchId === 'tribunal_liquidation') {
+        if (act === 0) {
+          sky(['#11131a', '#1c202b', '#282e3d']);
+          box(22, 26, 98, 112, '#1e293b');
+          box(138, 54, 42, 52, '#991b1b', '#f8fafc');
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(150, 84, 18, 14);
+          box(0, 138, 320, 52, '#0f172a');
+          actor(194, 138, '#334155', '#334155', '#dc2626', 1);
+          actor(234, 138, '#2b2d42', '#3c4f3d', null, -1);
+        } else if (act === 1) {
+          sky(['#0b0d12', '#151922', '#202634']);
+          box(0, 138, 320, 52, '#1e293b');
+          box(98, 92, 124, 24, '#451a03');
+          actor(116, 92, '#475569', '#1e293b', '#dc2626', 1);
+          actor(152, 92, '#415a77', '#2b4c7e', null, 1);
+          actor(188, 92, '#334155', '#334155', '#dc2626', -1);
+          actor(152, 138, '#2b2d42', '#3c4f3d', null, 1);
+        } else if (act === 2) {
+          sky(['#06080c', '#0e131c', '#18202e']);
+          box(0, 138, 320, 52, '#cbd5e1');
+          box(190, 74, 112, 64, '#1e293b');
+          actor(132, 138, '#2b2d42', '#3c4f3d', null, 1);
+          actor(162, 138, '#334155', '#334155', '#dc2626', 1);
+          snow(42);
+        } else {
+          sky(['#0d0b14', '#1a1426']);
+          box(46, 28, 228, 126, '#241b35', '#c77dff');
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(68, 44, 184, 10);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(68, 64, 92, 6);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(112, 104, 42, 6); ctx.fillRect(162, 108, 38, 6);
+        }
+      } else if (branchId === 'family_perished_mom' || branchId === 'family_perished_sis') {
+        const isMom = (branchId === 'family_perished_mom');
+        if (act === 0) {
+          sky(['#090d16', '#141c2b', '#1f293d']);
+          box(0, 136, 320, 54, '#1e1b18');
+          box(188, 106, 94, 30, '#334155');
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(194, 102, 82, 5);
+          if (isMom) {
+            actor(136, 136, '#2b2d42', '#3c4f3d', null, 1);
+            actor(162, 136, '#3d2c2e', '#457b9d', '#e63946', 1);
+          } else {
+            actor(136, 136, '#e2e8f0', '#588157', null, 1, true);
+            actor(162, 136, '#2b2d42', '#3c4f3d', null, 1);
+          }
+        } else if (act === 1) {
+          sky(['#0b111e', '#162033', '#23304a']);
+          if (isMom) {
+            box(0, 136, 320, 54, '#cbd5e1');
+            box(118, 114, 24, 22, '#475569');
+            actor(148, 136, '#2b2d42', '#3c4f3d', null, -1, true);
+            ctx.fillStyle = '#52b788'; ctx.fillRect(138, 128, 2, 6);
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(137, 125, 4, 3);
+            snow(40);
+          } else {
+            box(0, 136, 320, 54, '#1e1b18');
+            box(64, 34, 96, 68, '#0f172a', '#475569');
+            actor(112, 136, '#e2e8f0', '#588157', null, -1, true);
+            box(164, 112, 72, 24, '#5c4033');
+            ctx.fillStyle = '#fef3c7'; ctx.fillRect(178, 106, 20, 6);
+            ctx.fillStyle = '#b45309'; ctx.fillRect(208, 102, 10, 10);
+          }
+        } else if (act === 2) {
+          sky(['#0c1424', '#18243c', '#263656']);
+          box(0, 136, 320, 54, '#334155');
+          if (isMom) {
+            actor(118, 136, '#5c4033', '#6d597a', null, 1);
+            actor(154, 136, '#2b2d42', '#3c4f3d', null, -1);
+            actor(182, 136, '#3d2c2e', '#457b9d', '#e63946', -1);
+          } else {
+            box(108, 96, 104, 40, '#1e293b');
+            ctx.fillStyle = '#062612'; ctx.fillRect(138, 68, 44, 28);
+            ctx.fillStyle = '#4ade80'; ctx.fillRect(144, 76, 32, 2);
+            actor(153, 136, '#2b2d42', '#0b090a', null, 1);
+          }
+        } else {
+          if (isMom) {
+            sky(['#0a1420', '#132438']);
+            box(64, 24, 192, 112, '#1e293b', '#48cae4');
+            box(48, 136, 224, 16, '#334155');
+            ctx.fillStyle = '#e63946'; ctx.fillRect(88, 124, 56, 12);
+            ctx.fillStyle = '#52b788'; ctx.fillRect(198, 112, 3, 24);
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(194, 106, 11, 8);
+          } else {
+            sky(['#0b0e14', '#161b26']);
+            box(52, 118, 216, 36, '#27272a', '#94a3b8');
+            ctx.fillStyle = '#fef3c7'; ctx.fillRect(84, 94, 68, 24);
+            ctx.fillStyle = '#f59e0b'; ctx.fillRect(108, 100, 14, 12);
+            ctx.fillStyle = '#b45309'; ctx.fillRect(184, 86, 26, 32);
+          }
+        }
+      }
+
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
+      for (let sy = 0; sy < 190; sy += 2) ctx.fillRect(0, sy, 320, 1);
+      ctx.fillStyle = '#050806';
+      ctx.fillRect(0, 0, 320, 14);
+      ctx.fillRect(0, 176, 320, 14);
+      ctx.restore();
     };
   }
 })();
