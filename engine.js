@@ -2073,7 +2073,7 @@ function mainGameLoop(now) {
   mainLoopRaf = requestAnimationFrame(mainGameLoop);
 }
 
-// ==================== 10. 下班結算、家屬健康系統、黑市升級與九大結局判定 ====================
+// ==================== 10. 下班結算、家屬健康系統、黑市升級與十二大結局判定 ====================
 function checkImmediateGameOver() {
   if (state.isTutorial) return false;
   if (state.harmony <= 0) {
@@ -5335,7 +5335,8 @@ renderNightWindowCanvas = function() {
       } else if (item.moralId === 'morning_star_colleague') {
         item.text = '【《晨星報》地下印刷所】林默，我們弄到了第一區權貴私吞救災糧與軍火走私的完整帳本底片！放我們過去，明天全城就會醒過來！';
       } else if (item.type === 'impostor') {
-        item.text = '【特級督察指令】把底層那群吵著要麵包的賤民全給我封口，誰敢放行一個字就以叛國罪處決！';
+        item.channel = '內務部內部加密頻道';
+        item.text = '【督察備忘】請將所有涉及『配給短缺』之異常雜訊歸類為『惡意造謠』並予以物理隔離，維護節前祥和氛圍。';
       }
     });
   }
@@ -6338,7 +6339,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.30 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
+// v6.40 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
 // =========================================================================
 (function initV630CinemaEngine() {
   const twTimers = { cutscene: null, ending: null };
@@ -6358,6 +6359,9 @@ renderNightWindowCanvas = function() {
     twTimers[slotKey] = setInterval(() => {
       idx++;
       el.textContent = text.slice(0, idx);
+      if (idx % 3 === 0 && typeof playTone === 'function' && !state.audioMuted) {
+        playTone(760 + (idx % 4) * 55, 0.016, 'triangle', 0.012);
+      }
       if (idx >= text.length) {
         clearInterval(twTimers[slotKey]);
         twTimers[slotKey] = null;
@@ -7077,7 +7081,7 @@ renderNightWindowCanvas = function() {
     if (sunnyOutside) {
       pRect(ctx, 106, 28, 14, 14, '#fff3b0');
     } else {
-      pParticles(ctx, t, 24, '#dceefb', 0.25, 0.6, 1, 88);
+      pWindowSnow(ctx, t, 26, 20, 108, 68, 24);
     }
     pRect(ctx, 79, 20, 3, 68, '#2b3330');
     pRect(ctx, 26, 53, 108, 3, '#2b3330');
@@ -7097,19 +7101,60 @@ renderNightWindowCanvas = function() {
     pRect(ctx, 275, 101, 6, 6, '#e9ecef');
   }
 
+  function pWindowSnow(ctx, t, gx, gy, gw, gh, count = 20) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(gx * S, gy * S, gw * S, gh * S);
+    ctx.clip();
+    ctx.fillStyle = '#e0fbfc';
+    for (let i = 0; i < count; i++) {
+      const sx = gx + (((i * 23 - t * 0.35 + Math.sin(t * 0.04 + i) * 3) % gw + gw) % gw);
+      const sy = gy + (((i * 17 + t * 0.52) % gh + gh) % gh);
+      ctx.fillRect(Math.round(sx) * S, Math.round(sy) * S, S, S);
+    }
+    // 窗角結霜冰晶細節
+    ctx.fillStyle = 'rgba(202, 240, 248, 0.45)';
+    ctx.fillRect(gx * S, gy * S, 6 * S, 2 * S);
+    ctx.fillRect(gx * S, (gy + 2) * S, 3 * S, 2 * S);
+    ctx.fillRect((gx + gw - 6) * S, (gy + gh - 2) * S, 6 * S, 2 * S);
+    ctx.restore();
+  }
+
   function drawHome404B1984(ctx, t, warmFire = true, snowOutside = true) {
-    pRect(ctx, 0, 0, 320, 190, '#1c1613');
-    for (let wy = 18; wy < 122; wy += 18) pRect(ctx, 0, wy, 320, 1, '#261e1a');
-    pBox(ctx, 32, 22, 76, 62, snowOutside ? '#0f2537' : '#8ecae6', '#4a3b32');
-    if (snowOutside) pParticles(ctx, t, 18, '#e0fbfc', -0.35, 0.55, 1, 84);
+    // 牆面木板與壁紙紋理
+    pRect(ctx, 0, 0, 320, 190, '#1a1412');
+    for (let wy = 16; wy < 122; wy += 16) pRect(ctx, 0, wy, 320, 1, '#241c18');
+    // 牆上舊相框與層架細節
+    pBox(ctx, 134, 30, 26, 20, '#2b211c', '#4a3b32');
+    pRect(ctx, 138, 34, 18, 12, '#3d312a');
+    pBox(ctx, 130, 62, 44, 3, '#4a3b32', '#1a120e');
+    pBox(ctx, 136, 54, 7, 8, '#6d597a', '#111');
+    pBox(ctx, 146, 56, 10, 6, '#8d6e63', '#111');
+
+    // 窗框與嚴格裁切的窗外飄雪（絕不再飄進室內）
+    pBox(ctx, 32, 22, 76, 62, snowOutside ? '#0d2133' : '#8ecae6', '#4a3b32');
+    if (snowOutside) {
+      pWindowSnow(ctx, t, 32, 22, 76, 62, 22);
+    } else {
+      pRect(ctx, 88, 28, 12, 12, '#fff3b0');
+    }
     pRect(ctx, 69, 22, 3, 62, '#4a3b32');
     pRect(ctx, 32, 52, 76, 3, '#4a3b32');
+    // 窗台藥瓶與枯枝
     pBox(ctx, 38, 74, 8, 10, '#a8dadc', '#2b3330');
     pRect(ctx, 41, 66, 2, 10, '#582f0e');
 
+    // 磚砌壁爐（支援三種狀態：true 旺火 / 'embers' 見底微弱餘燼 / false 熄滅冷灰）
     pBox(ctx, 208, 48, 72, 74, '#4a352b', '#221712');
+    pRect(ctx, 212, 52, 64, 2, '#63473a');
     pRect(ctx, 224, 76, 40, 46, '#120d0b');
-    if (warmFire) {
+    if (warmFire === 'embers') {
+      const dimFlk = Math.floor(t / 14) % 2;
+      pRect(ctx, 232, 117, 24, 4, '#3d2c24');
+      pRect(ctx, 237, 116 - dimFlk, 12, 3 + dimFlk, '#9e2a2b');
+      pRect(ctx, 241, 117, 5, 2, '#e07a5f');
+      pRect(ctx, 218, 122, 52, 10, 'rgba(158, 42, 43, 0.12)');
+    } else if (warmFire) {
       const flk = Math.floor(t / 6) % 3;
       pRect(ctx, 230, 96 - flk * 2, 28, 26 + flk * 2, '#f77f00');
       pRect(ctx, 236, 103 - flk, 16, 19 + flk, '#fcbf49');
@@ -7117,7 +7162,10 @@ renderNightWindowCanvas = function() {
     } else {
       pRect(ctx, 228, 116, 32, 6, '#555');
     }
-    pRect(ctx, 0, 122, 320, 68, '#2c211b');
+
+    // 木地板與接縫紋理
+    pRect(ctx, 0, 122, 320, 68, '#291f19');
+    for (let fy = 136; fy < 190; fy += 16) pRect(ctx, 0, fy, 320, 1, '#1e1612');
     pBox(ctx, 88, 96, 76, 26, '#583e2e', '#261a12');
   }
 
@@ -7178,7 +7226,7 @@ renderNightWindowCanvas = function() {
       drawSpritePerson(ctx, { x: 204, y: 128, coat: '#3c4f3d', pose: 'stand', facing: -1, frame: t });
     } else if (act === 2) {
       // ACT III: 國宅 404B，小語抱著舊布偶輕咳、桌上藥瓶與紅字催租單
-      drawHome404B1984(ctx, t, true, true);
+      drawHome404B1984(ctx, t, 'embers', true);
       pBox(ctx, 112, 88, 8, 8, '#4cc9f0', '#111');
       pBox(ctx, 128, 92, 16, 4, '#ff4d4d', '#111');
       drawSpritePerson(ctx, { x: 66, y: 118, hair: '#4a4e69', coat: '#6d597a', pose: 'sit', frame: t });
@@ -7630,7 +7678,7 @@ renderNightWindowCanvas = function() {
     const roman = ['ACT I / III', 'ACT II / III', 'ACT III / III', 'FINALE // THE END'][act] || 'ACT I / III';
     ctx.fillStyle = data.stampColor || '#66ff99';
     ctx.font = 'bold 12px Courier New';
-    ctx.fillText(`${roman} // 16-BIT ARCHIVE — ${data.docCode || '#NA-404-771'}`, 14, 16);
+    ctx.fillText(`${roman} // CRT-1984 ARCHIVE — ${data.docCode || '#NA-404-771'}`, 14, 16);
     ctx.fillStyle = '#e8e2d0';
     ctx.fillText(data.title || '', 14, h - 9);
 
@@ -7640,5 +7688,488 @@ renderNightWindowCanvas = function() {
       ctx.fillRect(0, 0, w, h);
     }
     ctx.restore();
+  };
+})();
+
+
+// =========================================================================
+// v6.40 全流程敘事沉浸升級、12結局專屬指紋儀式、封包佇列防下滑與新手防漏看系統
+// =========================================================================
+(function initV640FullPolish() {
+  // -----------------------------------------------------------------------
+  // 1. 移除執勤頂部多餘裝飾列，釋放封包空間
+  // -----------------------------------------------------------------------
+  function purgeClutterStrips() {
+    ['env-telemetry-strip', 'desk-props-strip'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+  }
+  purgeClutterStrips();
+
+  // -----------------------------------------------------------------------
+  // 2. 封包防往下滑出視窗：限制同屏最多 3 張可見卡片，多餘封包進入緩衝佇列
+  // -----------------------------------------------------------------------
+  state.pendingPacketQueue = [];
+  const _v630SpawnPacket = spawnPacket;
+  spawnPacket = function(customTemplate = null, customStartY = null) {
+    const streamEl = document.getElementById('stream-container');
+    const containerH = (streamEl && streamEl.clientHeight) ? streamEl.clientHeight : 280;
+    const maxVisible = containerH < 240 ? 2 : 3;
+
+    if (!customTemplate && state.packets.length >= maxVisible) {
+      return;
+    }
+
+    let lowestBottom = 0;
+    state.packets.forEach(p => {
+      const h = (p.el && p.el.offsetHeight) ? p.el.offsetHeight : 74;
+      if (p.y + h > lowestBottom) lowestBottom = p.y + h;
+    });
+
+    if (customStartY === null && lowestBottom + 14 > containerH - 12) {
+      if (customTemplate) {
+        state.pendingPacketQueue.push(customTemplate);
+      }
+      return;
+    }
+
+    _v630SpawnPacket(customTemplate, customStartY);
+
+    // 新手第1天首張封包無時間壓力微提示
+    if (state.day === 1 && !state.isTutorial && !state._firstPacketHintShown && state.packets.length === 1) {
+      state._firstPacketHintShown = true;
+      state.microFreezeLeft = Math.max(state.microFreezeLeft || 0, 6.0);
+      const bodyEl = document.getElementById('forensics-body');
+      if (bodyEl) {
+        bodyEl.innerHTML = `<div style="color:var(--crt-warn); font-weight:bold; line-height:1.5;">💡 【首封包操作提示】時間已暫時凍結！<br>無違規請按 <kbd>[Enter]</kbd> 或右滑放行；含今日禁詞請按 <kbd>[4]</kbd> 塗銷。</div>`;
+      }
+    }
+  };
+
+  const _v630MainLoop = mainGameLoop;
+  mainGameLoop = function(now) {
+    purgeClutterStrips();
+
+    // 若佇列中有等待的劇情封包且畫面有空位，立即從底部平滑放出
+    if (state.isShiftRunning && !state.isTutorial && state.pendingPacketQueue && state.pendingPacketQueue.length > 0) {
+      const streamEl = document.getElementById('stream-container');
+      const containerH = (streamEl && streamEl.clientHeight) ? streamEl.clientHeight : 280;
+      let lowestBottom = 0;
+      state.packets.forEach(p => {
+        const h = (p.el && p.el.offsetHeight) ? p.el.offsetHeight : 74;
+        if (p.y + h > lowestBottom) lowestBottom = p.y + h;
+      });
+      if (state.packets.length < 3 && lowestBottom + 14 <= containerH - 16) {
+        const nextTpl = state.pendingPacketQueue.shift();
+        _v630SpawnPacket(nextTpl, null);
+      }
+    }
+
+    _v630MainLoop(now);
+
+    // 低和諧度周邊紅光呼吸警戒
+    const rootEl = document.getElementById('crt-monitor-root');
+    if (rootEl) {
+      rootEl.classList.toggle('low-harmony-pulse', state.isShiftRunning && !state.isTutorial && state.harmony <= 30);
+    }
+  };
+
+  // 封包蓋章按壓視覺回饋
+  const _v630RemovePacket = removePacket;
+  removePacket = function(uid, incinerate = true) {
+    const pkt = state.packets.find(p => p.uid === uid);
+    if (pkt && pkt.el) {
+      pkt.el.classList.add('stamp-pressed');
+    }
+    setTimeout(() => _v630RemovePacket(uid, incinerate), 55);
+  };
+
+  // -----------------------------------------------------------------------
+  // 3. 新手防漏看三層導引 + 多週目直達大廳
+  // -----------------------------------------------------------------------
+  const TUT_SEEN_KEY = 'neo_autoria_tut_completed_v1';
+
+  function refreshLobbyOnboardingState() {
+    const tutDone = localStorage.getItem(TUT_SEEN_KEY) === '1';
+    const tutBtn = document.getElementById('btn-start-tut-lobby');
+    const startBtn = document.getElementById('btn-start-shift-lobby');
+    if (tutBtn) {
+      tutBtn.classList.toggle('tut-priority-glow', !tutDone);
+      tutBtn.textContent = tutDone
+        ? '🎓 重新啟動互動式實機教學（6 項核心操作）'
+        : '🎓 【新手必讀・推薦】啟動 60 秒互動式實機教學';
+    }
+    if (startBtn) {
+      startBtn.classList.toggle('crt-btn-solid', tutDone);
+    }
+  }
+
+  const _v630SwitchStage = switchIntroStage;
+  switchIntroStage = function(stageName) {
+    _v630SwitchStage(stageName);
+    if (stageName === 'intro-stage-lobby') {
+      refreshLobbyOnboardingState();
+    }
+  };
+
+  // 標記完成教學
+  const _v630StartShift = startShift;
+  startShift = function(dayNum = 1, isTut = false) {
+    if (isTut) {
+      localStorage.setItem(TUT_SEEN_KEY, '1');
+    }
+    state._firstPacketHintShown = false;
+    _v630StartShift(dayNum, isTut);
+    purgeClutterStrips();
+  };
+
+  // 攔截未完成教學者直接點擊「立即上崗」，彈出輕量崗前確認框
+  const startLobbyBtn = document.getElementById('btn-start-shift-lobby');
+  if (startLobbyBtn) {
+    startLobbyBtn.addEventListener('click', (e) => {
+      const tutDone = localStorage.getItem(TUT_SEEN_KEY) === '1';
+      if (tutDone || state._bypassTutConfirm) {
+        state._bypassTutConfirm = false;
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      if (document.getElementById('novice-guard-modal')) return;
+      const modal = document.createElement('div');
+      modal.id = 'novice-guard-modal';
+      modal.className = 'modal-backdrop';
+      modal.innerHTML = `
+        <div class="modal-window" style="max-width:390px; border:2px solid var(--crt-warn);">
+          <div style="font-weight:bold; color:var(--crt-warn); border-bottom:1px dashed var(--crt-warn); padding-bottom:6px;">
+            ⚠️ 崗前安全核備 // 首次執勤提醒
+          </div>
+          <div style="font-size:0.78rem; line-height:1.58;">
+            偵測到您尚未進行過<strong>60 秒實機操作教學</strong>。404 號終端包含「禁詞塗銷、通稿竄改、戶籍核查與加密破譯」四項高壓指令，直接上崗容易因誤判導致和諧度歸零。
+          </div>
+          <div style="display:flex; flex-direction:column; gap:7px; margin-top:4px;">
+            <button id="btn-guard-do-tut" class="crt-btn crt-btn-warn tut-priority-glow" style="padding:9px; font-weight:bold;">
+              🎓 先進行 60 秒實機教學（強烈推薦）
+            </button>
+            <button id="btn-guard-skip-tut" class="crt-btn" style="padding:7px; font-size:0.74rem; opacity:0.86;">
+              確定直接上崗（跳過教學）
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      document.getElementById('btn-guard-do-tut').onclick = () => {
+        modal.remove();
+        localStorage.setItem(TUT_SEEN_KEY, '1');
+        startShift(1, true);
+      };
+      document.getElementById('btn-guard-skip-tut').onclick = () => {
+        modal.remove();
+        localStorage.setItem(TUT_SEEN_KEY, '1');
+        state._bypassTutConfirm = true;
+        startLobbyBtn.click();
+      };
+    }, true);
+  }
+
+  // 多週目已解鎖過結局時，開機結束自動直達大廳免重複看片
+  const btnBootNext = document.getElementById('btn-boot-next');
+  if (btnBootNext) {
+    btnBootNext.addEventListener('click', (e) => {
+      if (state.unlockedEndings && state.unlockedEndings.length >= 1) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        switchIntroStage('intro-stage-lobby');
+        showToast('🪪 歡迎回來，林默。已為您直達終端大廳（右上角可隨時重看開頭影像）。');
+      }
+    }, true);
+  }
+
+  // -----------------------------------------------------------------------
+  // 4. 全部 12 種結局專屬「指紋認證終局判決台」視覺儀式 + 柔化長按容差
+  // -----------------------------------------------------------------------
+  cancelBiometricHold = function() {
+    if (!state.verdict.active || !state.verdict.isHolding) return;
+    state.verdict.isHolding = false;
+    if (state.verdict.holdProgress > 0 && state.verdict.holdProgress < 100) {
+      // 平滑回退 35%，而非瞬間歸零，避免手機觸控微滑挫敗
+      state.verdict.holdProgress = Math.max(0, state.verdict.holdProgress - 35);
+      playTone(300, 0.08, 'sawtooth', 0.03);
+      showToast('⚠️ 鋼印感應中斷，請按住直至 100% 完成簽署！', 'warn');
+    }
+    updateBiometricHoldVisuals();
+  };
+
+  renderVerdictRitualCanvas = function() {
+    const canvas = document.getElementById('verdict-ritual-canvas');
+    if (!canvas || !state.verdict.active) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const { primary, dim, danger } = getThemeColors();
+    const key = state.verdict.endingKey || 'winter_survivor';
+    const t = state.verdict.tick;
+    const done = state.verdict.step1Done;
+    const holdPct = state.verdict.holdProgress / 100;
+
+    ctx.fillStyle = '#010703';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = dim;
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 28) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 28) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // 右側指紋生物辨識儀表（隨長按進度發光擴散）
+    const fpX = w - 68;
+    const fpY = h / 2;
+    if (state.verdict.isHolding) {
+      const pulseR = 14 + ((t * 1.5) % 34);
+      ctx.strokeStyle = `rgba(255, 204, 0, ${1 - pulseR / 48})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fpX, fpY, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let r = 8; r <= 34; r += 6) {
+      ctx.strokeStyle = holdPct > 0 ? '#ffcc00' : (done ? primary : dim);
+      ctx.lineWidth = r === 34 ? 2.2 : 1.4;
+      ctx.beginPath();
+      const ang = (r % 12 === 0 ? 1 : -1) * t * 0.025;
+      ctx.arc(fpX, fpY, r, ang, ang + Math.PI * 2 * (holdPct > 0 ? Math.max(0.25, holdPct) : 0.85));
+      ctx.stroke();
+    }
+    if (state.verdict.isHolding) {
+      const scanY = fpY - 34 + Math.abs(((t * 2.5) % 136) - 68);
+      ctx.strokeStyle = danger;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(fpX - 38, scanY); ctx.lineTo(fpX + 38, scanY);
+      ctx.stroke();
+    }
+
+    // 左側：12 種結局各自專屬的動態儀式圖騰
+    const leftW = w - 135;
+    ctx.font = 'bold 12px Courier New';
+
+    if (key === 'harmony_zero') {
+      ctx.strokeStyle = danger;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 38, leftW - 30, 52);
+      for (let bx = 34; bx < leftW - 18; bx += 10) {
+        ctx.fillStyle = (bx % 20 === 0) ? danger : '#ff9f1c';
+        ctx.fillRect(bx, 48, (bx % 30 === 0) ? 5 : 2, 32);
+      }
+      ctx.fillStyle = danger;
+      ctx.fillText('WARRANT #NA-404-771 // 礦區流放拘捕令鎖定', 22, 24);
+    } else if (key === 'family_perished') {
+      ctx.strokeStyle = done ? dim : '#7ea8be';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 22; x < leftW; x += 6) {
+        const y = h / 2 + 10 + (done ? 0 : Math.sin((x + t * 2) * 0.1) * 1.5);
+        x === 22 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#9ecae1';
+      ctx.fillText('RESIDENCE 404B // 生命體徵監測訊號歸零', 22, 24);
+    } else if (key === 'rebellion_victory') {
+      const cx = leftW / 2, cy = h / 2 + 8;
+      ctx.strokeStyle = done ? primary : danger;
+      ctx.lineWidth = 4;
+      if (!done) {
+        ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = danger;
+        ctx.fillText('LOCKED: #NA-404-771 電子拘束腳鐐', 22, 24);
+      } else {
+        const gap = 0.55 + Math.sin(t * 0.15) * 0.12;
+        ctx.beginPath(); ctx.arc(cx - 6, cy, 26, gap, Math.PI * 2 - gap); ctx.stroke();
+        ctx.fillStyle = '#ffcc00';
+        for (let sp = 0; sp < 8; sp++) {
+          const a = sp * 0.85 + t * 0.2;
+          const d = 8 + ((t * 2 + sp * 7) % 24);
+          ctx.fillRect(cx + 16 + Math.cos(a) * d, cy + Math.sin(a) * d, 2.5, 2.5);
+        }
+        ctx.fillStyle = primary;
+        ctx.fillText('SHACKLE MELTED // 全城 12 廣播塔訊號點亮！', 22, 24);
+      }
+    } else if (key === 'truth_martyr') {
+      ctx.strokeStyle = danger;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(24, 38, leftW - 30, 50);
+      ctx.fillStyle = done ? 'rgba(51,255,102,0.18)' : 'rgba(255,59,59,0.22)';
+      ctx.fillRect(28, 42, leftW - 38, 42);
+      ctx.fillStyle = '#ffcc00';
+      const cutX = 32 + ((t * 3.4) % (leftW - 46));
+      for (let k = 0; k < 6; k++) ctx.fillRect(cutX + (Math.random() - 0.5) * 14, 40 + Math.random() * 22, 2.5, 2.5);
+      ctx.fillStyle = done ? primary : danger;
+      ctx.fillText('BROADCAST 180s // 防爆門遭切割・全頻段強制播送中', 22, 24);
+    } else if (key === 'loyal_director') {
+      for (let gx = 28; gx < leftW - 20; gx += 32) {
+        for (let gy = 40; gy < 88; gy += 22) {
+          ctx.strokeStyle = '#ffd166';
+          ctx.strokeRect(gx, gy, 24, 16);
+          ctx.fillStyle = ((gx + gy + Math.floor(t / 15)) % 2 === 0) ? 'rgba(255, 209, 102, 0.35)' : 'rgba(255,255,255,0.06)';
+          ctx.fillRect(gx + 2, gy + 2, 20, 12);
+        }
+      }
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText('DIRECTORATE // 全視之塔十二區監控網格鎖定', 22, 24);
+    } else if (key === 'black_gold_tycoon') {
+      for (let b = 0; b < 11; b++) {
+        const bh = 12 + ((b * 9 + Math.floor(t * 0.45)) % 36);
+        ctx.fillStyle = '#48cae4';
+        ctx.fillRect(28 + b * 28, 90 - bh, 18, bh);
+      }
+      ctx.fillStyle = '#48cae4';
+      ctx.fillText(`PORT 09 ESCAPE // 離岸資金 ₡${state.credits} 清算轉移`, 22, 24);
+    } else if (key === 'double_agent_ghost') {
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 2;
+      for (let x = 24; x < leftW - 16; x += 8) {
+        const y1 = h / 2 + 8 + Math.sin((x + t * 4) * 0.08) * 16;
+        const y2 = h / 2 + 8 - Math.sin((x + t * 4) * 0.08) * 16;
+        ctx.fillStyle = '#00f5d4';
+        ctx.fillRect(x, y1, 3, 3);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(x, y2, 3, 3);
+      }
+      ctx.fillStyle = '#00f5d4';
+      ctx.fillText('GHOST PROTOCOL // 內務部與暗網雙重密鑰消磁中', 22, 24);
+    } else if (key === 'silent_watchman') {
+      ctx.strokeStyle = '#52b788';
+      ctx.strokeRect(28, 38, 96, 52);
+      ctx.strokeRect(128, 38, 96, 52);
+      ctx.fillStyle = '#d8f3dc';
+      ctx.fillText('0 WRONGFUL ARRESTS', 42, 68);
+      ctx.fillStyle = '#52b788';
+      ctx.fillText('ARCTIC STATION 07 // 零冤案紀錄簿封存', 22, 24);
+    } else if (key === 'border_ferryman') {
+      ctx.strokeStyle = '#66e0ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(26, 76); ctx.lineTo(110, 76); ctx.lineTo(150, 48); ctx.lineTo(leftW - 20, 48);
+      ctx.stroke();
+      const dotX = 26 + ((t * 2.2) % (leftW - 46));
+      const dotY = dotX < 110 ? 76 : (dotX < 150 ? 76 - (dotX - 110) * 0.7 : 48);
+      ctx.fillStyle = '#ffcc00';
+      ctx.fillRect(dotX - 3, dotY - 3, 6, 6);
+      ctx.fillStyle = '#66e0ff';
+      ctx.fillText('UNDERGROUND CABLE // 界河地下管線撤離座標同步', 22, 24);
+    } else if (key === 'young_hawk') {
+      ctx.strokeStyle = '#ffd700';
+      ctx.strokeRect(26, 38, leftW - 36, 52);
+      ctx.fillStyle = '#ffd700';
+      const sigW = Math.min(leftW - 64, 40 + ((t * 1.8) % (leftW - 80)));
+      ctx.fillRect(42, 72, sigW, 3);
+      ctx.fillText('SPECIAL PROMOTION // 純金鋼筆簽署晉升認罪書', 22, 24);
+    } else if (key === 'southern_post') {
+      ctx.strokeStyle = '#7dff9b';
+      ctx.strokeRect(26, 38, leftW - 36, 52);
+      ctx.fillStyle = '#7dff9b';
+      ctx.fillText('TRAIN 08:40 -> NANXI SOUTH STATION [APPROVED]', 38, 68);
+      ctx.fillText('NANXI POST OFFICE // 南溪鎮調職列車時刻核准', 22, 24);
+    } else {
+      // winter_survivor
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 22; x < leftW; x += 5) {
+        const y = h / 2 + 8 + Math.sin((x + t * 4.5) * 0.06) * 16;
+        x === 22 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.fillText('SHIFT 07 COMPLETE // 國宅 404B 續聘指紋認證', 22, 24);
+    }
+  };
+
+  // -----------------------------------------------------------------------
+  // 5. 遊戲結束階段沉浸感升級：鋼印重砸動畫、陣營氛圍色調、四格核定摘要與一鍵分享
+  // -----------------------------------------------------------------------
+  const _v630TriggerEnding = triggerEnding;
+  triggerEnding = function(key) {
+    _v630TriggerEnding(key);
+    const endScreen = document.getElementById('ending-screen');
+    const sealEl = document.getElementById('ending-stamp-seal');
+
+    if (endScreen) {
+      endScreen.classList.remove('mood-rebel', 'mood-regime', 'mood-tragic', 'mood-hope');
+      if (['rebellion_victory', 'truth_martyr', 'double_agent_ghost'].includes(key)) {
+        endScreen.classList.add('mood-rebel');
+      } else if (['loyal_director', 'young_hawk', 'harmony_zero'].includes(key)) {
+        endScreen.classList.add('mood-regime');
+      } else if (['family_perished'].includes(key)) {
+        endScreen.classList.add('mood-tragic');
+      } else {
+        endScreen.classList.add('mood-hope');
+      }
+    }
+
+    if (sealEl) {
+      sealEl.classList.remove('stamp-slam-active');
+      void sealEl.offsetWidth;
+      sealEl.classList.add('stamp-slam-active');
+      if (typeof playMechanicalStampSound === 'function') {
+        setTimeout(() => playMechanicalStampSound(true), 120);
+      }
+    }
+
+    // 在結局主文下方自動插入「本局檔案四格核定摘要」
+    const bodyEl = document.getElementById('ending-body');
+    if (bodyEl && !document.getElementById('ending-metrics-grid')) {
+      const momHp = state.family ? state.family.momHealth : 80;
+      const sisHp = state.family ? state.family.sisHealth : 80;
+      const grid = document.createElement('div');
+      grid.id = 'ending-metrics-grid';
+      grid.style.cssText = 'display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:8px; padding-top:8px; border-top:1px dashed currentColor; font-size:0.72rem;';
+      grid.innerHTML = `
+        <div>📊 最終和諧指數：<strong>${Math.round(state.harmony)}%</strong></div>
+        <div>💰 結算聯邦幣：<strong>₡${state.credits}</strong></div>
+        <div>🏠 家屬狀態：<strong>母 ${momHp}% / 妹 ${sisHp}%</strong></div>
+        <div>⚖️ 審查紀錄：<strong>捕 ${state.totalArrestedAllDays || 0} / 放 ${state.moralAllowedCount || 0}</strong></div>
+      `;
+      bodyEl.appendChild(grid);
+    }
+
+    // 充實七日關鍵抉擇軌跡（若玩家無特殊分支，自動彙整生存紀錄避免空白）
+    const timelineEl = document.getElementById('ending-timeline-list');
+    if (timelineEl && (!state.decisionLog || state.decisionLog.length === 0)) {
+      const autoLogs = [
+        `第 1～${state.day} 日：累計放行良民 ${state.stats ? state.stats.safeAllowedCount : 0} 件、塗銷違禁 ${state.stats ? state.stats.purgedCount : 0} 件。`,
+        state.totalBribesTaken > 0 ? `暗中收受了 ${state.totalBribesTaken} 筆體制外黑金酬謝。` : '七日執勤期間未收受任何黑金賄賂。',
+        `最終存檔編號 #NA-404-771 已於終端機永久封存。`
+      ];
+      timelineEl.innerHTML = autoLogs.map(item => `<div>• ${item}</div>`).join('');
+    }
+  };
+
+  // -----------------------------------------------------------------------
+  // 6. 夜間 404B 小窗天氣與小語剪紙星星細節連動
+  // -----------------------------------------------------------------------
+  const _v630NightWindow = renderNightWindowCanvas;
+  renderNightWindowCanvas = function() {
+    if (typeof _v630NightWindow === 'function') _v630NightWindow();
+    const cvs = document.getElementById('night-window-canvas');
+    if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+    const w = cvs.width, h = cvs.height;
+    if (state.family && state.family.coalBought && state.family.medsBought) {
+      // 煤塊與噴霧皆備齊時，窗角貼上小語的金色剪紙星星
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(w - 18, 12, 6, 2);
+      ctx.fillRect(w - 16, 10, 2, 6);
+    } else if (state.family && !state.family.coalBought) {
+      // 缺煤斷暖時，窗緣結出淡藍冰霜
+      ctx.fillStyle = 'rgba(180, 235, 255, 0.55)';
+      ctx.fillRect(5, 5, w - 10, 3);
+      ctx.fillRect(5, h - 8, w - 10, 3);
+    }
   };
 })();

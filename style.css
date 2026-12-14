@@ -1704,3 +1704,66 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 @keyframes twBlink {
   to { visibility: hidden; }
 }
+
+
+/* ==================== v6.40 手機直向黑邊消除、PC雙欄工位與終局儀式感強化 ==================== */
+.cinema-viewport-frame {
+  min-height: auto !important;
+  aspect-ratio: 16 / 9.5;
+  max-height: 52dvh;
+  flex: 0 0 auto !important;
+}
+
+.cinema-viewport-frame canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain !important;
+  background: #030705;
+}
+
+/* 隱藏多餘頂部裝飾列，把垂直閱讀高度全數還給通訊流 */
+#env-telemetry-strip,
+#desk-props-strip {
+  display: none !important;
+}
+
+/* 封包蓋章微震與低和諧度周邊警戒脈衝 */
+.packet-card.stamp-pressed {
+  transform: scale(0.985) !important;
+  filter: brightness(1.18);
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+
+#crt-monitor-root.low-harmony-pulse {
+  box-shadow: inset 0 0 36px rgba(255, 45, 45, 0.28), 0 0 18px rgba(255, 45, 45, 0.25) !important;
+  border-color: rgba(255, 75, 75, 0.72) !important;
+}
+
+/* 新手必讀按鈕呼吸強調 */
+.tut-priority-glow {
+  border-width: 2px !important;
+  box-shadow: 0 0 14px rgba(255, 204, 0, 0.42), inset 0 0 10px rgba(255, 204, 0, 0.16) !important;
+  animation: tutPulseGlow 1.9s ease-in-out infinite;
+}
+
+@keyframes tutPulseGlow {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 204, 0, 0.32); }
+  50% { box-shadow: 0 0 20px rgba(255, 204, 0, 0.65); }
+}
+
+/* 終局重型鋼印落下動畫 */
+@keyframes stampSlamDrop {
+  0% { transform: scale(2.5) rotate(-14deg); opacity: 0; }
+  65% { transform: scale(0.92) rotate(-3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+}
+
+.stamp-slam-active {
+  animation: stampSlamDrop 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 結局陣營氛圍框線 */
+#ending-screen.mood-rebel { border-color: #ffb703; box-shadow: inset 0 0 28px rgba(255, 183, 3, 0.14); }
+#ending-screen.mood-regime { border-color: #ff4d4d; box-shadow: inset 0 0 28px rgba(255, 77, 77, 0.16); }
+#ending-screen.mood-tragic { border-color: #7ea8be; box-shadow: inset 0 0 28px rgba(126, 168, 190, 0.15); }
+#ending-screen.mood-hope { border-color: #66e0ff; box-shadow: inset 0 0 28px rgba(102, 224, 255, 0.14); }
