@@ -8022,3 +8022,1316 @@ renderNightWindowCanvas = function() {
     ctx.restore();
   };
 })();
+
+
+// =========================================================================
+// v6.20 電影過場全面升級引擎
+// 1. 原生 640x380 像素畫布 + 2x2 點陣人物精靈系統（高精細五官/衣領/微小物證）
+// 2. 真實 1984 軍用裝甲押解車內外構造 + 全劇 40 幕時代物件真實性修正
+// 3. 修復「上一幕 / 下一幕」一次跳兩幕 Bug（cloneNode 清除舊監聽 + 防連點鎖 + 計時器歸零）
+// 4. 打字機逐字敲擊字幕特效（支援點擊快轉顯示全文）
+// 5. 12 種結局專屬 THE END 終章落款畫面（依劇情路線客製印章、字體與動態粒子）
+// =========================================================================
+(function initV620CinemaMasterEngine() {
+  // -----------------------------------------------------------------------
+  // A. 打字機逐字字幕引擎
+  // -----------------------------------------------------------------------
+  const twTimers = { cutscene: null, ending: null };
+
+  function runTypewriter(el, fullText, slotKey) {
+    if (!el) return;
+    if (twTimers[slotKey]) {
+      clearInterval(twTimers[slotKey]);
+      twTimers[slotKey] = null;
+    }
+    const text = String(fullText || '');
+    el.dataset.fullText = text;
+    el.textContent = '';
+    el.classList.add('typewriter-cursor');
+
+    let idx = 0;
+    twTimers[slotKey] = setInterval(() => {
+      idx++;
+      el.textContent = text.slice(0, idx);
+      if (idx >= text.length) {
+        clearInterval(twTimers[slotKey]);
+        twTimers[slotKey] = null;
+        el.classList.remove('typewriter-cursor');
+      }
+    }, 26);
+
+    el.onclick = () => {
+      if (twTimers[slotKey]) {
+        clearInterval(twTimers[slotKey]);
+        twTimers[slotKey] = null;
+      }
+      el.textContent = el.dataset.fullText || text;
+      el.classList.remove('typewriter-cursor');
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // B. 修復「上一幕 / 下一幕」一次跳兩幕 Bug（移除重複綁定 + 防連點 + 計時器同步）
+  // -----------------------------------------------------------------------
+  let lastNavStamp = 0;
+  function canNavigateNow() {
+    const now = Date.now();
+    if (now - lastNavStamp < 260) return false;
+    lastNavStamp = now;
+    return true;
+  }
+
+  function replaceButtonClean(id, handler) {
+    const oldBtn = document.getElementById(id);
+    if (!oldBtn || !oldBtn.parentNode) return;
+    const freshBtn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(freshBtn, oldBtn);
+    freshBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!canNavigateNow()) return;
+      handler();
+    });
+  }
+
+  // -----------------------------------------------------------------------
+  // C. 開頭四幕台詞與 UI 同步
+  // -----------------------------------------------------------------------
+  const V620_INTRO_ACTS = [
+    {
+      title: '第一幕：1984 寒冬・《晨星報》查封夜',
+      subtitle: '輪轉印刷機被貼上內務部封條，未乾的報紙在冷風裡翻飛；你在特警押解下回望燃燒的鉛字盤，舊時代在那夜徹底熄燈。'
+    },
+    {
+      title: '第二幕：國宅 404B・無聲的代價',
+      subtitle: '煤爐火光在結霜的牆壁上明滅，小語抱著縫補丁的舊布偶掩嘴輕咳；桌角那張紅字催租單與見底的氣喘藥瓶，比暴風雪更刺骨。'
+    },
+    {
+      title: '第三幕：#NA-404-771・戴罪上崗',
+      subtitle: '冷白審訊燈下，陳科長將戴罪立功協議推過鐵桌；沉重的電子腳鐐在右腳踝「喀嚓」合攏，亮起一圈冰冷的紅藍警示微光。'
+    },
+    {
+      title: '第四幕：雪夜通勤・中央監視塔',
+      subtitle: '頂端探照燈如巨獸瞳孔般掃過整座冰封城市，你踏進 404 號隔離間坐上轉椅——螢幕幽綠亮起，七日審判正式開始。'
+    }
+  ];
+
+  if (typeof CUTSCENE_ACTS !== 'undefined' && Array.isArray(CUTSCENE_ACTS)) {
+    for (let i = 0; i < 4; i++) {
+      if (CUTSCENE_ACTS[i]) {
+        CUTSCENE_ACTS[i].title = V620_INTRO_ACTS[i].title;
+        CUTSCENE_ACTS[i].subtitle = V620_INTRO_ACTS[i].subtitle;
+      }
+    }
+  }
+
+  updateCutsceneUI = function() {
+    const act = state.cutscene.act;
+    const romanActs = ['ACT I / IV', 'ACT II / IV', 'ACT III / IV', 'ACT IV / IV'];
+    const indEl = document.getElementById('cutscene-act-indicator');
+    const titleEl = document.getElementById('cutscene-title');
+    const subEl = document.getElementById('cutscene-subtitle');
+    const pauseBtn = document.getElementById('btn-cutscene-pause');
+    if (indEl) indEl.textContent = romanActs[act] || `第 ${act + 1} / 4 幕`;
+    if (titleEl) titleEl.textContent = V620_INTRO_ACTS[act].title;
+    if (subEl) runTypewriter(subEl, V620_INTRO_ACTS[act].subtitle, 'cutscene');
+    if (pauseBtn) pauseBtn.textContent = state.cutscene.paused ? '▶ 繼續' : '⏸ 暫停';
+    for (let i = 0; i < 4; i++) {
+      const bar = document.getElementById(`act-prog-${i}`);
+      if (bar) bar.style.background = i <= act ? 'var(--crt-primary)' : 'transparent';
+    }
+    if (typeof scrollToTopInstant === 'function') scrollToTopInstant();
+  };
+
+  replaceButtonClean('btn-cutscene-prev', () => {
+    state.cutscene.act = Math.max(0, state.cutscene.act - 1);
+    state.cutscene.tick = state.cutscene.act * 520 + 1;
+    updateCutsceneUI();
+  });
+
+  replaceButtonClean('btn-cutscene-next', () => {
+    if (state.cutscene.act < 3) {
+      state.cutscene.act += 1;
+      state.cutscene.tick = state.cutscene.act * 520 + 1;
+      updateCutsceneUI();
+    } else {
+      if (twTimers.cutscene) clearInterval(twTimers.cutscene);
+      switchIntroStage('intro-stage-dossier');
+    }
+  });
+
+  // -----------------------------------------------------------------------
+  // D. 12 種結局台詞、專屬 THE END 配置與 UI 同步
+  // -----------------------------------------------------------------------
+  const V620_ENDINGS = {
+    harmony_zero: {
+      actTitles: ['第一幕：鐵鏽色的雪巷', '第二幕：封閉囚車的震顫', '第三幕：第七礦區的永夜'],
+      captions: [
+        '紅藍警燈把國宅樓下的積雪染成鐵鏽色，防爆盾撞開 404B 木門時，母親追出來遺落的毛線手套孤零零留在了車輪印旁。',
+        '全封閉鋼板囚車沿著結冰公路劇烈顛簸，車頂網罩燈在昏暗中搖晃，高處巴掌大的通氣鐵柵縫隙裡，雪光一點點吞沒了城市。',
+        '極北第七號瀝青礦區沒有黎明，你推著沉重的翻斗礦車走進暴風雪，身後井架探照燈在灰暗天幕下冷酷地來回掃視。'
+      ],
+      theEnd: {
+        bg: '#0c1017',
+        accent: '#ff4d4d',
+        textCol: '#cbd5e1',
+        sub: 'CASE #NA-404-771 // ARCHIVED IN PERPETUITY',
+        stamp: 'TERMINATED',
+        particle: 'snow'
+      }
+    },
+    family_perished: {
+      actTitles: ['第一幕：熄滅的爐灰', '第二幕：滑落的藥袋', '第三幕：不會流淚的齒輪'],
+      captions: [
+        '壁爐裡最後一點橘紅餘燼徹底冷成白灰，寒風從窗縫鑽進 404B 室，吹動地板上掉落的舊布偶與那張還沒兌換的半價藥券。',
+        '你頂著暴風雪提著剛買到的吸入劑推開家門，昏黃路燈下，牛皮紙袋從你瞬間僵硬的指縫間無聲滑落雪地。',
+        '你沒有逃跑也沒有哭喊，只是準時回到終端機前機械地抬手蓋章，胸前的模範忠誠獎章在冷綠螢幕光下泛著寒意。'
+      ],
+      theEnd: {
+        bg: '#090d14',
+        accent: '#7ea8be',
+        textCol: '#9ecae1',
+        sub: 'RESIDENCE 404B // NO VITAL SIGNAL',
+        stamp: 'CASE CLOSED',
+        particle: 'snow'
+      }
+    },
+    rebellion_victory: {
+      actTitles: ['第一幕：全頻段解密脈衝', '第二幕：推倒鐵絲網的黎明', '第三幕：陽光下的奔跑'],
+      captions: [
+        '你按下全頻段解密紅鍵的瞬間，螢幕聲波化作金色洪流衝向全城，遠處兵工廠與變電站接連亮起響應的火光。',
+        '老周帶著工人糾察隊推倒寫著「ORDER」的鐵絲網路障，高舉《晨星報》赤紅旗幟的人群湧向黎明中的中央廣場。',
+        '積雪融化的清晨，國宅門前灑滿久違的暖陽，母親微笑著扶著欄杆，小語摘下厚圍巾在草地上張開雙臂奔跑。'
+      ],
+      theEnd: {
+        bg: '#1c140d',
+        accent: '#ffb703',
+        textCol: '#fff3b0',
+        sub: 'THE MORNING STAR // DAWN EDITION',
+        stamp: 'LIBERATED',
+        particle: 'embers'
+      }
+    },
+    truth_martyr: {
+      actTitles: ['第一幕：最後一百八十秒', '第二幕：雪夜裡的星火', '第三幕：彈孔後的廣播'],
+      captions: [
+        '特警的紅色雷射瞄準點穿透防爆玻璃，你死死按住發送鍵直到控制台冒出濃煙，倒數歸零前將真相灑向全城。',
+        '無數傳單如白雪般從樓頂飄落，憤怒的市民舉著火把湧上街頭，用《晨星報》號外點燃了整座城市的黑夜。',
+        '十年後的歷史博物館玻璃櫃裡，佈滿彈孔的舊終端依然亮著微光，年輕學生們站在櫃前聆聽那段唯讀廣播錄音。'
+      ],
+      theEnd: {
+        bg: '#160d12',
+        accent: '#e63946',
+        textCol: '#f8f9fa',
+        sub: 'BROADCAST 180s // READ-ONLY ARCHIVE',
+        stamp: 'IMMORTALIZED',
+        particle: 'flyers'
+      }
+    },
+    loyal_director: {
+      actTitles: ['第一幕：黑色高階制服', '第二幕：恆溫別墅的背影', '第三幕：全視之塔頂層'],
+      captions: [
+        '總局會議室長桌前，你接過象徵最高權限的金質徽章，昔日不可一世的陳科長默默低頭退向陰影角落。',
+        '第一區恆溫別墅裡壁爐火光旺盛，小語在地毯上翻看畫冊，但窗邊的母親看著身穿黑制服的你，轉身擦拭舊相框。',
+        '站在監視塔頂層巨幅落地窗前，你背對鏡頭雙手負後，前方數十塊監控螢幕正替你凝視著這座沉默的城市。'
+      ],
+      theEnd: {
+        bg: '#0b0c10',
+        accent: '#ffd166',
+        textCol: '#f4e4ba',
+        sub: 'MINISTRY OF TRUTH // DIRECTORATE',
+        stamp: 'EYES ONLY',
+        particle: 'grid'
+      }
+    },
+    black_gold_tycoon: {
+      actTitles: ['第一幕：留下的黃銅鑰匙', '第二幕：暴雪夜的破冰船', '第三幕：南方洋房的山茶花'],
+      captions: [
+        '昏暗檯燈下，你將黑市金券與新護照裝進皮箱，並在 404B 桌上留下一枚黃銅鑰匙與給王大姐的不記名匯票。',
+        '第九港口的漆黑破冰貨輪鳴笛駛離碼頭，你裹緊大衣護著母親與小語站在船舷邊，看著探照燈在暴雪中漸漸遠去。',
+        '陽光燦爛的南方中立港市，白色洋房前盛開著紅色山茶花，母親在藤椅上微笑喝茶，小語在草地上追逐蝴蝶。'
+      ],
+      theEnd: {
+        bg: '#0f1f26',
+        accent: '#48cae4',
+        textCol: '#caf0f8',
+        sub: 'FREE PORT PASSAGE // ACCOUNT CLEARED',
+        stamp: 'DEPARTED',
+        particle: 'sun'
+      }
+    },
+    double_agent_ghost: {
+      actTitles: ['第一幕：白晝的冷峻敬禮', '第二幕：子夜暗網代碼', '第三幕：高牆下的倒數'],
+      captions: [
+        '白天明亮的監視塔辦公室裡，你面無表情地向陳科長遞交「全城無異常」報告，完美扮演著體制最信任的利刃。',
+        '子夜關燈後，幽藍螢幕映照著你的側臉，你在系統日誌縫隙裡植入撤離座標，角落閃過電信局的三次電流回執。',
+        '黎明前灰藍色的城市天際線下，監視塔玻璃窗倒映著你平靜的雙眼，底部加密進度條無聲跳向 99.9%。'
+      ],
+      theEnd: {
+        bg: '#06111c',
+        accent: '#00f5d4',
+        textCol: '#90e0ef',
+        sub: 'GHOST PROTOCOL // ENCRYPTION 99.9%',
+        stamp: 'UNTRACED',
+        particle: 'grid'
+      }
+    },
+    silent_watchman: {
+      actTitles: ['第一幕：零冤案的紀錄簿', '第二幕：開往冰原的慢車', '第三幕：極光下的氣象站'],
+      captions: [
+        '陳科長將蓋著紅章的流放調令甩在桌上，而你面前那本厚厚的審查紀錄簿，每一頁都乾乾淨淨、沒有一個無辜者的名字。',
+        '綠皮補給列車穿過無垠白雪針葉林，你靠在車窗邊，手裡捧著小語寄來的信紙——上面用蠟筆畫著一顆大大的太陽。',
+        '極北第 7 號氣象觀測站外，風速儀在冰原上緩緩旋轉，翠綠與紫紅色的像素極光在夜空中無聲舞動。'
+      ],
+      theEnd: {
+        bg: '#061712',
+        accent: '#52b788',
+        textCol: '#d8f3dc',
+        sub: 'ARCTIC STATION 07 // ZERO INJUSTICE',
+        stamp: 'CLEAR RECORD',
+        particle: 'aurora'
+      }
+    },
+    winter_survivor: {
+      actTitles: ['第一幕：第七夜的工時卡', '第二幕：融雪走廊的熱湯', '第三幕：第八日的清晨'],
+      captions: [
+        '第七天深夜下班鐘響，你疲憊地揉了揉酸澀的雙眼，在打卡機上打出最後一張工時卡，拖著沉重腳步走進風雪。',
+        '初春融雪的清晨，404B 與 402B 之間的走廊裡，母親與王大姐笑著交換剛煮好的熱湯，小語裹著圍巾在樓梯口曬太陽。',
+        '第八天清晨陽光斜照進監視塔窗戶，你端起熱氣微冒的代用咖啡杯，平靜地按下了終端機的開機鍵。'
+      ],
+      theEnd: {
+        bg: '#121716',
+        accent: '#80ed99',
+        textCol: '#e8e2d0',
+        sub: 'SHIFT DAY 08 // SPRING THAW',
+        stamp: 'SURVIVED',
+        particle: 'sun'
+      }
+    },
+    border_ferryman: {
+      actTitles: ['第一幕：雪夜電纜維修井', '第二幕：貨運車廂的毛毯', '第三幕：界河彼岸的修理鋪'],
+      captions: [
+        '暴雪掩蓋了所有腳印，老周提著手電筒掀開廢棄電纜維修井蓋，你扶著母親與小語沿著地下管線悄然撤離國宅區。',
+        '搖晃的貨運列車木板車廂內，老周替三人蓋上厚毛毯並遞上熱水壺，車門縫隙外是飛逝的雪松林與邊境鐵絲網。',
+        '鄰國邊境小鎮的溫暖清晨，「周氏無線電修理鋪」門口風鈴輕響，老周在櫃檯後溫著羊奶，你在窗邊整理海外報稿。'
+      ],
+      theEnd: {
+        bg: '#0c1d24',
+        accent: '#66e0ff',
+        textCol: '#e0fbfc',
+        sub: 'RIVER BORDER // SHACKLE DISCARDED',
+        stamp: 'CROSSED',
+        particle: 'sun'
+      }
+    },
+    young_hawk: {
+      actTitles: ['第一幕：純金鋼筆的落款', '第二幕：安靜的第一區公寓', '第三幕：黑色呢子大衣'],
+      captions: [
+        '特調處辦公室內，你接過陳科長遞來的純金鋼筆，在偽造的《晨星報》主編認罪書上冷靜簽下了自己的名字。',
+        '氣派卻冷清的第一區幹部公寓內，暖氣恆定在 24°C，小語抱著玩偶獨自坐在寬大沙發上，望著窗外寂靜的街道。',
+        '黃昏雪地裡，你披著筆挺黑色呢子大衣走過昔日舊國宅，身後特警正替 402B 貼上封條；你沒有回頭，指尖摩挲著金筆。'
+      ],
+      theEnd: {
+        bg: '#141218',
+        accent: '#ffd700',
+        textCol: '#e5e5e5',
+        sub: 'SPECIAL INVESTIGATION // FIRST DISTRICT',
+        stamp: 'PROMOTED',
+        particle: 'snow'
+      }
+    },
+    southern_post: {
+      actTitles: ['第一幕：門縫裡的藍色調職信', '第二幕：開往春天的慢車', '第三幕：南溪鎮的綠色郵戳'],
+      captions: [
+        '一封蓋著南溪鎮公章的藍色調職信從門縫塞進 404B，你將審查員工作證與腳鐐解除證明一起鎖進抽屜。',
+        '溫暖明亮的綠皮慢車車廂內，陽光透過車窗灑在木地板上；你站在扶手旁翻閱家書，母親與小語並肩微笑看著窗外田野。',
+        '爬滿藤蔓的南方紅磚郵電所裡，母親在後院菜圃澆水，你坐在陽光灑落的木櫃檯前，替老農蓋下清脆的綠色郵戳。'
+      ],
+      theEnd: {
+        bg: '#112118',
+        accent: '#7dff9b',
+        textCol: '#fefae0',
+        sub: 'NANXI POST OFFICE // SPRING DISPATCH',
+        stamp: 'TRANSFERRED',
+        particle: 'sun'
+      }
+    }
+  };
+
+  if (typeof ENDINGS_DATA !== 'undefined') {
+    Object.keys(V620_ENDINGS).forEach(k => {
+      if (ENDINGS_DATA[k]) {
+        ENDINGS_DATA[k].actTitles = V620_ENDINGS[k].actTitles;
+        ENDINGS_DATA[k].captions = V620_ENDINGS[k].captions;
+      }
+    });
+  }
+
+  // 結尾動畫現在包含 4 個階段：act 0 (第一幕), act 1 (第二幕), act 2 (第三幕), act 3 (專屬 THE END 終章落款)
+  updateEndingCinemaUI = function() {
+    const act = state.endingAnim.act;
+    const key = state.endingAnim.key || 'winter_survivor';
+    const cfg = V620_ENDINGS[key] || V620_ENDINGS.winter_survivor;
+    const data = (typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA[key]) || {};
+
+    const badgeEl = document.getElementById('end-cinema-act-badge');
+    const titleEl = document.getElementById('end-cinema-title');
+    const subEl = document.getElementById('end-cinema-subtitle');
+    const nextBtn = document.getElementById('btn-end-cinema-next');
+
+    if (act < 3) {
+      const romanActs = ['ACT I / III', 'ACT II / III', 'ACT III / III'];
+      if (badgeEl) badgeEl.textContent = romanActs[act];
+      if (titleEl) titleEl.textContent = cfg.actTitles[act] || '';
+      if (subEl) runTypewriter(subEl, cfg.captions[act] || '', 'ending');
+      if (nextBtn) nextBtn.textContent = act === 2 ? '終章落款 ▶' : '下一幕 ▶';
+    } else {
+      if (badgeEl) badgeEl.textContent = 'FINALE // THE END';
+      if (titleEl) titleEl.textContent = `${data.title || ''} — 終章歸檔`;
+      if (subEl) runTypewriter(subEl, `${cfg.theEnd.sub} ｜ 點擊「查看終局檔案」閱覽完整因果紀錄。`, 'ending');
+      if (nextBtn) nextBtn.textContent = '查看終局檔案 ▶';
+    }
+
+    for (let i = 0; i < 3; i++) {
+      const bar = document.getElementById(`end-prog-${i}`);
+      if (bar) bar.style.background = i <= Math.min(2, act) ? 'var(--crt-primary)' : 'transparent';
+    }
+    if (typeof scrollToTopInstant === 'function') scrollToTopInstant();
+  };
+
+  replaceButtonClean('btn-end-cinema-prev', () => {
+    const key = state.endingAnim.key || 'winter_survivor';
+    const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 540 : 480;
+    state.endingAnim.act = Math.max(0, state.endingAnim.act - 1);
+    state.endingAnim.tick = state.endingAnim.act * actTicks + 1;
+    state.endingAnim.staticBurst = 10;
+    updateEndingCinemaUI();
+  });
+
+  replaceButtonClean('btn-end-cinema-next', () => {
+    const key = state.endingAnim.key || 'winter_survivor';
+    const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 540 : 480;
+    if (state.endingAnim.act < 3) {
+      state.endingAnim.act += 1;
+      state.endingAnim.tick = state.endingAnim.act * actTicks + 1;
+      state.endingAnim.staticBurst = 10;
+      updateEndingCinemaUI();
+    } else {
+      if (twTimers.ending) clearInterval(twTimers.ending);
+      triggerEnding(state.endingAnim.key);
+    }
+  });
+
+  // -----------------------------------------------------------------------
+  // E. 原生 640x380 高精細 2x2 點陣精靈與真實 1984 建築/載具渲染系統
+  // -----------------------------------------------------------------------
+  const S = 2; // 2x2 物理像素 = 1 個點陣藝術像素（320x190 邏輯網格直出 640x380 銳利畫布）
+
+  function pRect(ctx, gx, gy, gw, gh, col) {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(gx) * S, Math.round(gy) * S, Math.round(gw) * S, Math.round(gh) * S);
+  }
+
+  function pBox(ctx, gx, gy, gw, gh, fillCol, outCol = '#0b0d10') {
+    pRect(ctx, gx - 1, gy - 1, gw + 2, gh + 2, outCol);
+    pRect(ctx, gx, gy, gw, gh, fillCol);
+  }
+
+  function pSky(ctx, bands) {
+    const bh = Math.ceil(190 / bands.length);
+    bands.forEach((c, idx) => pRect(ctx, 0, idx * bh, 320, bh + 1, c));
+  }
+
+  function pCone(ctx, x1, y1, x2, y2, wb, col) {
+    ctx.save();
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo((x1 - 2) * S, y1 * S);
+    ctx.lineTo((x1 + 2) * S, y1 * S);
+    ctx.lineTo((x2 + wb / 2) * S, y2 * S);
+    ctx.lineTo((x2 - wb / 2) * S, y2 * S);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function pParticles(ctx, t, count, col, vx, vy, sz = 1, maxY = 190) {
+    ctx.fillStyle = col;
+    for (let i = 0; i < count; i++) {
+      const x = ((i * 53 + t * vx + Math.sin(t * 0.035 + i) * 6) % 320 + 320) % 320;
+      const y = ((i * 31 + t * vy) % maxY + maxY) % maxY;
+      ctx.fillRect(Math.round(x) * S, Math.round(y) * S, sz * S, sz * S);
+    }
+  }
+
+  // 2x2 點陣人物精靈（含精細五官、髮絲高光、衣領翻折、扣子、手銬/腳鐐、舊布偶等物件）
+  function drawSpritePerson(ctx, opts) {
+    const {
+      x, y,
+      hair = '#181a20',
+      hairHi = '#2e323d',
+      skin = '#f2c6a0',
+      skinShade = '#d49e75',
+      coat = '#3c4f3d',
+      coatShade = '#253326',
+      pants = '#1b2028',
+      scarf = null,
+      pose = 'stand', // 'stand' | 'sit' | 'walk' | 'run' | 'desk' | 'crouch' | 'back' | 'cuffed_sit'
+      frame = 0,
+      hasShackle = false,
+      holding = null, // 'book' | 'bag' | 'lamp' | 'flag' | 'cup' | 'pen' | 'letter' | 'rifle' | 'doll' | 'newspaper'
+      facing = 1,
+      scale = 1,
+      coughing = false
+    } = opts;
+
+    ctx.save();
+    ctx.translate(Math.round(x) * S, Math.round(y) * S);
+    ctx.scale(facing * scale, scale);
+
+    const breathe = Math.floor(frame / 28) % 2;
+    const step = (pose === 'walk' || pose === 'run') ? (Math.floor(frame / (pose === 'run' ? 4 : 6)) % 2 === 0 ? -3 : 3) : 0;
+    const bob = (pose === 'walk' || pose === 'run') ? (Math.floor(frame / 5) % 2) : breathe;
+    const coughY = (coughing && Math.floor(frame / 11) % 4 === 0) ? 1 : 0;
+
+    if (pose === 'sit' || pose === 'cuffed_sit') {
+      pBox(ctx, -6, -35 + bob + coughY, 12, 6, hair);
+      pRect(ctx, -4, -34 + bob + coughY, 6, 2, hairHi);
+      pBox(ctx, -5, -29 + bob + coughY, 10, 9, skin);
+      pRect(ctx, -5, -22 + bob + coughY, 10, 2, skinShade);
+      pRect(ctx, 2, -26 + bob + coughY, 2, 2, '#111'); // 眼睛
+      pRect(ctx, 2, -26 + bob + coughY, 1, 1, '#fff'); // 眼神微光
+      if (scarf) {
+        pBox(ctx, -6, -20 + bob, 12, 4, scarf);
+        pRect(ctx, 1, -17 + bob, 3, 6, scarf);
+      }
+      pBox(ctx, -6, -16 + bob, 12, 16, coat);
+      pRect(ctx, -6, -16 + bob, 4, 16, coatShade);
+      pBox(ctx, -4, 0, 14, 6, pants);
+      pBox(ctx, 6, 5, 5, 11, pants);
+      pBox(ctx, 6, 15, 7, 3, '#111');
+      if (pose === 'cuffed_sit') {
+        // 連腰手銬與磨紅手腕細節
+        pRect(ctx, 3, -4 + bob, 5, 3, skinShade);
+        pRect(ctx, 4, -5 + bob, 4, 2, '#adb5bd');
+        pRect(ctx, 2, -3 + bob, 2, 2, '#ff6b6b');
+      }
+      if (holding === 'doll') {
+        pBox(ctx, 4, -12 + bob, 6, 7, '#d4a373', '#3d2c24');
+        pRect(ctx, 5, -10 + bob, 1, 1, '#111');
+        pRect(ctx, 8, -10 + bob, 1, 1, '#111');
+        pRect(ctx, 6, -8 + bob, 2, 2, '#e63946'); // 小補丁
+      } else if (holding === 'newspaper') {
+        pBox(ctx, 5, -18 + bob, 8, 10, '#e8e2d0', '#333');
+        pRect(ctx, 7, -16 + bob, 4, 1, '#444');
+        pRect(ctx, 7, -13 + bob, 4, 1, '#444');
+      } else if (holding === 'book') {
+        pBox(ctx, 5, -16 + bob, 8, 6, '#f4eed8', '#333');
+        pRect(ctx, 7, -14 + bob, 4, 1, '#ffb703');
+      }
+    } else if (pose === 'desk') {
+      pBox(ctx, -6, -37 + bob, 12, 6, hair);
+      pRect(ctx, -4, -36 + bob, 6, 2, hairHi);
+      pBox(ctx, -5, -31 + bob, 10, 9, skin);
+      pRect(ctx, 2, -28 + bob, 2, 2, '#111');
+      if (scarf) pBox(ctx, -6, -22 + bob, 12, 4, scarf);
+      pBox(ctx, -6, -18 + bob, 12, 18, coat);
+      pRect(ctx, -6, -18 + bob, 4, 18, coatShade);
+      const armY = -12 + (Math.floor(frame / 7) % 3 === 0 ? -3 : 1);
+      pBox(ctx, 4, armY, 10, 4, coat);
+      pRect(ctx, 13, armY, 3, 3, skin);
+    } else if (pose === 'crouch') {
+      pBox(ctx, -6, -25 + bob + coughY, 12, 6, hair);
+      pBox(ctx, -5, -19 + bob + coughY, 10, 8, skin);
+      pRect(ctx, 2, -16 + bob + coughY, 2, 2, '#111');
+      pBox(ctx, -7, -11 + bob, 14, 11, coat);
+      if (holding === 'doll') {
+        pBox(ctx, 4, -9 + bob, 6, 6, '#d4a373', '#3d2c24');
+        pRect(ctx, 6, -7 + bob, 2, 2, '#e63946');
+      }
+    } else {
+      // 站立 / 行走 / 奔跑 / 背影
+      pBox(ctx, -6, -46 + bob, 12, 7, hair);
+      if (pose !== 'back') {
+        pRect(ctx, -4, -45 + bob, 6, 2, hairHi);
+        pBox(ctx, -5, -39 + bob, 10, 9, skin);
+        pRect(ctx, -5, -32 + bob, 10, 2, skinShade);
+        pRect(ctx, 2, -36 + bob, 2, 2, '#111');
+        pRect(ctx, 2, -36 + bob, 1, 1, '#fff');
+      } else {
+        pBox(ctx, -5, -39 + bob, 10, 9, hair);
+      }
+      if (scarf) {
+        pBox(ctx, -6, -30 + bob, 12, 4, scarf);
+        pRect(ctx, -4, -27 + bob, 3, 7, scarf);
+      }
+      pBox(ctx, -7, -26 + bob, 14, 18, coat);
+      pRect(ctx, -7, -26 + bob, 4, 18, coatShade);
+      if (pose !== 'back') {
+        pRect(ctx, -1, -26 + bob, 3, 17, '#1f2421');
+        pRect(ctx, 0, -22 + bob, 1, 1, '#adb5bd'); // 扣子
+        pRect(ctx, 0, -16 + bob, 1, 1, '#adb5bd');
+      }
+      pBox(ctx, -5 + step, -8, 4, 8, pants);
+      pBox(ctx, 1 - step, -8, 4, 8, pants);
+      pBox(ctx, -5 + step, -1, 6, 3, '#111');
+      pBox(ctx, 1 - step, -1, 6, 3, '#111');
+
+      if (hasShackle) {
+        pRect(ctx, 0 - step, -4, 6, 3, '#ff9f1c');
+        pRect(ctx, 1 - step, -3, 2, 1, '#ff0055');
+        if (Math.floor(frame / 4) % 3 === 0) {
+          pRect(ctx, 6 - step, -6, 2, 2, '#66e0ff');
+          pRect(ctx, 8 - step, -3, 1, 1, '#ffd166');
+        }
+      }
+
+      if (holding === 'book' || holding === 'letter') {
+        pBox(ctx, 5, -24 + bob, 8, 6, holding === 'letter' ? '#90e0ef' : '#f4eed8');
+        pRect(ctx, 7, -22 + bob, 4, 1, '#555');
+        pRect(ctx, 7, -20 + bob, 4, 1, '#555');
+      } else if (holding === 'bag') {
+        pBox(ctx, -11, -22 + bob, 6, 10, '#582f0e');
+        pRect(ctx, -10, -20 + bob, 4, 2, '#ffd166');
+      } else if (holding === 'lamp') {
+        pRect(ctx, 6, -18 + bob, 4, 6, '#ffd166');
+        pRect(ctx, 4, -20 + bob, 8, 10, 'rgba(255, 209, 102, 0.28)');
+      } else if (holding === 'flag') {
+        pRect(ctx, 6, -48 + bob, 2, 36, '#8d6e63');
+        const wave = Math.floor(frame / 5) % 2;
+        pBox(ctx, 8, -48 + bob + wave, 16, 10, '#e63946');
+        pRect(ctx, 12, -45 + bob + wave, 6, 4, '#ffd166');
+      } else if (holding === 'cup') {
+        pBox(ctx, 6, -23 + bob, 4, 5, '#e9ecef');
+        pRect(ctx, 7, -26 + bob, 1, 2, 'rgba(255,255,255,0.6)');
+      } else if (holding === 'pen') {
+        pRect(ctx, 6, -23 + bob, 6, 2, '#ffd166');
+      } else if (holding === 'rifle') {
+        pRect(ctx, -4, -26 + bob, 14, 3, '#111');
+        pRect(ctx, 4, -30 + bob, 2, 8, '#111');
+      }
+    }
+    ctx.restore();
+  }
+
+  // 真實 1984 軍用平頭裝甲押解車（外部視角：駕駛室＋防撞桿＋全封閉無窗鋼板押解艙＋頂部通氣柵＋旋轉警燈）
+  function drawArmoredPrisonTruckExterior(ctx, x, y, t) {
+    // 駕駛艙（左側平頭軍卡車頭）
+    pBox(ctx, x, y + 14, 34, 38, '#2b3642', '#0b0d10');
+    pBox(ctx, x + 3, y + 18, 14, 14, '#8ecae6', '#111'); // 傾斜擋風玻璃
+    pRect(ctx, x + 5, y + 20, 4, 8, 'rgba(255,255,255,0.35)'); // 玻璃反光
+    pBox(ctx, x - 3, y + 44, 38, 8, '#111', '#333'); // 重型防撞保險桿
+    pRect(ctx, x - 2, y + 38, 3, 4, '#ffd166'); // 車頭大燈
+    pCone(ctx, x - 2, y + 40, x - 54, y + 54, 24, 'rgba(255, 243, 176, 0.22)');
+
+    // 後部全封閉鋼板押解艙（鉚接鋼板 + 高位窄通氣鐵柵 + 車尾雙開門閂）
+    pBox(ctx, x + 35, y + 6, 86, 46, '#1b263b', '#0b0d10');
+    // 鋼板鉚釘與接縫
+    pRect(ctx, x + 63, y + 6, 1, 46, '#0f172a');
+    pRect(ctx, x + 92, y + 6, 1, 46, '#0f172a');
+    for (let rx = x + 39; rx <= x + 115; rx += 10) {
+      pRect(ctx, rx, y + 9, 1, 1, '#64748b');
+      pRect(ctx, rx, y + 48, 1, 1, '#64748b');
+    }
+    // 高於視線的窄長通氣鐵柵縫（絕非客車大玻璃窗）
+    pBox(ctx, x + 44, y + 13, 44, 5, '#090d14', '#475569');
+    for (let gx = x + 48; gx <= x + 84; gx += 6) {
+      pRect(ctx, gx, y + 13, 2, 5, '#64748b');
+    }
+    // 車尾雙開鐵門與重型門閂
+    pBox(ctx, x + 98, y + 12, 20, 38, '#243240', '#090d14');
+    pRect(ctx, x + 108, y + 12, 1, 38, '#090d14');
+    pRect(ctx, x + 104, y + 28, 9, 3, '#94a3b8'); // 重型橫向門閂
+
+    // 車頂旋轉紅藍雙色警示燈與擴音喇叭
+    const flash = Math.floor(t / 6) % 2 === 0;
+    pBox(ctx, x + 56, y, 14, 6, flash ? '#ff0055' : '#00bbf9', '#111');
+    pBox(ctx, x + 22, y + 8, 8, 6, '#475569', '#111'); // 擴音喇叭
+
+    // 三軸重型越野輪胎與輪拱
+    [x + 16, x + 56, x + 98].forEach(wx => {
+      pBox(ctx, wx - 2, y + 44, 18, 12, '#0f172a', '#000');
+      pBox(ctx, wx, y + 46, 14, 14, '#111', '#475569');
+      pRect(ctx, wx + 4, y + 50, 6, 6, '#64748b');
+    });
+  }
+
+  // 真實 1984 封閉鋼板囚車內部視角（無吊環、無軟墊椅、鐵皮窄長凳、頂部鐵絲網防爆燈、盡頭鋼筋隔離柵欄門）
+  function drawPrisonTruckInterior(ctx, t) {
+    const shakeY = Math.sin(t * 0.45) * 1.2;
+    ctx.save();
+    ctx.translate(0, Math.round(shakeY) * S);
+
+    // 暗灰色鉚接鋼板車廂內壁與頂棚
+    pRect(ctx, 0, 0, 320, 190, '#161b22');
+    pRect(ctx, 0, 0, 320, 24, '#0d1117');
+    // 垂直鋼板加強筋與鉚釘
+    for (let vx = 18; vx < 310; vx += 46) {
+      pRect(ctx, vx, 24, 4, 108, '#21262d');
+      pRect(ctx, vx + 1, 30, 2, 2, '#484f58');
+      pRect(ctx, vx + 1, 90, 2, 2, '#484f58');
+    }
+
+    // 頂部中央鐵絲網罩防爆燈（隨顛簸晃動昏暗黃光）
+    const lampSway = Math.round(Math.sin(t * 0.12) * 2);
+    pBox(ctx, 152 + lampSway, 24, 16, 8, '#ffd166', '#484f58');
+    pCone(ctx, 160 + lampSway, 32, 160 + lampSway, 136, 140, 'rgba(255, 209, 102, 0.08)');
+
+    // 高處巴掌大的通氣鐵柵縫（透進微弱雪光與排氣黑煙）
+    pBox(ctx, 44, 34, 52, 8, '#90e0ef', '#30363d');
+    for (let gx = 48; gx <= 92; gx += 6) pRect(ctx, gx, 34, 2, 8, '#161b22');
+    pBox(ctx, 224, 34, 52, 8, '#90e0ef', '#30363d');
+    for (let gx = 228; gx <= 272; gx += 6) pRect(ctx, gx, 34, 2, 8, '#161b22');
+
+    // 車廂盡頭鋼筋隔離柵欄門（後方隱約可見背槍看守剪影）
+    pBox(ctx, 128, 38, 64, 94, '#090c10', '#30363d');
+    drawSpritePerson(ctx, { x: 162, y: 128, hair: '#0b0d10', coat: '#161b22', coatShade: '#0d1117', holding: 'rifle', frame: t });
+    for (let bx = 134; bx <= 186; bx += 8) {
+      pRect(ctx, bx, 38, 2, 94, '#484f58');
+    }
+    pRect(ctx, 128, 78, 64, 3, '#484f58');
+
+    // 兩側焊死在鋼板上的冷軋鐵皮窄長凳（絕非軟墊沙發）
+    pBox(ctx, 16, 106, 106, 6, '#30363d', '#0d1117');
+    pRect(ctx, 32, 112, 4, 20, '#21262d');
+    pRect(ctx, 96, 112, 4, 20, '#21262d');
+
+    pBox(ctx, 198, 106, 106, 6, '#30363d', '#0d1117');
+    pRect(ctx, 218, 112, 4, 20, '#21262d');
+    pRect(ctx, 282, 112, 4, 20, '#21262d');
+
+    // 壓花鋼板地板
+    pRect(ctx, 0, 132, 320, 58, '#0d1117');
+    for (let fx = 12; fx < 310; fx += 24) {
+      pRect(ctx, fx, 146, 8, 2, '#21262d');
+    }
+    ctx.restore();
+  }
+
+  // 1984 綠皮客運慢車車廂（僅用於「南方郵電所」與「沉默的守望者」，無現代智慧型手機）
+  function draw1984PassengerTrain(ctx, t, skyCol, farCol, midCol, isSunny = false) {
+    pRect(ctx, 0, 22, 320, 74, skyCol);
+    if (isSunny) {
+      pRect(ctx, 252, 30, 16, 16, '#fff3b0');
+      pRect(ctx, 249, 27, 22, 22, 'rgba(255, 243, 176, 0.25)');
+    }
+    for (let i = 0; i < 8; i++) {
+      const bx = ((i * 52 - t * 0.45) % 380 + 380) % 380 - 30;
+      const bh = 22 + (i % 3) * 11;
+      pRect(ctx, bx, 96 - bh, 42, bh, farCol);
+    }
+    const poleX = 320 - ((t * 3.8) % 380);
+    pRect(ctx, poleX, 22, 4, 74, midCol);
+    pRect(ctx, poleX - 7, 32, 18, 2, midCol);
+    pRect(ctx, 0, 88, 320, 8, midCol);
+
+    // 車廂頂棚、通風口與行李架
+    pRect(ctx, 0, 0, 320, 24, '#3d362e');
+    pRect(ctx, 0, 22, 320, 3, '#221e19');
+    pRect(ctx, 24, 15, 72, 2, '#8d6e63'); // 行李架
+    pBox(ctx, 42, 8, 22, 7, '#582f0e', '#111'); // 舊皮箱
+    pRect(ctx, 220, 15, 72, 2, '#8d6e63');
+    pBox(ctx, 240, 9, 18, 6, '#6c584c', '#111'); // 帆布包
+
+    pRect(ctx, 0, 24, 18, 72, '#544b40');
+    pRect(ctx, 102, 24, 26, 72, '#544b40');
+    pRect(ctx, 216, 24, 24, 72, '#544b40');
+    pRect(ctx, 302, 24, 18, 72, '#544b40');
+
+    pBox(ctx, 108, 36, 14, 18, '#e8e2d0', '#2b2620');
+    pRect(ctx, 112, 40, 6, 6, '#e63946');
+
+    pRect(ctx, 16, 28, 288, 2, '#9e9e9e');
+    for (let rx = 36; rx <= 284; rx += 38) {
+      const sway = Math.round(Math.sin(t * 0.08 + rx) * 2);
+      pRect(ctx, rx, 30, 2, 6, '#757575');
+      pBox(ctx, rx - 2 + sway, 36, 6, 6, 'transparent', '#dcdcdc');
+    }
+
+    pRect(ctx, 0, 96, 320, 26, '#36322f');
+    pRect(ctx, 0, 122, 320, 68, '#4d4843');
+    if (isSunny) {
+      const shift = Math.round(Math.sin(t * 0.02) * 8);
+      pRect(ctx, 30 + shift, 128, 56, 36, 'rgba(255, 248, 210, 0.22)');
+      pRect(ctx, 140 + shift, 128, 56, 36, 'rgba(255, 248, 210, 0.22)');
+    }
+    pBox(ctx, 18, 96, 84, 24, '#2b5b84', '#16324a');
+    pRect(ctx, 18, 114, 84, 6, '#1d3f5c');
+    pBox(ctx, 216, 96, 86, 24, '#2b5b84', '#16324a');
+    pRect(ctx, 216, 114, 86, 6, '#1d3f5c');
+  }
+
+  function drawWorkstation1984(ctx, t, alertMode = false, sunnyOutside = false) {
+    pRect(ctx, 0, 0, 320, 190, '#121816');
+    for (let wy = 16; wy < 110; wy += 16) pRect(ctx, 0, wy, 320, 1, '#1b2421');
+    pBox(ctx, 26, 20, 108, 68, sunnyOutside ? '#8ecae6' : '#0b192c', '#2b3330');
+    if (sunnyOutside) {
+      pRect(ctx, 106, 28, 14, 14, '#fff3b0');
+    } else {
+      pParticles(ctx, t, 24, '#dceefb', 0.3, 0.7, 1, 88);
+    }
+    pRect(ctx, 79, 20, 3, 68, '#2b3330');
+    pRect(ctx, 26, 53, 108, 3, '#2b3330');
+
+    pBox(ctx, 16, 110, 288, 56, '#332922', '#1a1410');
+    // 1984 深凸面 CRT 顯示器 + 獨立機械鍵盤 + 撥盤電話 + 橡皮印章
+    pBox(ctx, 172, 58, 72, 52, '#434a46', '#1e2220');
+    const scrCol = alertMode ? (Math.floor(t / 6) % 2 === 0 ? '#800f2f' : '#d90429') : '#062612';
+    pRect(ctx, 179, 64, 58, 36, scrCol);
+    pRect(ctx, 168, 110, 80, 14, alertMode ? 'rgba(217, 4, 41, 0.25)' : 'rgba(56, 176, 0, 0.18)');
+    pRect(ctx, 184, 70, 36, 2, alertMode ? '#fff' : '#38b000');
+    pRect(ctx, 184, 77, 46, 2, alertMode ? '#ffd166' : '#70e000');
+    pRect(ctx, 184, 84, 28, 2, alertMode ? '#fff' : '#38b000');
+    pBox(ctx, 178, 112, 56, 6, '#6c757d', '#111'); // 機械鍵盤
+    pBox(ctx, 132, 100, 24, 10, '#e8e2d0', '#333'); // 審查卷宗
+    pBox(ctx, 252, 98, 10, 12, '#d90429', '#111'); // 紅印章
+    pBox(ctx, 270, 96, 16, 14, '#212529', '#000'); // 撥盤電話
+    pRect(ctx, 275, 101, 6, 6, '#e9ecef');
+  }
+
+  function drawHome404B1984(ctx, t, warmFire = true, snowOutside = true) {
+    pRect(ctx, 0, 0, 320, 190, '#1c1613');
+    for (let wy = 18; wy < 122; wy += 18) pRect(ctx, 0, wy, 320, 1, '#261e1a');
+    pBox(ctx, 32, 22, 76, 62, snowOutside ? '#0f2537' : '#8ecae6', '#4a3b32');
+    if (snowOutside) pParticles(ctx, t, 18, '#e0fbfc', -0.4, 0.6, 1, 84);
+    pRect(ctx, 69, 22, 3, 62, '#4a3b32');
+    pRect(ctx, 32, 52, 76, 3, '#4a3b32');
+    // 窗台玻璃罐與枯枝
+    pBox(ctx, 38, 74, 8, 10, '#a8dadc', '#2b3330');
+    pRect(ctx, 41, 66, 2, 10, '#582f0e');
+
+    pBox(ctx, 208, 48, 72, 74, '#4a352b', '#221712');
+    pRect(ctx, 224, 76, 40, 46, '#120d0b');
+    if (warmFire) {
+      const flk = Math.floor(t / 4) % 3;
+      pRect(ctx, 230, 96 - flk * 2, 28, 26 + flk * 2, '#f77f00');
+      pRect(ctx, 236, 103 - flk, 16, 19 + flk, '#fcbf49');
+      pRect(ctx, 192, 122, 104, 24, 'rgba(247, 127, 0, 0.16)');
+    } else {
+      pRect(ctx, 228, 116, 32, 6, '#555');
+    }
+    pRect(ctx, 0, 122, 320, 68, '#2c211b');
+    pBox(ctx, 88, 96, 76, 26, '#583e2e', '#261a12');
+  }
+
+  // -----------------------------------------------------------------------
+  // F. 開頭四幕原生 640x380 像素電影渲染
+  // -----------------------------------------------------------------------
+  renderCutsceneCanvas = function() {
+    const canvas = document.getElementById('cutscene-canvas');
+    if (!canvas || document.getElementById('intro-stage-cutscene').classList.contains('hidden')) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    if (!state.cutscene.paused) {
+      state.cutscene.tick++;
+      if (state.cutscene.tick % 520 === 0 && state.cutscene.act < 3) {
+        state.cutscene.act++;
+        updateCutsceneUI();
+      }
+    }
+
+    const t = state.cutscene.tick;
+    const act = state.cutscene.act;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+
+    if (act === 0) {
+      // ACT I: 1984 輪轉印刷機（捲紙軸＋鉛字架＋封條）與被押解的林默
+      pSky(ctx, ['#0b0e14', '#161b26', '#212838']);
+      pRect(ctx, 0, 126, 320, 64, '#1b1f26');
+      pBox(ctx, 22, 32, 122, 94, '#2b303a', '#111');
+      // 輪轉印刷機與巨型捲紙軸
+      pBox(ctx, 40, 52, 74, 58, '#495057', '#1a1d24');
+      pBox(ctx, 48, 60, 20, 20, '#f8f9fa', '#333'); // 捲紙軸
+      pRect(ctx, 56, 68, 4, 4, '#111');
+      pRect(ctx, 50, 74, 60, 8, '#ffd166'); // SEALED 封條
+      pRect(ctx, 54, 76, 52, 3, '#d90429');
+      const flk = Math.floor(t / 4) % 2;
+      pRect(ctx, 88, 92 - flk * 3, 22, 18 + flk * 3, '#f77f00');
+      pRect(ctx, 152, 122, 10, 4, '#e8e2d0'); // 踩髒的記者採訪本
+      pParticles(ctx, t, 22, '#f8f9fa', 0.9, -0.4, 2, 125);
+      drawSpritePerson(ctx, { x: 178, y: 128, hair: '#111', coat: '#1b263b', holding: 'rifle', pose: 'walk', frame: t });
+      drawSpritePerson(ctx, { x: 214, y: 128, coat: '#3c4f3d', pose: 'walk', facing: -1, frame: t });
+      drawSpritePerson(ctx, { x: 248, y: 128, hair: '#111', coat: '#1b263b', pose: 'walk', frame: t });
+    } else if (act === 1) {
+      // ACT II: 國宅 404B，小語抱著舊布偶輕咳、桌上藥瓶與紅字催租單
+      drawHome404B1984(ctx, t, true, true);
+      pBox(ctx, 112, 88, 8, 8, '#4cc9f0', '#111');
+      pBox(ctx, 128, 92, 16, 4, '#ff4d4d', '#111');
+      drawSpritePerson(ctx, { x: 66, y: 118, hair: '#4a4e69', coat: '#6d597a', pose: 'sit', frame: t });
+      drawSpritePerson(ctx, { x: 174, y: 122, hair: '#5c4033', coat: '#e6ccb2', scarf: '#f28482', pose: 'crouch', holding: 'doll', coughing: true, frame: t });
+    } else if (act === 2) {
+      // ACT III: 審訊室陳科長推協議書，林默記者證與斷筆尖鋼筆，右下角電子腳鐐特寫
+      pSky(ctx, ['#14181d', '#1e242b', '#283038']);
+      pRect(ctx, 0, 126, 320, 64, '#1b2026');
+      pBox(ctx, 76, 98, 168, 28, '#3d444d', '#111');
+      pBox(ctx, 146, 92, 26, 6, '#f8f9fa', '#111');
+      pBox(ctx, 122, 94, 14, 4, '#90e0ef', '#111'); // 被沒收的記者證
+      drawSpritePerson(ctx, { x: 112, y: 126, hair: '#adb5bd', coat: '#2b2d42', frame: t });
+      drawSpritePerson(ctx, { x: 204, y: 126, coat: '#3c4f3d', hasShackle: true, facing: -1, frame: t });
+      pBox(ctx, 236, 134, 68, 38, '#0b1318', '#ff4d4d');
+      pRect(ctx, 244, 154, 52, 8, '#495057');
+      pRect(ctx, 262, 152, 16, 12, '#ff9f1c');
+      pRect(ctx, 267, 155, 6, 6, Math.floor(t / 8) % 2 === 0 ? '#ff0055' : '#66e0ff');
+    } else {
+      // ACT IV: 雪夜長橋通往中央監視塔
+      pSky(ctx, ['#070d17', '#0f1c2e', '#1a2d47']);
+      pBox(ctx, 218, 20, 44, 108, '#1b263b', '#090d14');
+      pBox(ctx, 210, 14, 60, 12, '#2b3a4a', '#090d14');
+      pRect(ctx, 234, 17, 12, 5, '#ff4d4d');
+      pCone(ctx, 240, 20, 110 + Math.sin(t * 0.03) * 65, 130, 68, 'rgba(255, 248, 200, 0.17)');
+      pRect(ctx, 0, 128, 320, 62, '#cad2c5');
+      pRect(ctx, 0, 124, 320, 4, '#4a4e69');
+      drawSpritePerson(ctx, { x: 64 + Math.min(115, t * 0.24), y: 128, coat: '#3c4f3d', scarf: '#6c757d', pose: 'walk', hasShackle: true, frame: t });
+      pParticles(ctx, t, 52, '#ffffff', -1.4, 1.1, 1);
+    }
+
+    // 細掃描線與電影黑邊壓條
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let sy = 0; sy < h; sy += 4) ctx.fillRect(0, sy, w, 1);
+    ctx.fillStyle = '#050806';
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillRect(0, h - 26, w, 26);
+
+    const roman = ['ACT I / IV', 'ACT II / IV', 'ACT III / IV', 'ACT IV / IV'][act] || 'ACT I / IV';
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillText(`${roman} // 1984 ARCHIVE REEL — #NA-404-771`, 14, 16);
+    ctx.fillStyle = '#a8dadc';
+    ctx.fillText(V620_INTRO_ACTS[act].title, 14, h - 9);
+    ctx.restore();
+  };
+
+  // -----------------------------------------------------------------------
+  // G. 結局三幕 + 第四幕專屬 THE END 終章落款原生 640x380 像素渲染
+  // -----------------------------------------------------------------------
+  function drawEndingFinaleCard(ctx, key, t) {
+    const cfg = (V620_ENDINGS[key] || V620_ENDINGS.winter_survivor).theEnd;
+    const data = (typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA[key]) || {};
+
+    pRect(ctx, 0, 0, 320, 190, cfg.bg);
+
+    // 依結局氛圍繪製專屬背景動態微粒
+    if (cfg.particle === 'snow') {
+      pParticles(ctx, t, 46, 'rgba(220, 238, 251, 0.55)', -0.7, 0.8, 1);
+    } else if (cfg.particle === 'embers') {
+      pParticles(ctx, t, 42, 'rgba(255, 183, 3, 0.72)', 0.3, -0.8, 1);
+    } else if (cfg.particle === 'flyers') {
+      pParticles(ctx, t, 34, 'rgba(248, 249, 250, 0.65)', 0.4, 0.6, 2);
+    } else if (cfg.particle === 'aurora') {
+      for (let ax = 0; ax < 320; ax += 6) {
+        const wv = Math.sin(ax * 0.045 + t * 0.04) * 14;
+        pRect(ctx, ax, 24 + wv, 6, 26, ax % 12 === 0 ? 'rgba(82, 183, 136, 0.35)' : 'rgba(181, 23, 158, 0.28)');
+      }
+    } else if (cfg.particle === 'sun') {
+      pParticles(ctx, t, 32, 'rgba(255, 243, 176, 0.48)', 0.2, -0.3, 1);
+    } else {
+      for (let gx = 16; gx < 320; gx += 24) pRect(ctx, gx, 20, 1, 150, 'rgba(255,255,255,0.05)');
+      for (let gy = 20; gy < 170; gy += 24) pRect(ctx, 16, gy, 288, 1, 'rgba(255,255,255,0.05)');
+    }
+
+    // 雙層復古外框
+    pBox(ctx, 26, 26, 268, 138, 'rgba(0, 0, 0, 0.42)', cfg.accent);
+    pBox(ctx, 30, 30, 260, 130, 'transparent', 'rgba(255, 255, 255, 0.18)');
+
+    // 繪製高精細「THE END」像素大字 + 劇情副標 + 右下角印章
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 54px Courier New';
+    ctx.fillText('THE END', 324, 178);
+    ctx.fillStyle = cfg.textCol;
+    ctx.fillText('THE END', 320, 174);
+
+    // 裝飾分隔線
+    ctx.fillStyle = cfg.accent;
+    ctx.fillRect(140, 196, 360, 3);
+
+    // 劇情專屬副標與結局名稱
+    ctx.fillStyle = cfg.accent;
+    ctx.font = 'bold 15px Courier New';
+    ctx.fillText(cfg.sub, 320, 228);
+
+    ctx.fillStyle = '#e8e2d0';
+    ctx.font = 'bold 16px Courier New';
+    ctx.fillText(data.title || '', 320, 256);
+
+    // 右下角傾斜印章
+    ctx.translate(492, 282);
+    ctx.rotate(-0.14);
+    ctx.strokeStyle = cfg.accent;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-68, -16, 136, 30);
+    ctx.fillStyle = cfg.accent;
+    ctx.font = 'bold 14px Courier New';
+    ctx.fillText(cfg.stamp, 0, 4);
+    ctx.restore();
+  }
+
+  renderEndingCinemaCanvas = function() {
+    const canvas = document.getElementById('ending-cinema-canvas');
+    if (!canvas || !state.endingAnim.active) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const key = state.endingAnim.key || 'winter_survivor';
+    const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 540 : 480;
+
+    state.endingAnim.tick++;
+    if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 3) {
+      state.endingAnim.act++;
+      state.endingAnim.staticBurst = 12;
+      updateEndingCinemaUI();
+    }
+
+    const t = state.endingAnim.tick;
+    const act = state.endingAnim.act;
+    const data = (typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA[key]) || {};
+    const sisHp = state.family ? state.family.sisHealth : 70;
+    const sisHealthy = sisHp >= 65;
+    const hasBribe = (state.totalBribesTaken || 0) >= 1;
+    const hasRebel = (state.stats && state.stats.rebelSignalsSent >= 2) || (state.moralAllowedCount >= 2);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+
+    if (act === 3) {
+      drawEndingFinaleCard(ctx, key, t);
+    } else if (key === 'harmony_zero') {
+      if (act === 0) {
+        // 真實 1984 軍用平頭裝甲押解車包圍國宅樓下，母親遺落毛線手套在雪地車輪印旁
+        pSky(ctx, ['#090d16', '#141c2b', '#1f293d']);
+        pRect(ctx, 0, 128, 320, 62, '#cad2c5');
+        pBox(ctx, 18, 24, 84, 104, '#2b303a', '#111');
+        pRect(ctx, 38, 48, 18, 24, '#ff4d4d');
+        drawArmoredPrisonTruckExterior(ctx, 178, 70, t);
+        drawSpritePerson(ctx, { x: 112, y: 128, hair: '#4a4e69', coat: '#6d597a', frame: t }); // 母親被攔在警戒線外
+        pRect(ctx, 134, 134, 5, 4, '#e63946'); // 雪地裡遺落的毛線手套
+        drawSpritePerson(ctx, { x: 146, y: 128, coat: '#3c4f3d', hasShackle: true, frame: t });
+        drawSpritePerson(ctx, { x: 164, y: 128, hair: '#111', coat: '#1b263b', holding: 'rifle', frame: t });
+        pParticles(ctx, t, 46, '#ffffff', -1.2, 1.0, 1);
+      } else if (act === 1) {
+        // 真實全封閉鉚接鋼板押解車內部（無吊環、無軟墊椅、鐵長凳、頂部網罩燈、後方鋼筋看守門）
+        drawPrisonTruckInterior(ctx, t);
+        drawSpritePerson(ctx, { x: 46, y: 106, coat: '#415a77', pose: 'cuffed_sit', frame: t });
+        drawSpritePerson(ctx, { x: 84, y: 106, coat: '#3c4f3d', pose: 'cuffed_sit', frame: t }); // 林默低頭看連腰手銬
+        drawSpritePerson(ctx, { x: 234, y: 106, coat: '#2b3a4a', pose: 'cuffed_sit', facing: -1, frame: t });
+        drawSpritePerson(ctx, { x: 272, y: 106, coat: '#334155', pose: 'cuffed_sit', facing: -1, frame: t });
+      } else {
+        // 極北第七號瀝青礦區（井架天輪 + 窄軌 + V型翻斗礦車）
+        pSky(ctx, ['#101620', '#1c2533', '#293547']);
+        pRect(ctx, 0, 122, 320, 68, '#8da9c4');
+        pRect(ctx, 0, 122, 320, 3, '#334155'); // 窄軌鋼軌
+        pBox(ctx, 236, 22, 22, 100, '#0d131a', '#05070a');
+        pBox(ctx, 228, 16, 38, 10, '#1b263b', '#05070a');
+        pCone(ctx, 247, 22, 130 + Math.sin(t * 0.025) * 70, 126, 75, 'rgba(255, 248, 200, 0.18)');
+        const mx = 46 + ((t * 0.35) % 140);
+        drawSpritePerson(ctx, { x: mx, y: 122, coat: '#4a5568', pose: 'walk', hasShackle: true, frame: t });
+        pBox(ctx, mx + 14, 102, 34, 18, '#2d3748', '#111'); // 裝滿瀝青礦石的翻斗車
+        pRect(ctx, mx + 16, 99, 30, 4, '#0f172a');
+        pBox(ctx, mx + 18, 118, 8, 8, '#111', '#555');
+        pBox(ctx, mx + 36, 118, 8, 8, '#111', '#555');
+        pParticles(ctx, t, 68, '#f0f4f8', -1.9, 1.2, 1);
+      }
+    } else if (key === 'family_perished') {
+      if (act === 0) {
+        drawHome404B1984(ctx, t, false, true);
+        pBox(ctx, 114, 90, 18, 5, '#e8e2d0', '#333'); // 未兌換藥券
+        pBox(ctx, 138, 126, 7, 7, '#d4a373', '#3d2c24'); // 地板掉落的舊布偶
+        pRect(ctx, 140, 128, 2, 2, '#e63946');
+        pParticles(ctx, t, 36, '#cfe8f3', -0.7, 0.8, 1);
+      } else if (act === 1) {
+        pSky(ctx, ['#070c14', '#0e1726', '#162338']);
+        pRect(ctx, 0, 128, 320, 62, '#cad2c5');
+        pRect(ctx, 76, 36, 4, 92, '#4a4e69');
+        pRect(ctx, 71, 32, 14, 6, '#ffd166');
+        pCone(ctx, 78, 38, 78, 130, 64, 'rgba(255, 209, 102, 0.16)');
+        const wx = 86 + Math.min(110, t * 0.28);
+        drawSpritePerson(ctx, { x: wx, y: 128, coat: '#2f3e46', scarf: '#6c757d', pose: 'walk', frame: t });
+        pBox(ctx, wx + 12, 123, 8, 6, '#d4a373', '#111'); // 滑落雪地的牛皮紙藥袋
+        pRect(ctx, wx + 22, 126, 4, 3, '#4cc9f0'); // 散落的藥盒
+        pParticles(ctx, t, 48, '#ffffff', -0.8, 1.0, 1);
+      } else {
+        drawWorkstation1984(ctx, t, false, false);
+        drawSpritePerson(ctx, { x: 158, y: 116, coat: '#2b303a', pose: 'desk', frame: t });
+        pRect(ctx, 154, 102, 4, 4, '#ffd166');
+      }
+    } else if (key === 'rebellion_victory') {
+      if (act === 0) {
+        drawWorkstation1984(ctx, t, false, false);
+        pRect(ctx, 179, 64, 58, 36, '#ffb703');
+        pRect(ctx, 184, 72, 48, 3, '#fff');
+        pRect(ctx, 184, 82, 42, 3, '#fff');
+        drawSpritePerson(ctx, { x: 158, y: 116, coat: '#3c4f3d', pose: 'desk', frame: t });
+        pParticles(ctx, t, 28, '#ffd166', 0.3, -0.9, 1);
+      } else if (act === 1) {
+        pSky(ctx, ['#1d1e2c', '#3d2c3e', '#7f4f24']);
+        pRect(ctx, 0, 126, 320, 64, '#343a40');
+        pBox(ctx, 24, 34, 66, 92, '#1d202f', '#0b0d10');
+        pBox(ctx, 230, 42, 68, 84, '#1d202f', '#0b0d10');
+        pRect(ctx, 138, 118, 44, 8, '#6c757d');
+        drawSpritePerson(ctx, { x: 108, y: 126, coat: '#457b9d', holding: 'flag', pose: 'walk', frame: t });
+        drawSpritePerson(ctx, { x: 196, y: 126, coat: '#3c4f3d', pose: 'walk', frame: t });
+        if (hasRebel) pBox(ctx, 116, 78, 18, 10, '#e63946', '#ffd166');
+        pParticles(ctx, t, 34, '#ff9f1c', 0.5, -1.0, 1);
+      } else {
+        pSky(ctx, ['#62b6cb', '#bee9e8', '#cae9ff']);
+        pRect(ctx, 256, 24, 18, 18, '#ffb703');
+        pRect(ctx, 0, 128, 320, 62, '#80b918');
+        drawSpritePerson(ctx, { x: 104, y: 128, hair: '#4a4e69', coat: '#6d597a', frame: t });
+        drawSpritePerson(ctx, {
+          x: 158 + Math.sin(t * 0.08) * 26,
+          y: 128,
+          hair: '#5c4033',
+          coat: '#f28482',
+          pose: sisHealthy ? 'run' : 'walk',
+          scale: 0.88,
+          frame: t
+        });
+      }
+    } else if (key === 'truth_martyr') {
+      if (act === 0) {
+        drawWorkstation1984(ctx, t, true, false);
+        pRect(ctx, 26, 44, 146, 2, '#ff0055');
+        pRect(ctx, 26, 62, 146, 2, '#ff0055');
+        drawSpritePerson(ctx, { x: 158, y: 116, coat: '#3c4f3d', pose: 'desk', frame: t });
+        pParticles(ctx, t, 32, '#ffbe0b', 0.6, -1.1, 1);
+      } else if (act === 1) {
+        pSky(ctx, ['#0d0a0f', '#1c1520', '#2d1e2f']);
+        pRect(ctx, 0, 128, 320, 62, '#211d24');
+        drawSpritePerson(ctx, { x: 84, y: 128, coat: '#4a4e69', holding: 'lamp', frame: t });
+        drawSpritePerson(ctx, { x: 148, y: 128, coat: '#6d597a', holding: 'flag', frame: t });
+        drawSpritePerson(ctx, { x: 212, y: 128, coat: '#3d405b', holding: 'lamp', frame: t });
+        pParticles(ctx, t, 52, '#f8f9fa', 0.4, 0.7, 2);
+      } else {
+        pSky(ctx, ['#1b1b2f', '#272744', '#34345c']);
+        pRect(ctx, 0, 132, 320, 58, '#4a4e69');
+        pBox(ctx, 118, 48, 84, 84, 'rgba(144, 224, 239, 0.24)', '#90e0ef');
+        pBox(ctx, 136, 74, 48, 36, '#434a46', '#111');
+        pRect(ctx, 142, 79, 36, 22, '#062612');
+        pRect(ctx, 146, 84, 26, 2, '#70e000');
+        pRect(ctx, 154, 88, 3, 3, '#111');
+        drawSpritePerson(ctx, { x: 86, y: 132, coat: '#9a8c98', frame: t });
+        drawSpritePerson(ctx, { x: 234, y: 132, coat: '#c9ada7', facing: -1, frame: t });
+      }
+    } else if (key === 'loyal_director') {
+      if (act === 0) {
+        pSky(ctx, ['#141418', '#1f1f26', '#2a2a33']);
+        pRect(ctx, 0, 128, 320, 62, '#18181f');
+        pBox(ctx, 56, 102, 208, 26, '#3d251e', '#111');
+        drawSpritePerson(ctx, { x: 144, y: 102, coat: '#0b090a', scarf: '#ffd166', frame: t });
+        drawSpritePerson(ctx, { x: 212, y: 106, hair: '#adb5bd', coat: '#2b2d42', facing: -1, frame: t });
+      } else if (act === 1) {
+        drawHome404B1984(ctx, t, true, false);
+        drawSpritePerson(ctx, { x: 174, y: 118, hair: '#5c4033', coat: '#e07a5f', pose: 'sit', holding: 'doll', frame: t });
+        drawSpritePerson(ctx, { x: 96, y: 122, hair: '#4a4e69', coat: '#6d597a', pose: 'back', frame: t });
+      } else {
+        pSky(ctx, ['#080f21', '#0f1d3d', '#182b59']);
+        for (let sx = 28; sx <= 248; sx += 54) {
+          pBox(ctx, sx, 26, 44, 28, '#062612', '#2b3a4a');
+          pRect(ctx, sx + 4, 32, 28, 2, '#38b000');
+          pBox(ctx, sx, 62, 44, 28, '#062612', '#2b3a4a');
+          pRect(ctx, sx + 4, 68, 32, 2, '#ffb703');
+        }
+        pRect(ctx, 0, 130, 320, 60, '#1c2541');
+        drawSpritePerson(ctx, { x: 160, y: 130, coat: '#0b090a', pose: 'back', frame: t });
+      }
+    } else if (key === 'black_gold_tycoon') {
+      if (act === 0) {
+        drawHome404B1984(ctx, t, true, true);
+        pBox(ctx, 106, 86, 28, 10, '#582f0e', '#111');
+        pRect(ctx, 142, 92, 8, 3, '#ffd166');
+        drawSpritePerson(ctx, { x: 78, y: 122, coat: '#3c4f3d', holding: 'bag', frame: t });
+      } else if (act === 1) {
+        pSky(ctx, ['#08121e', '#0f2036', '#193252']);
+        pRect(ctx, 0, 118, 320, 72, '#1b263b');
+        // 前傾式破冰貨輪船艏 + 煙囪黑煙
+        pBox(ctx, 44, 68, 232, 50, '#2b2d42', '#0b0d10');
+        pBox(ctx, 78, 44, 48, 24, '#415a77', '#0b0d10');
+        pBox(ctx, 92, 32, 12, 12, '#111', '#475569');
+        pParticles(ctx, t, 14, 'rgba(100, 116, 139, 0.55)', -1.2, -0.6, 3, 40);
+        drawSpritePerson(ctx, { x: 168, y: 68, coat: '#3c4f3d', frame: t });
+        drawSpritePerson(ctx, { x: 192, y: 68, hair: '#4a4e69', coat: '#6d597a', frame: t });
+        drawSpritePerson(ctx, { x: 214, y: 72, hair: '#5c4033', coat: '#f28482', scale: 0.85, frame: t });
+        pParticles(ctx, t, 44, '#e0fbfc', -1.8, 0.9, 1);
+      } else {
+        pSky(ctx, ['#48cae4', '#90e0ef', '#caf0f8']);
+        pRect(ctx, 252, 22, 18, 18, '#ffd166');
+        pRect(ctx, 0, 126, 320, 64, '#52b788');
+        pBox(ctx, 28, 46, 98, 80, '#f8f9fa', '#adb5bd');
+        pBox(ctx, 22, 38, 110, 10, '#e76f51', '#9e2a2b');
+        pRect(ctx, 144, 118, 8, 8, '#e63946');
+        pRect(ctx, 164, 118, 8, 8, '#e63946');
+        drawSpritePerson(ctx, { x: 194, y: 120, hair: '#4a4e69', coat: '#6d597a', pose: 'sit', frame: t });
+        drawSpritePerson(ctx, { x: 242 + Math.sin(t * 0.07) * 18, y: 126, hair: '#5c4033', coat: '#f28482', pose: 'run', scale: 0.88, frame: t });
+      }
+    } else if (key === 'double_agent_ghost') {
+      if (act === 0) {
+        drawWorkstation1984(ctx, t, false, true);
+        drawSpritePerson(ctx, { x: 114, y: 118, coat: '#1b263b', frame: t });
+        drawSpritePerson(ctx, { x: 68, y: 118, hair: '#adb5bd', coat: '#2b2d42', frame: t });
+      } else if (act === 1) {
+        drawWorkstation1984(ctx, t, false, false);
+        pRect(ctx, 179, 64, 58, 36, '#03045e');
+        pRect(ctx, 184, 71, 42, 2, '#00f5d4');
+        pRect(ctx, 184, 80, 34, 2, '#00bbf9');
+        pRect(ctx, 184, 89, 46, 2, '#00f5d4');
+        drawSpritePerson(ctx, { x: 158, y: 116, coat: '#2b2d42', pose: 'desk', frame: t });
+      } else {
+        pSky(ctx, ['#0d1b2a', '#1b263b', '#2b3a4a']);
+        pRect(ctx, 0, 130, 320, 60, '#090d14');
+        pBox(ctx, 116, 26, 88, 104, '#2b2d42', '#090d14');
+        pRect(ctx, 126, 36, 68, 56, '#457b9d');
+        pBox(ctx, 48, 114, 224, 8, '#0b132b', '#00f5d4');
+        pRect(ctx, 50, 116, 218, 4, '#00f5d4');
+      }
+    } else if (key === 'silent_watchman') {
+      if (act === 0) {
+        drawWorkstation1984(ctx, t, false, false);
+        pBox(ctx, 96, 98, 28, 12, '#f8f9fa', '#111');
+        pRect(ctx, 102, 101, 14, 4, '#d90429');
+        drawSpritePerson(ctx, { x: 72, y: 118, hair: '#adb5bd', coat: '#2b2d42', frame: t });
+      } else if (act === 1) {
+        // 1984 綠皮慢車車廂（無現代智慧型手機）
+        draw1984PassengerTrain(ctx, t, '#caf0f8', '#90e0ef', '#2d6a4f', true);
+        drawSpritePerson(ctx, { x: 64, y: 102, coat: '#3c4f3d', pose: 'sit', holding: 'book', frame: t });
+        drawSpritePerson(ctx, { x: 248, y: 102, hair: '#adb5bd', coat: '#6c584c', pose: 'sit', holding: 'newspaper', facing: -1, frame: t });
+      } else {
+        pSky(ctx, ['#04120e', '#081c15', '#0d2b20']);
+        for (let ax = 0; ax < 320; ax += 6) {
+          const wave = Math.sin(ax * 0.045 + t * 0.04) * 14;
+          pRect(ctx, ax, 22 + wave, 6, 24, ax % 12 === 0 ? 'rgba(82, 183, 136, 0.55)' : 'rgba(181, 23, 158, 0.45)');
+        }
+        pRect(ctx, 0, 126, 320, 64, '#d8f3dc');
+        pBox(ctx, 86, 72, 78, 54, '#582f0e', '#261406');
+        pRect(ctx, 104, 88, 22, 16, '#ffd166');
+        pRect(ctx, 110, 91, 8, 8, '#ffb703'); // 貼在木屋窗邊的太陽蠟筆畫
+        pRect(ctx, 224, 62, 3, 64, '#adb5bd');
+        drawSpritePerson(ctx, { x: 196, y: 126, coat: '#3c4f3d', scarf: '#e63946', frame: t });
+      }
+    } else if (key === 'winter_survivor') {
+      if (act === 0) {
+        drawWorkstation1984(ctx, t, false, false);
+        drawSpritePerson(ctx, { x: 132, y: 118, coat: '#3c4f3d', frame: t });
+        pBox(ctx, 64, 72, 16, 24, '#adb5bd', '#222');
+      } else if (act === 1) {
+        pSky(ctx, ['#1d202f', '#2b2d42', '#3d405b']);
+        pRect(ctx, 0, 126, 320, 64, '#4a4e69');
+        drawSpritePerson(ctx, { x: 102, y: 126, hair: '#4a4e69', coat: '#6d597a', holding: 'cup', frame: t });
+        drawSpritePerson(ctx, { x: 146, y: 126, coat: '#e07a5f', holding: 'cup', facing: -1, frame: t });
+        drawSpritePerson(ctx, { x: 196, y: 126, hair: '#5c4033', coat: '#f28482', scarf: '#ffd166', scale: 0.88, frame: t });
+      } else {
+        drawWorkstation1984(ctx, t, false, true);
+        drawSpritePerson(ctx, { x: 158, y: 116, coat: '#3c4f3d', holding: 'cup', pose: 'desk', frame: t });
+      }
+    } else if (key === 'border_ferryman') {
+      if (act === 0) {
+        pSky(ctx, ['#08121e', '#0f2036', '#193252']);
+        pRect(ctx, 0, 126, 320, 64, '#e0fbfc');
+        pBox(ctx, 108, 118, 36, 8, '#2b2d42', '#111');
+        drawSpritePerson(ctx, { x: 86, y: 126, coat: '#457b9d', holding: 'lamp', frame: t });
+        drawSpritePerson(ctx, { x: 164, y: 126, coat: '#3c4f3d', frame: t });
+        drawSpritePerson(ctx, { x: 192, y: 126, hair: '#4a4e69', coat: '#6d597a', frame: t });
+        pParticles(ctx, t, 46, '#ffffff', -1.4, 1.0, 1);
+      } else if (act === 1) {
+        pRect(ctx, 0, 0, 320, 190, '#3d2c24');
+        pBox(ctx, 112, 28, 96, 72, '#caf0f8', '#221712');
+        pParticles(ctx, t, 22, '#ffffff', -2.6, 0.5, 1, 100);
+        pRect(ctx, 0, 122, 320, 68, '#2b1e16');
+        pBox(ctx, 32, 106, 12, 16, '#ffd166', '#111'); // 角落煤油風燈
+        drawSpritePerson(ctx, { x: 68, y: 122, coat: '#457b9d', holding: 'cup', frame: t });
+        drawSpritePerson(ctx, { x: 224, y: 104, hair: '#4a4e69', coat: '#6d597a', pose: 'sit', frame: t });
+        drawSpritePerson(ctx, { x: 256, y: 106, hair: '#5c4033', coat: '#f28482', scarf: '#ffd166', pose: 'sit', holding: 'doll', scale: 0.88, frame: t });
+      } else {
+        pSky(ctx, ['#72efdd', '#ade8f4', '#caf0f8']);
+        pRect(ctx, 256, 22, 18, 18, '#ffb703');
+        pRect(ctx, 0, 126, 320, 64, '#74c69d');
+        pBox(ctx, 36, 48, 132, 78, '#dda15e', '#7f4f24');
+        pRect(ctx, 52, 68, 48, 28, '#fefae0');
+        drawSpritePerson(ctx, { x: 76, y: 96, coat: '#457b9d', pose: 'desk', frame: t });
+        drawSpritePerson(ctx, { x: 204, y: 126, coat: '#3c4f3d', holding: 'book', frame: t });
+        drawSpritePerson(ctx, { x: 242, y: 126, hair: '#5c4033', coat: '#f28482', scale: 0.88, frame: t });
+      }
+    } else if (key === 'young_hawk') {
+      if (act === 0) {
+        pSky(ctx, ['#18161d', '#24212b', '#302c38']);
+        pRect(ctx, 0, 128, 320, 62, '#141218');
+        pBox(ctx, 72, 102, 176, 26, '#4a2c2a', '#111');
+        pBox(ctx, 136, 94, 34, 8, '#f8f9fa', '#111');
+        drawSpritePerson(ctx, { x: 124, y: 102, coat: '#0b090a', holding: 'pen', frame: t });
+        drawSpritePerson(ctx, { x: 196, y: 102, hair: '#adb5bd', coat: '#2b2d42', facing: -1, frame: t });
+      } else if (act === 1) {
+        drawHome404B1984(ctx, t, true, false);
+        drawSpritePerson(ctx, { x: 148, y: 104, hair: '#5c4033', coat: '#f28482', pose: 'sit', holding: 'doll', frame: t });
+      } else {
+        pSky(ctx, ['#1d202f', '#2b2d42', '#3d405b']);
+        pRect(ctx, 0, 126, 320, 64, '#edf2f4');
+        pBox(ctx, 32, 48, 86, 78, '#4a4e69', '#1d202f');
+        pRect(ctx, 58, 86, 32, 6, '#ffd166');
+        pBox(ctx, 124, 118, 12, 8, '#bc6c25', '#333'); // 402B 門口遺落的舊竹籃
+        drawSpritePerson(ctx, { x: 176 + Math.min(64, t * 0.18), y: 126, coat: '#0b090a', pose: 'walk', frame: t });
+        if (hasBribe) pRect(ctx, 182 + Math.min(64, t * 0.18), 104, 4, 2, '#ffd166');
+      }
+    } else {
+      // 12. 南方郵電所
+      if (act === 0) {
+        drawHome404B1984(ctx, t, true, true);
+        pBox(ctx, 56, 114, 20, 6, '#4cc9f0', '#111');
+        drawSpritePerson(ctx, { x: 112, y: 122, coat: '#3c4f3d', holding: 'letter', frame: t });
+      } else if (act === 1) {
+        // 1984 綠皮慢車車廂（無現代智慧型手機，乘客翻閱摺疊報紙，小語抱布偶依偎母親）
+        draw1984PassengerTrain(ctx, t, '#bde0fe', '#80ed99', '#38a3a5', true);
+        drawSpritePerson(ctx, { x: 48, y: 102, hair: '#adb5bd', coat: '#7f5539', pose: 'sit', holding: 'newspaper', frame: t });
+        drawSpritePerson(ctx, { x: 138, y: 124, hair: '#181a20', coat: '#4f6d4e', holding: 'book', frame: t });
+        drawSpritePerson(ctx, {
+          x: 236,
+          y: 104,
+          hair: '#5c4033',
+          coat: '#e6ccb2',
+          scarf: '#f28482',
+          pose: 'sit',
+          holding: 'doll',
+          scale: 0.9,
+          coughing: !sisHealthy,
+          frame: t
+        });
+        drawSpritePerson(ctx, { x: 268, y: 102, hair: '#2b2d42', coat: '#9c6644', pose: 'sit', frame: t });
+      } else {
+        pSky(ctx, ['#62b6cb', '#90e0ef', '#caf0f8']);
+        pRect(ctx, 252, 22, 18, 18, '#ffb703');
+        pRect(ctx, 0, 126, 320, 64, '#52b788');
+        pBox(ctx, 32, 46, 118, 80, '#bc4749', '#6a040f');
+        pRect(ctx, 52, 72, 44, 28, '#fefae0');
+        drawSpritePerson(ctx, { x: 74, y: 100, coat: '#4f6d4e', pose: 'desk', frame: t });
+        drawSpritePerson(ctx, { x: 132, y: 126, hair: '#adb5bd', coat: '#6c584c', facing: -1, frame: t });
+        drawSpritePerson(ctx, { x: 218, y: 126, hair: '#4a4e69', coat: '#6d597a', holding: 'cup', frame: t });
+      }
+    }
+
+    // 細微 CRT 掃描線與電影黑邊壓條
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let sy = 0; sy < h; sy += 4) ctx.fillRect(0, sy, w, 1);
+    ctx.fillStyle = '#050806';
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillRect(0, h - 26, w, 26);
+
+    const roman = ['ACT I / III', 'ACT II / III', 'ACT III / III', 'FINALE // END'][act] || 'ACT I / III';
+    ctx.fillStyle = data.stampColor || '#66ff99';
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillText(`${roman} // 16-BIT ARCHIVE — ${data.docCode || '#NA-404-771'}`, 14, 16);
+    ctx.fillStyle = '#e8e2d0';
+    ctx.fillText(data.title || '', 14, h - 9);
+
+    if (state.endingAnim.staticBurst > 0) {
+      state.endingAnim.staticBurst--;
+      ctx.fillStyle = `rgba(255, 255, 255, ${state.endingAnim.staticBurst * 0.035})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  };
+})();
