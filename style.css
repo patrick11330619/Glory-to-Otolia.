@@ -970,7 +970,6 @@ body {
   filter: grayscale(0.65);
 }
 
-
 /* ==================== v5.20 高顯眼度新手教學視覺指引系統 ==================== */
 .tut-banner-prominent {
   box-shadow: 0 0 18px rgba(255, 204, 0, 0.35), inset 0 0 12px rgba(255, 204, 0, 0.16) !important;
@@ -1061,7 +1060,6 @@ body {
   to   { transform: translateY(-4px); }
 }
 
-
 /* ==================== v5.30 高顯眼度教練指令卡、聚光燈遮罩與動態標註 ==================== */
 .tut-command-card {
   padding: 10px 12px !important;
@@ -1146,7 +1144,6 @@ body {
   background: rgba(1, 3, 2, 0.96);
 }
 
-
 /* ==================== v5.31 修復多餘 </div> 導致的橫向跑版與平板寬螢幕適配 ==================== */
 #game-workstation:not(.hidden) {
   display: flex !important;
@@ -1204,7 +1201,6 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
-
 
 /* ==================== v5.40 新手教學去雜亂聚光燈 ＋ 手機排版修復 ＋ 網管冷戰演出 ==================== */
 /* 教學進行時，淡化非當前操作區（頂部6鍵列、四格儀表板、外景小窗、底部社論欄），讓視線100%聚焦 */
@@ -1319,7 +1315,6 @@ body {
   box-shadow: inset 0 0 28px rgba(125, 255, 155, 0.2);
 }
 
-
 /* ==================== v5.60 新手教學防遮擋、階段過場與高反差警戒橫幅 ==================== */
 #tutorial-hud-banner {
   z-index: 999 !important;
@@ -1365,7 +1360,6 @@ body.in-tutorial-mode #toast-container {
   letter-spacing: 0.5px;
   border: 1px solid #ffe866;
 }
-
 
 /* ==================== v5.70 防彈出鍵盤、聚光燈教學聚焦與沉浸感強化 ==================== */
 
@@ -1467,7 +1461,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   box-shadow: inset 0 0 36px rgba(255, 59, 59, 0.35);
 }
 
-
 /* ==================== v5.80 教學徹底防殘留、腳鐐壓迫、工位環境與即時通報 ==================== */
 
 /* 電子腳鐐 #NA-404-771 越界電擊警告特效 */
@@ -1535,7 +1528,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 
 @keyframes dispatchSlideIn {
   from { opacity: 0; transform: translateX(18px); }
-  to   { opacity: 1; transform: translateX(0); }
 }
 
 /* 深夜加班疲勞微暗脈動 */
@@ -1547,7 +1539,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 #game-workstation.shift-fatigue-active {
   animation: nightFatiguePulse 3.6s infinite ease-in-out;
 }
-
 
 /* ==================== v5.90 五階段沉浸感閉環系統 (上工打卡 / 報紙暗語 / 督察監看 / 睡前互動 / 終身檔案對照) ==================== */
 
@@ -1664,7 +1655,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   border-left: 2px solid rgba(255, 232, 102, 0.5);
 }
 
-
 /* ==================== v6.00 16-Bit 像素風三幕結尾動畫畫布強化 ==================== */
 #ending-cinema-canvas {
   image-rendering: pixelated;
@@ -1672,7 +1662,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   border: 2px solid rgba(102, 255, 153, 0.38);
   box-shadow: 0 0 24px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(0, 0, 0, 0.75);
 }
-
 
 /* ==================== v6.10 高精細 320x190 像素電影畫布 (開頭四幕 + 結尾三幕) ==================== */
 #cutscene-canvas,
@@ -1682,7 +1671,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   border: 2px solid rgba(102, 255, 153, 0.42);
   box-shadow: 0 0 28px rgba(0, 0, 0, 0.94), inset 0 0 20px rgba(0, 0, 0, 0.78);
 }
-
 
 /* ==================== v6.30 電影畫布與打字機字幕 ==================== */
 #cutscene-canvas,
@@ -1704,7 +1692,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 @keyframes twBlink {
   to { visibility: hidden; }
 }
-
 
 /* ==================== v6.40 手機直向黑邊消除、PC雙欄工位與終局儀式感強化 ==================== */
 .cinema-viewport-frame {
@@ -1768,7 +1755,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 #ending-screen.mood-tragic { border-color: #7ea8be; box-shadow: inset 0 0 28px rgba(126, 168, 190, 0.15); }
 #ending-screen.mood-hope { border-color: #66e0ff; box-shadow: inset 0 0 28px rgba(102, 224, 255, 0.14); }
 
-
 /* ==================== v6.50 手機動畫字幕分離排版與提示單行置頂防遮擋 ==================== */
 @media (max-width: 720px) {
   .cinema-viewport-frame {
@@ -1817,7 +1803,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   font-size: 0.72rem !important;
   line-height: 1.32 !important;
 }
-
 
 /* ==================== v6.60 過場動畫與字幕結構級分離（全裝置零遮擋・零大黑邊） ==================== */
 .cinema-stage-panel {
@@ -1872,7 +1857,6 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   max-height: 36px !important;
   overflow: hidden !important;
 }
-
 
 /* ==================== v8.30 點陣像素掃描修復框（高噪點圖檔專屬交互） ==================== */
 .pixel-scan-grid {

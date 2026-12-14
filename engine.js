@@ -12161,7 +12161,7 @@ renderNightWindowCanvas = function() {
         const subjEl = document.getElementById('ending-doc-subject');
         const titleEl = document.getElementById('ending-title');
         const bodyEl = document.getElementById('ending-body');
-        const stampEl = document.getElementById('ending-stamp');
+        const stampEl = document.getElementById('ending-stamp-seal');
         if (hdr) hdr.textContent = ov.archiveHeader;
         if (codeEl) codeEl.textContent = ov.docCode;
         if (subjEl) subjEl.textContent = ov.docSubject;
@@ -12275,7 +12275,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v8.50 全量過場動畫統一調度引擎（徹底消除多層覆寫放錯與分鏡錯位）
+// v8.60 全量過場動畫統一調度引擎（徹底消除多層覆寫放錯與分鏡錯位）
 // =========================================================================
 (function initNeoAutoriaV850UnifiedCinema() {
   function resolveExactBranchId(baseKey) {
@@ -12787,6 +12787,237 @@ renderNightWindowCanvas = function() {
       ctx.fillRect(0, 0, 320, 14);
       ctx.fillRect(0, 176, 320, 14);
       ctx.restore();
+    };
+  }
+})();
+
+
+// =========================================================================
+// v8.60 單一真實來源（Single Source of Truth）結局路由、狀態淨化與管線收斂引擎
+// =========================================================================
+(function initNeoAutoriaV860CleanCore() {
+  // 1. 統一重置所有跨局與 DEV 暫存旗標（杜絕前一次預覽或上一局狀態污染新局）
+  function resetAllTransientBranchFlags() {
+    state.devLockedEndingKey = null;
+    state._devSimulatedSnapshot = null;
+    state._isTribunalLiquidation = false;
+    state._familyPerishedCause = 'both';
+    state._rebellionSubBranch = 'standard';
+    state._boughtRebelSignalNight = false;
+    state._excessRebelBonusApplied = false;
+    state._v680BloodlessRewarded = false;
+  }
+
+  // 2. 單一結局路由正規化器：任何入口均由此得出唯一 { baseKey, branchId }
+  function normalizeEndingRoute(rawKey) {
+    const key = rawKey || state.devLockedEndingKey || (state.endingAnim && state.endingAnim.key) || 'winter_survivor';
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const arrestedRebels = state.arrestedRebelCount || 0;
+    const arrestedTotal = state.totalArrestedAllDays || 0;
+    const perishCause = state._familyPerishedCause || 'both';
+
+    if (key === 'tribunal_liquidation' || (key === 'harmony_zero' && state._isTribunalLiquidation)) {
+      return { baseKey: 'harmony_zero', branchId: 'tribunal_liquidation' };
+    }
+    if (key === 'family_perished_mom' || (key === 'family_perished' && perishCause === 'mom')) {
+      return { baseKey: 'family_perished', branchId: 'family_perished_mom' };
+    }
+    if (key === 'family_perished_sis' || (key === 'family_perished' && perishCause === 'sis')) {
+      return { baseKey: 'family_perished', branchId: 'family_perished_sis' };
+    }
+    if (key === 'rebellion_bloodless') {
+      return { baseKey: 'rebellion_victory', branchId: 'rebellion_bloodless' };
+    }
+    if (key === 'rebellion_redemption') {
+      return { baseKey: 'rebellion_victory', branchId: 'rebellion_redemption' };
+    }
+    if (key === 'rebellion_victory') {
+      const sub = (state._rebellionSubBranch && state._rebellionSubBranch !== 'standard')
+        ? state._rebellionSubBranch
+        : (arrestedRebels === 0 && arrestedTotal === 0 && sig >= 12 ? 'bloodless'
+          : ((arrestedRebels >= 1 || arrestedTotal >= 2) && sig >= 14 ? 'redemption' : 'standard'));
+      if (sub === 'bloodless') return { baseKey: 'rebellion_victory', branchId: 'rebellion_bloodless' };
+      if (sub === 'redemption') return { baseKey: 'rebellion_victory', branchId: 'rebellion_redemption' };
+    }
+    return { baseKey: key, branchId: key };
+  }
+
+  // 3. 接管返回大廳重置：確保動態分支旗標一併清空
+  if (typeof resetGameStateAndReturnLobby === 'function') {
+    const _v860OrigResetLobby = resetGameStateAndReturnLobby;
+    resetGameStateAndReturnLobby = function() {
+      resetAllTransientBranchFlags();
+      return _v860OrigResetLobby.apply(this, arguments);
+    };
+  }
+
+  // 4. 統一收斂 resolveDay7EndingKey：優先尊重 devLockedEndingKey，避免中途退化為風雪餘生
+  resolveDay7EndingKey = function() {
+    if (state.devLockedEndingKey) {
+      return normalizeEndingRoute(state.devLockedEndingKey).baseKey;
+    }
+    if (state.family.momHealth <= 0 || state.family.sisHealth <= 0 || state.family.foodLevel <= 0) {
+      const momDead = state.family.momHealth <= 0;
+      const sisDead = state.family.sisHealth <= 0;
+      state._familyPerishedCause = (momDead && !sisDead) ? 'mom' : ((sisDead && !momDead) ? 'sis' : 'both');
+      return 'family_perished';
+    }
+    if (state.harmony <= 0) {
+      if ((state._innocentArrestedCount || 0) >= 3) state._isTribunalLiquidation = true;
+      return 'harmony_zero';
+    }
+
+    const E = BALANCE_CONFIG.endings;
+    if (state.totalBribesTaken >= E.blackGoldMinBribes) {
+      return state.credits >= E.blackGoldMinCredits ? 'black_gold_tycoon' : 'harmony_zero';
+    }
+
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const mistakes = (state.stats && state.stats.mistakeCount) || 0;
+    if (state.harmony >= 88 && sig >= 12 && mistakes <= 3 && !state._boughtRebelSignalNight && (state.arrestedRebelCount || 0) === 0) {
+      return 'double_agent_ghost';
+    }
+
+    if (sig >= E.rebellionMinSignals) {
+      if ((state.arrestedRebelCount || 0) >= 2 && sig < 14) {
+        state._isTribunalLiquidation = true;
+        return 'harmony_zero';
+      }
+      if ((state.totalArrestedAllDays || 0) === 0 && (state.arrestedRebelCount || 0) === 0 && sig >= 12) {
+        state._rebellionSubBranch = 'bloodless';
+      } else if (((state.arrestedRebelCount || 0) >= 1 || (state.totalArrestedAllDays || 0) >= 2) && sig >= 14) {
+        state._rebellionSubBranch = 'redemption';
+      } else {
+        state._rebellionSubBranch = 'standard';
+      }
+      if (typeof checkTwinStarsTrueEndingEligible === 'function' && checkTwinStarsTrueEndingEligible()) {
+        return 'twin_stars_dawn';
+      }
+      return 'rebellion_victory';
+    }
+
+    if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && sig === 0) {
+      return (state.totalArrestedAllDays || 0) >= 5 ? 'young_hawk' : 'loyal_director';
+    }
+
+    if ((state.totalArrestedAllDays || 0) === 0 && state.moralAllowedCount >= E.silentMinMoralAllowed &&
+        state.harmony >= E.silentMinHarmony && state.harmony <= E.silentMaxHarmony) {
+      return 'silent_watchman';
+    }
+
+    if ((state._laoZhouHelped || 0) >= 2 && sig >= 4 && (state.arrestedRebelCount || 0) === 0) {
+      return 'border_ferryman';
+    }
+    if (state.moralAllowedCount >= 3 && (state.arrestedRebelCount || 0) === 0 && state.harmony >= 55) {
+      return 'southern_post';
+    }
+
+    return 'winter_survivor';
+  };
+
+  // 5. 修復 proceedToNextDay：鎖定預覽期間保留 devLockedEndingKey 直至終局檔案渲染完成
+  const _v860PrevProceed = proceedToNextDay;
+  proceedToNextDay = function() {
+    if (state.devLockedEndingKey) {
+      const route = normalizeEndingRoute(state.devLockedEndingKey);
+      const nightScreen = document.getElementById('night-shop-screen');
+      if (nightScreen) nightScreen.classList.remove('preview-locked-mode');
+      const banner = document.getElementById('dev-night-lock-banner');
+      if (banner) banner.remove();
+      showDay7MidnightTransition(
+        '⏳ 第七日午夜 23:58 // 終局命運已鎖定',
+        '所有參數與因果軌跡已封存完畢。長按生物辨識指紋後，將完整播放對應結局的三幕電影與終局檔案。',
+        route.baseKey
+      );
+      return;
+    }
+    return _v860PrevProceed.apply(this, arguments);
+  };
+
+  // 6. 統一 DEV 結局預覽入口：先清空舊旗標，再精準寫入主鍵與子分支旗標
+  if (typeof enterDevNightBeforeEnding === 'function') {
+    const _v860PrevDevEnter = enterDevNightBeforeEnding;
+    enterDevNightBeforeEnding = function(rawEndingKey) {
+      resetAllTransientBranchFlags();
+
+      if (rawEndingKey === 'rebellion_bloodless') {
+        state._rebellionSubBranch = 'bloodless';
+        _v860PrevDevEnter.call(this, 'rebellion_victory');
+        state.devLockedEndingKey = 'rebellion_victory';
+        state.harmony = 68;
+        state.credits = 140;
+        state.stats.rebelSignalsSent = 14;
+        state.totalArrestedAllDays = 0;
+        state.arrestedRebelCount = 0;
+      } else if (rawEndingKey === 'rebellion_redemption') {
+        state._rebellionSubBranch = 'redemption';
+        _v860PrevDevEnter.call(this, 'rebellion_victory');
+        state.devLockedEndingKey = 'rebellion_victory';
+        state.harmony = 48;
+        state.credits = 115;
+        state.stats.rebelSignalsSent = 16;
+        state.totalArrestedAllDays = 2;
+        state.arrestedRebelCount = 2;
+      } else if (rawEndingKey === 'tribunal_liquidation') {
+        state._isTribunalLiquidation = true;
+        _v860PrevDevEnter.call(this, 'harmony_zero');
+        state.devLockedEndingKey = 'harmony_zero';
+        state.harmony = 83;
+        state.credits = 127;
+        state.stats.rebelSignalsSent = 11;
+        state.totalArrestedAllDays = 2;
+        state.arrestedRebelCount = 2;
+      } else if (rawEndingKey === 'family_perished_mom') {
+        state._familyPerishedCause = 'mom';
+        _v860PrevDevEnter.call(this, 'family_perished');
+        state.devLockedEndingKey = 'family_perished';
+        state.family.momHealth = 0;
+        state.family.sisHealth = 46;
+      } else if (rawEndingKey === 'family_perished_sis') {
+        state._familyPerishedCause = 'sis';
+        _v860PrevDevEnter.call(this, 'family_perished');
+        state.devLockedEndingKey = 'family_perished';
+        state.family.momHealth = 54;
+        state.family.sisHealth = 0;
+      } else {
+        _v860PrevDevEnter.call(this, rawEndingKey);
+        state.devLockedEndingKey = normalizeEndingRoute(rawEndingKey).baseKey;
+      }
+
+      if (state._devSimulatedSnapshot) {
+        state._devSimulatedSnapshot.endingKey = state.devLockedEndingKey;
+        state._devSimulatedSnapshot.momHealth = state.family.momHealth;
+        state._devSimulatedSnapshot.sisHealth = state.family.sisHealth;
+        state._devSimulatedSnapshot.totalArrestedAllDays = state.totalArrestedAllDays;
+        state._devSimulatedSnapshot.stats = { ...state.stats };
+      }
+    };
+  }
+
+  // 7. 終局檔案渲染完成後才解除 devLockedEndingKey，並同步更新斜角印章元素 (#ending-stamp-seal)
+  if (typeof triggerEnding === 'function') {
+    const _v860PrevTriggerEnding = triggerEnding;
+    triggerEnding = function(rawKey) {
+      const route = normalizeEndingRoute(rawKey);
+      _v860PrevTriggerEnding.call(this, route.baseKey);
+      state.devLockedEndingKey = null;
+
+      const sealEl = document.getElementById('ending-stamp-seal');
+      if (sealEl) {
+        const branchStampMap = {
+          tribunal_liquidation: ['【雙重背叛】', '#c77dff'],
+          family_perished_mom: ['【孤雛寒夜】', '#48cae4'],
+          family_perished_sis: ['【白髮送黑】', '#94a3b8'],
+          rebellion_bloodless: ['【零血黎明】', '#00f5d4'],
+          rebellion_redemption: ['【戴罪立功】', '#f4a261']
+        };
+        const st = branchStampMap[route.branchId];
+        if (st) {
+          sealEl.textContent = st[0];
+          sealEl.style.color = st[1];
+          sealEl.style.borderColor = st[1];
+        }
+      }
     };
   }
 })();
