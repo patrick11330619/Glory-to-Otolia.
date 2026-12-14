@@ -5769,3 +5769,418 @@ renderNightWindowCanvas = function() {
   enforceNoVirtualKeyboard();
   mountEnvironmentTelemetry();
 })();
+
+
+// =========================================================================
+// v5.80 教學徹底防殘留修復 + 因果動態5卡結局(總篇幅恆定) + 全沉浸感系統
+// =========================================================================
+(function initV580CompleteImmersionAndFixes() {
+  // -----------------------------------------------------------------------
+  // 1. 徹底修復「跳過教學後下方框框與按鈕鎖定殘留」Bug
+  // -----------------------------------------------------------------------
+  let _tutPendingTimers = [];
+  function scheduleTutTimer(fn, delay) {
+    const id = setTimeout(() => {
+      if (!state.isTutorial) {
+        purgeAllTutorialArtifacts();
+        return;
+      }
+      fn();
+    }, delay);
+    _tutPendingTimers.push(id);
+    return id;
+  }
+
+  function purgeAllTutorialArtifacts() {
+    _tutPendingTimers.forEach(id => clearTimeout(id));
+    _tutPendingTimers = [];
+
+    document.body.classList.remove('in-tutorial-mode');
+    const ws = document.getElementById('game-workstation');
+    if (ws) ws.classList.remove('tut-focus-active');
+
+    const banner = document.getElementById('tutorial-hud-banner');
+    if (banner) {
+      banner.classList.add('hidden');
+      banner.classList.remove('tut-stage-flash', 'step-updated', 'step-cleared');
+    }
+
+    const ptr = document.getElementById('tut-floating-pointer');
+    if (ptr) ptr.remove();
+
+    document.querySelectorAll('.tut-inline-callout').forEach(el => el.remove());
+    document.querySelectorAll('.tut-target-pulse, .tut-spotlight, .tut-locked-btn').forEach(el => {
+      el.classList.remove('tut-target-pulse', 'tut-spotlight', 'tut-locked-btn');
+      if (el.tagName === 'BUTTON') el.disabled = false;
+    });
+
+    ['btn-stamp-inspect', 'btn-stamp-rewrite', 'btn-stamp-arrest', 'btn-stamp-purge', 'btn-fixed-quick-allow']
+      .forEach(id => {
+        const b = document.getElementById(id);
+        if (b) {
+          b.classList.remove('tut-locked-btn', 'tut-target-pulse', 'tut-spotlight');
+          b.disabled = false;
+        }
+      });
+  }
+
+  // 覆寫 setupTutorialStep，確保所有延遲排程都受 state.isTutorial 嚴格守護
+  if (typeof setupTutorialStep === 'function') {
+    const _v580OrigSetupTut = setupTutorialStep;
+    setupTutorialStep = function(step, subPhase = false) {
+      if (!state.isTutorial) {
+        purgeAllTutorialArtifacts();
+        return;
+      }
+      _v580OrigSetupTut(step, subPhase);
+      scheduleTutTimer(() => {
+        if (!state.isTutorial) purgeAllTutorialArtifacts();
+      }, 120);
+      scheduleTutTimer(() => {
+        if (!state.isTutorial) purgeAllTutorialArtifacts();
+      }, 820);
+    };
+  }
+
+  if (typeof startShift === 'function') {
+    const _v580OrigStartShift = startShift;
+    startShift = function(dayNum = 1, isTut = false) {
+      if (!isTut) purgeAllTutorialArtifacts();
+      _v580OrigStartShift(dayNum, isTut);
+      if (!isTut) {
+        purgeAllTutorialArtifacts();
+        playShackleLockSound(true);
+        setInnerMonologue(dayNum === 1
+          ? '「腳鐐扣環已通電鎖定……只要撐過這七天，就能替小語買到足夠的藥。」'
+          : `「第 ${dayNum} 天的班次開始了。盯緊螢幕，別讓任何錯誤毀掉這個家。」`
+        );
+      }
+    };
+  }
+
+  if (typeof completeTutorial === 'function') {
+    const _v580OrigCompleteTut = completeTutorial;
+    completeTutorial = function() {
+      state.isTutorial = false;
+      purgeAllTutorialArtifacts();
+      _v580OrigCompleteTut();
+      purgeAllTutorialArtifacts();
+    };
+  }
+
+  if (typeof resetGameStateAndReturnLobby === 'function') {
+    const _v580OrigResetLobby = resetGameStateAndReturnLobby;
+    resetGameStateAndReturnLobby = function() {
+      state.isTutorial = false;
+      purgeAllTutorialArtifacts();
+      _v580OrigResetLobby();
+    };
+  }
+
+  const exitTutBtn = document.getElementById('btn-exit-tutorial');
+  if (exitTutBtn) {
+    exitTutBtn.addEventListener('click', () => {
+      state.isTutorial = false;
+      purgeAllTutorialArtifacts();
+    }, true);
+  }
+
+  // -----------------------------------------------------------------------
+  // 2. 因果動態組裝 5 張後日談卡片（未互動配角不裝熟，並以深度細節補齊總篇幅）
+  // -----------------------------------------------------------------------
+  function buildCausalEpilogueCards(endingKey, data) {
+    const momHp = state.family ? state.family.momHealth : 60;
+    const sisHp = state.family ? state.family.sisHealth : 60;
+    const foodHp = state.family ? state.family.foodLevel : 60;
+    const avgFam = (momHp + sisHp + foodHp) / 3;
+
+    // 判斷玩家本局與各配角/勢力的真實互動紀錄
+    const logText = (state.decisionLog || []).join(' | ');
+    const helpedRebel = (state.stats && state.stats.rebelSignalsSent >= 2) || logText.includes('起義') || logText.includes('老周') || logText.includes('罷工');
+    const helpedMorningStar = logText.includes('晨星報') || (state.moralAllowedCount >= 2);
+    const interactedWang = (state.moralAllowedCount >= 1) || avgFam >= 55;
+    const interactedChen = (state.totalBribesTaken >= 1) || (state.totalArrestedAllDays >= 4) || ['loyal_director', 'young_hawk', 'harmony_zero'].includes(endingKey);
+
+    const baseNotes = (data.epilogueNotes || []).slice();
+    const finalCards = [];
+
+    // 篩選原始卡片：若卡片涉及特定配角但玩家本局根本沒互動，則剔除並改用深度主體卡片補齊至 5 張
+    baseNotes.forEach(note => {
+      const tag = note.tag || '';
+      const text = note.text || '';
+
+      // 家人卡片：強制依據真實健康/食物數值校準描寫，避免數值與文字打架
+      if (tag.includes('母親') || tag.includes('小語') || tag.includes('404B')) {
+        let calibratedText = text;
+        if (endingKey !== 'family_perished') {
+          if (avgFam < 42) {
+            calibratedText += '（由於過去七天物資極度匱乏，母親的風濕與小語的氣喘仍留下嚴重病根，往後仍需漫長而艱辛的調養。）';
+          } else if (avgFam >= 78) {
+            calibratedText += '（得益於你在七天嚴冬裡不惜代價購回的煤塊、肉罐頭與進口藥劑，母女倆的氣色明顯紅潤許多，總算熬過了最致命的寒潮。）';
+          }
+        }
+        finalCards.push({ tag, text: calibratedText });
+        return;
+      }
+
+      // 老周卡片：僅在有地下聯絡/反抗互動或邊境路線時保留
+      if (tag.includes('老周') || text.includes('老周')) {
+        if (helpedRebel || endingKey === 'border_ferryman' || endingKey === 'rebellion_victory') {
+          finalCards.push(note);
+        }
+        return;
+      }
+
+      // 陳科長卡片：僅在走體制、收賄、大量逮捕或遭肅清時保留
+      if (tag.includes('陳科長') || text.includes('陳科長')) {
+        if (interactedChen) {
+          finalCards.push(note);
+        }
+        return;
+      }
+
+      // 王大姐卡片：僅在曾伸出援手或維持基本鄰里互動時保留
+      if (tag.includes('王大姐') || text.includes('王大姐')) {
+        if (interactedWang) {
+          finalCards.push(note);
+        }
+        return;
+      }
+
+      // 《晨星報》卡片：僅在曾放行真相/道德封包或起義路線時保留
+      if (tag.includes('晨星報') || text.includes('晨星報')) {
+        if (helpedMorningStar || helpedRebel || endingKey === 'truth_martyr' || endingKey === 'rebellion_victory') {
+          finalCards.push(note);
+        }
+        return;
+      }
+
+      finalCards.push(note);
+    });
+
+    // 總篇幅恆定補償池：當有配角卡片因「未互動」被剔除時，自動補入同等字數與深度的主體/世界觀卡片，確保永遠滿 5 張
+    const fillerPool = [
+      {
+        tag: '國宅 404B 室內生活切片',
+        text: avgFam >= 55
+          ? '煤爐裡的火光在牆壁上投下搖晃的暖影。母親把你這七天省吃儉用換來的藥瓶整齊排在木架上，小語則趴在窗台邊，哈出一口白氣，在結霜的玻璃上畫了一隻展翅的飛鳥。這七天的每一次煎熬與妥協，終於換來了屋簷下片刻的安穩。'
+          : '寒風從老舊窗框的縫隙裡鑽進屋內，吹得桌上的油燈明滅不定。母親把僅剩的一條厚毛毯全蓋在小語身上，自己披著舊大衣坐在床沿守夜；這七天的薪水幾乎全填進了房租與物價的無底洞，活下去本身就已耗盡全部力氣。'
+      },
+      {
+        tag: '新奧托里亞街頭剪影',
+        text: '第八天清晨六點，高音喇叭依舊準時在積雪未融的十字路口響起。配給站前排起長長的隊伍，人們裹緊領口沉默地跺著腳，偶爾有人低聲交換著昨夜聽來的只言片語，又在巡邏隊皮靴聲靠近時迅速散開——這座龐大的機器仍在冷酷地向前滾動。'
+      },
+      {
+        tag: '內務部人事檔案 #NA-404-771',
+        text: `終期考評附註：該員於七日任期內累計處置通訊封包若干，簽發逮捕令 ${state.totalArrestedAllDays || 0} 次，收受額外資金紀錄 ${state.totalBribesTaken || 0} 筆。檔案已按甲級保密條例封存於中央監視塔地下室，不對外公開任何個人功過細節。`
+      },
+      {
+        tag: '《真理報》第八日社論摘錄',
+        text: '頭版以通欄黑體字刊登著〈嚴冬中的秩序之光〉：「感謝全體堅守崗位的基層審查員，正是因為有無數雙在黑暗中保持警惕的眼睛，新奧托里亞聯邦才得以在風雪中巍然屹立。」報紙角落沒有留下任何一個具體的名字。'
+      }
+    ];
+
+    let fillerIdx = 0;
+    while (finalCards.length < 5 && fillerIdx < fillerPool.length) {
+      finalCards.push(fillerPool[fillerIdx++]);
+    }
+
+    return finalCards.slice(0, 5);
+  }
+
+  if (typeof triggerEnding === 'function') {
+    const _v580OrigTriggerEnding = triggerEnding;
+    triggerEnding = function(key) {
+      purgeAllTutorialArtifacts();
+      _v580OrigTriggerEnding(key);
+      const data = ENDINGS_DATA[key] || ENDINGS_DATA.winter_survivor;
+      const cardsEl = document.getElementById('ending-epilogue-cards');
+      if (cardsEl) {
+        const causalCards = buildCausalEpilogueCards(key, data);
+        cardsEl.innerHTML = causalCards.map(n => `
+          <div class="epilogue-note-card" style="border-left-color:${data.stampColor || 'var(--crt-primary)'};">
+            <div style="font-weight:bold; color:${data.stampColor || 'var(--crt-warn)'}; margin-bottom:3px;">${n.tag}</div>
+            <div style="opacity:0.95; line-height:1.5;">${n.text}</div>
+          </div>
+        `).join('');
+      }
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 3. 沉浸感系統升級：
+  //    (A) 電子腳鐐電擊警告與金屬鎖定音效
+  //    (B) 局勢連動通膨物價
+  //    (C) 主角林默第一人稱心理獨白遞進
+  //    (D) 404號工位環境微細節累積
+  //    (E) 傍晚內務部即時逮捕處決通報
+  //    (F) 動態《真理報》頭條強化
+  // -----------------------------------------------------------------------
+  function playShackleLockSound(isLock = true) {
+    if (typeof playTone !== 'function') return;
+    playTone(isLock ? 140 : 220, 0.08, 'sawtooth', 0.045);
+    setTimeout(() => playTone(isLock ? 85 : 310, 0.12, 'square', 0.04), 75);
+  }
+
+  function triggerShackleWarning(reasonText) {
+    const root = document.getElementById('crt-monitor-root');
+    if (root) {
+      root.classList.remove('shackle-shock-active');
+      void root.offsetWidth;
+      root.classList.add('shackle-shock-active');
+    }
+    if (typeof playTone === 'function') {
+      playTone(62, 0.25, 'sawtooth', 0.06);
+      setTimeout(() => playTone(118, 0.18, 'square', 0.05), 90);
+    }
+    if (typeof showToast === 'function') {
+      showToast(`⚡ 【#NA-404-771 電子腳鐐警告】${reasonText}`, 'danger');
+    }
+  }
+
+  function mountImmersionBars() {
+    const ws = document.getElementById('game-workstation');
+    const streamWrap = document.getElementById('stream-wrapper');
+    if (!ws || !streamWrap) return;
+
+    if (!document.getElementById('desk-props-strip')) {
+      const desk = document.createElement('div');
+      desk.id = 'desk-props-strip';
+      streamWrap.parentNode.insertBefore(desk, streamWrap);
+    }
+
+    if (!document.getElementById('inner-monologue-bar')) {
+      const mono = document.createElement('div');
+      mono.id = 'inner-monologue-bar';
+      mono.textContent = '「終端已就緒……盯緊每一條流過的訊息。」';
+      streamWrap.parentNode.insertBefore(mono, streamWrap.nextSibling);
+    }
+    updateDeskProps();
+  }
+
+  function setInnerMonologue(text) {
+    const el = document.getElementById('inner-monologue-bar');
+    if (!el) return;
+    el.style.opacity = '0.25';
+    setTimeout(() => {
+      el.textContent = text;
+      el.style.opacity = '1';
+    }, 120);
+  }
+
+  function updateDeskProps() {
+    const desk = document.getElementById('desk-props-strip');
+    if (!desk) return;
+    const props = [`🪑 404號工位 // 第 ${state.day || 1} 日`];
+    if (state.day >= 2) props.push(`☕ 喝空的代用咖啡罐 ×${state.day - 1}`);
+    if (state.moralAllowedCount >= 1) props.push('📰 藏在抽屜底的《晨星報》殘頁');
+    if (state.totalBribesTaken >= 1) props.push('🔥 內務部賞賜的黃銅打火機');
+    if (state.totalArrestedAllDays >= 3) props.push('📁 疊高的紅色結案卷宗');
+    desk.innerHTML = props.map(p => `<span class="desk-prop-pill">${p}</span>`).join('');
+  }
+
+  // 局勢連動夜間物價波動（放行過多反抗/罷工封包會導致戒嚴通膨）
+  function applyInflationPrices() {
+    if (typeof BALANCE_CONFIG === 'undefined' || !BALANCE_CONFIG.shop) return;
+    const unrestLevel = (state.stats ? state.stats.rebelSignalsSent : 0) + (state.moralAllowedCount || 0);
+    const surcharge = unrestLevel >= 3 ? 4 : (unrestLevel >= 1 ? 2 : 0);
+    BALANCE_CONFIG.shop.coalPrice = 15 + surcharge;
+    BALANCE_CONFIG.shop.meatPrice = 14 + surcharge;
+  }
+
+  if (typeof updateNightShopUI === 'function') {
+    const _v580OrigNightShop = updateNightShopUI;
+    updateNightShopUI = function() {
+      applyInflationPrices();
+      _v580OrigNightShop();
+      const unrestLevel = (state.stats ? state.stats.rebelSignalsSent : 0) + (state.moralAllowedCount || 0);
+      const breakdownEl = document.getElementById('night-rent-breakdown');
+      if (breakdownEl && unrestLevel >= 1) {
+        breakdownEl.innerHTML += `<div style="color:#ffd166; margin-top:3px;">📈 <strong>黑市物價波動</strong>：因白天城區出現地下騷動與戒嚴排查，今夜煤塊與肉罐頭微幅調漲 +₡${unrestLevel >= 3 ? 4 : 2}。</div>`;
+      }
+    };
+  }
+
+  // 逮捕後的心理獨白遞進 + 傍晚即時處決通報
+  let _pendingExecutionDispatch = null;
+  if (typeof handleArrestAction === 'function') {
+    const _v580OrigArrest = handleArrestAction;
+    handleArrestAction = function() {
+      const beforeCount = state.totalArrestedAllDays || 0;
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      _v580OrigArrest();
+      const afterCount = state.totalArrestedAllDays || 0;
+      if (afterCount > beforeCount && pkt) {
+        updateDeskProps();
+        if (afterCount === 1) {
+          setInnerMonologue('「……希望這個人真的有罪，而不是像當年的父親一樣。」');
+        } else if (afterCount <= 4) {
+          setInnerMonologue('「別去想他們家裡還有誰在等……你也有妹妹要養。」');
+        } else {
+          setInnerMonologue('「只是另一個編號。蓋章，領薪水，買藥。」');
+        }
+        _pendingExecutionDispatch = `🚨 【內務部即時通報】今日由 404 號終端鎖定之嫌犯「${pkt.sender || '未知目標'}」，已由特別行動隊於街區當場押解歸案。`;
+      }
+    };
+  }
+
+  // 竄改通稿的心理獨白
+  if (typeof executeRewriteWithMode === 'function') {
+    const _v580OrigRewrite = executeRewriteWithMode;
+    executeRewriteWithMode = function(mode) {
+      _v580OrigRewrite(mode);
+      if (mode === 'loyal') {
+        setInnerMonologue('「我把他的血淚改寫成了讚美詩……對不起，但我妹妹需要那瓶噴霧。」');
+      } else {
+        setInnerMonologue('「在官方通稿的字縫裡埋下暗號……但願接頭人能看懂。」');
+      }
+    };
+  }
+
+  // 放行違規或和諧度過低時觸發電子腳鐐電擊警告
+  if (typeof evaluatePacketCrossedTop === 'function') {
+    const _v580OrigEval = evaluatePacketCrossedTop;
+    evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
+      const prevHarmony = state.harmony;
+      _v580OrigEval(pkt, isFastAllowed);
+      if (!state.isTutorial && state.harmony < prevHarmony - 6) {
+        triggerShackleWarning('偵測到違規訊號外洩，忠誠度下降，已釋放 15V 警示脈衝！');
+      }
+      if (pkt && pkt.type === 'moral_dilemma') {
+        updateDeskProps();
+        setInnerMonologue('「警報燈亮了……但至少這一次，我沒有對求救聲視而不見。」');
+      }
+    };
+  }
+
+  // 執勤尾聲彈出傍晚即時逮捕處決通報 + 深夜疲勞視覺
+  let _dispatchShownDay = -1;
+  if (typeof mainGameLoop === 'function') {
+    const _v580OrigLoop = mainGameLoop;
+    mainGameLoop = function(now) {
+      _v580OrigLoop(now);
+      if (!state.isShiftRunning || state.isTutorial) return;
+
+      const ws = document.getElementById('game-workstation');
+      if (ws) {
+        ws.classList.toggle('shift-fatigue-active', state.shiftTimeLeft <= 15 && state.shiftTimeLeft > 0);
+      }
+
+      if (_pendingExecutionDispatch && _dispatchShownDay !== state.day && state.shiftTimeLeft <= 18) {
+        _dispatchShownDay = state.day;
+        const msg = _pendingExecutionDispatch;
+        _pendingExecutionDispatch = null;
+        const pop = document.createElement('div');
+        pop.id = 'execution-dispatch-popup';
+        pop.textContent = msg;
+        document.body.appendChild(pop);
+        if (typeof playTone === 'function') playTone(165, 0.12, 'sawtooth', 0.035);
+        setTimeout(() => {
+          if (pop.parentNode) pop.remove();
+        }, 6500);
+      }
+    };
+  }
+
+  mountImmersionBars();
+})();
