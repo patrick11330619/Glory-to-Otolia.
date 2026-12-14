@@ -2306,7 +2306,7 @@ function proceedToNextDay() {
         eveTitle = '🚨 第七日午夜 23:58 // 審計科破門警告';
         eveDesc = `你收受了 ${state.totalBribesTaken} 次商會黑錢，卻未能湊齊 ₡${E.blackGoldMinCredits} 買通逃亡路線。樓下傳來了內務部裝甲車的引擎聲——你的黑帳已經曝光了！`;
       }
-    } else if (state.harmony >= E.doubleAgentMinHarmony && state.stats.rebelSignalsSent >= E.doubleAgentMinSignals) {
+    } else if (state.harmony >= E.doubleAgentMinHarmony && state.stats.rebelSignalsSent >= E.doubleAgentMinSignals && (state.arrestedRebelCount || 0) === 0) {
       targetEnding = 'double_agent_ghost';
       eveTitle = '🕵️ 第七日午夜 23:58 // 雙重加密頻道同步震動';
       eveDesc = '桌上同時擺著真理部的特級晉升密函，以及反抗軍送來的鐘樓密碼本。你在兩股勢力的刀鋒上走完了七天，現在是收網的時刻了。';
@@ -3096,7 +3096,7 @@ function openDevModal() {
   document.getElementById('dev-val-mom').textContent = `${state.family.momHealth}%`;
   document.getElementById('dev-inp-sis').value = state.family.sisHealth;
   document.getElementById('dev-val-sis').textContent = `${state.family.sisHealth}%`;
-  document.getElementById('dev-val-ink').textContent = `${Math.round(state.ink)}%`;
+  const _devInkEl = document.getElementById('dev-val-ink'); if (_devInkEl) _devInkEl.textContent = `${Math.round(state.ink)}%`;
   document.getElementById('dev-val-combo').textContent = `x${state.combo.toFixed(2)}`;
   document.getElementById('modal-dev').classList.remove('hidden');
 }
@@ -4834,7 +4834,7 @@ renderNightWindowCanvas = function() {
     }
 
     // 第 5 天夜：老周偷渡接應（條件：起義信號 >= 3 且 未抓捕過反抗軍）
-    if (state.day === 5 && !state.v540ZhouTriggered && state.stats.rebelSignalsSent >= 3 && (state.arrestedRebelCount || 0) === 0) {
+    if (state.day === 5 && !state.v540ZhouTriggered && state.stats.rebelSignalsSent >= 3 && (state._laoZhouHelped || 0) >= 1 && (state.arrestedRebelCount || 0) === 0) {
       state.v540ZhouTriggered = true;
       setTimeout(() => {
         showOptionalEarlyEndingChoice({
@@ -6386,7 +6386,7 @@ renderNightWindowCanvas = function() {
             <div>• 系統評語：亟待觀察的前報社殘黨</div>
           </div>
           <div class="dossier-comp-col">
-            <div style="font-weight:bold; color:#ffd166;">【第 ${actualDay} 日終局結算】</div>
+            <div style="font-weight:bold; color:#ffd166;">【第 ${actualDay} 日終局結算${actualDay < 7 ? '（提前終局）' : ''}】</div>
             <div>• 累積逮捕 ${arrestCnt} 人｜良心放行 ${moralCnt} 次</div>
             <div>• 結餘資金：₡${state.credits}｜和諧度：${Math.round(state.harmony)}%</div>
             <div>• 母親／小語最終狀態：${momHp}% / ${sisHp}%</div>
@@ -6481,7 +6481,7 @@ renderNightWindowCanvas = function() {
     },
     {
       title: '第四幕：#NA-404-771・戴罪監管協議',
-      subtitle: '內務部陳科長以母親與小語的配給資格為籌碼，強迫你簽下戴罪監管協議；右腳踝上的電子腳鐐隨時監控你的行蹤，違抗即會就地引爆。'
+      subtitle: '內務部陳科長以母親與小語的配給資格為籌碼，強迫你簽下戴罪監管協議；右腳踝上的電子拘束腳鐐內建生物定位與高壓脈衝模組，一旦越界或和諧度歸零，便會立即鎖死座標並觸發高壓電擊麻痺，引導特警就地押解。'
     },
     {
       title: '第五幕：404 號終端機・紅章與暗網低語',
@@ -6826,7 +6826,7 @@ renderNightWindowCanvas = function() {
   // -----------------------------------------------------------------------
   // 三、高精細 2x2 點陣精靈與氛圍特寫渲染工具（取消快速踩踏動作，改用沉穩呼吸與微幅搖曳）
   // -----------------------------------------------------------------------
-  const S = 2;
+  const S = 4;
 
   function pRect(ctx, gx, gy, gw, gh, col) {
     ctx.fillStyle = col;
@@ -8301,7 +8301,7 @@ renderNightWindowCanvas = function() {
         '第 2 日：放行尋子老母親啟事，並為地下維修工老周掩護電纜頻段。',
         '第 4 日：將晚班省下的 ₡40 聯邦幣秘密轉帳資助「火花節點」起義軍。',
         '第 6 日：破譯並放行第一區權貴私吞救災糧的完整帳本底片。',
-        '第 7 日：在最終廣播倒數中引爆全城 12 座轉播塔，熔斷電子腳鐐！'
+        '第 7 日：在最終廣播倒數中向全城 12 座轉播塔發送高頻過載脈衝，癱瘓內務部防火牆並燒毀腳鐐鎖定頻段！'
       ],
       truth_martyr: [
         '第 2 日：核查卷宗時發現工廠塌方掩蓋真相，選擇保留原始證詞放行。',
@@ -8567,7 +8567,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.80 起義階梯 10/12(方案1)/14(方案B)/16(方案C) 與七日經濟精準平衡系統
+// v6.80 起義階梯 10/13(方案1)/14(方案B)/16(方案C) 與七日經濟精準平衡系統
 // =========================================================================
 (function initV680EconomyAndRebellionMaster() {
   // 1. 經濟微調：讓「零逮捕和平守望者」路線可穩定溫飽，避免被迫破戒
@@ -8696,6 +8696,9 @@ renderNightWindowCanvas = function() {
 // v7.00 終極敘事、系統平衡、角色連續劇與全 15 分支重構模組
 // =========================================================================
 (function initV700MasterOverhaul() {
+  const getPool = () => (typeof PACKET_POOL !== 'undefined' && Array.isArray(PACKET_POOL)) ? PACKET_POOL : (Array.isArray(window.PACKET_POOL) ? window.PACKET_POOL : null);
+
+  // 1. 經濟通膨收斂 & 雙面幽靈難度重構
   if (typeof BALANCE_CONFIG !== 'undefined') {
     if (BALANCE_CONFIG.endings) {
       BALANCE_CONFIG.endings.doubleAgentMinSignals = 12;
@@ -8711,15 +8714,7 @@ renderNightWindowCanvas = function() {
     }
   }
 
-  if (typeof evaluatePacketCrossedTop === 'function') {
-    const _v680OrigEvalSafe = evaluatePacketCrossedTop;
-    evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
-      if (state.combo > 1.6) state.combo = 1.6;
-      _v680OrigEvalSafe(pkt, isFastAllowed);
-      if (state.combo > 1.6) state.combo = 1.6;
-    };
-  }
-
+  // 2. 重構 resolveDay7EndingKey：雙面幽靈嚴苛條件（起義>=12 + 和諧>=88% + 失誤<=3 + 零夜間買分）
   if (typeof resolveDay7EndingKey === 'function') {
     resolveDay7EndingKey = function() {
       if (state.devLockedEndingKey) {
@@ -8731,7 +8726,7 @@ renderNightWindowCanvas = function() {
       }
       if (state.family.momHealth <= 0 || state.family.sisHealth <= 0 || state.family.foodLevel <= 0) return 'family_perished';
       if (state.harmony <= 0) return 'harmony_zero';
-      const E = BALANCE_CONFIG.endings;
+      const E = (typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.endings) ? BALANCE_CONFIG.endings : { blackGoldMinBribes: 3, blackGoldMinCredits: 260, rebellionMinSignals: 10, loyalMinHarmony: 85, silentMinMoralAllowed: 3, silentMinHarmony: 40, silentMaxHarmony: 84 };
       if (state.totalBribesTaken >= E.blackGoldMinBribes) {
         return state.credits >= E.blackGoldMinCredits ? 'black_gold_tycoon' : 'harmony_zero';
       }
@@ -8755,16 +8750,18 @@ renderNightWindowCanvas = function() {
     };
   }
 
+  // 3. 降低起義軍訊息出現頻率（單日上限 1~2 則 + 35秒冷卻） & 修正道德兩難封包防倒退（嚴格 y 排序）
   if (typeof spawnPacket === 'function') {
     const _v680OrigSpawn = spawnPacket;
     spawnPacket = function(customTemplate = null, customStartY = null) {
-      if (!customTemplate && !state.isTutorial) {
+      const pool = getPool();
+      if (!customTemplate && !state.isTutorial && pool && Array.isArray(state.deckQueue)) {
         const maxDailyRebel = state.day <= 3 ? 1 : 2;
         const blockRebel = (state._rebelCooldownSec && state._rebelCooldownSec > 0) || ((state._dailyRebelSpawned || 0) >= maxDailyRebel);
         if (blockRebel) {
-          while (state.deckQueue && state.deckQueue.length > 0) {
+          while (state.deckQueue.length > 0) {
             const peekIdx = state.deckQueue[state.deckQueue.length - 1];
-            const peekPkt = PACKET_POOL[peekIdx];
+            const peekPkt = pool[peekIdx];
             if (peekPkt && (peekPkt.npcKey === 'covert_rebel_1' || peekPkt.npcKey === 'covert_rebel_2' || peekPkt.moralId === 'morning_star_colleague')) {
               state.deckQueue.pop();
             } else {
@@ -8788,9 +8785,11 @@ renderNightWindowCanvas = function() {
     };
   }
 
+  // 4. 道德兩難封包放行真實懲罰（100% 扣薪 -₡18 + 和諧 -9% + 連擊歸零）＋連擊上限 x1.6
   if (typeof evaluatePacketCrossedTop === 'function') {
-    const _v700PrevEval = evaluatePacketCrossedTop;
+    const _v680OrigEval = evaluatePacketCrossedTop;
     evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
+      if (state.combo > 1.6) state.combo = 1.6;
       if (pkt && pkt.type === 'moral_dilemma' && !state.isTutorial) {
         const harmonyLoss = 9;
         const wageDeduction = 18;
@@ -8800,6 +8799,7 @@ renderNightWindowCanvas = function() {
         state.combo = 1.0;
         state.moralAllowedCount++;
         state.yesterdayReport.moralAllowed = true;
+        if (!Array.isArray(state.dailyAuditPenalties)) state.dailyAuditPenalties = [];
         state.dailyAuditPenalties.push({
           reason: `違規放行民生／預警封包（${pkt.author}）即時扣薪`,
           amount: wageDeduction
@@ -8820,10 +8820,12 @@ renderNightWindowCanvas = function() {
           state.rebelContactUnlocked = true;
         }
 
-        if (pkt.moralDecisionLog) recordKeyDecision(pkt.moralDecisionLog);
+        if (pkt.moralDecisionLog && typeof recordKeyDecision === 'function') recordKeyDecision(pkt.moralDecisionLog);
         if (typeof triggerScreenShake === 'function') triggerScreenShake();
         if (typeof playAlarmSound === 'function') playAlarmSound();
-        showToast(`⚖️ 你違規放行了「${pkt.author}」：和諧 -${harmonyLoss}%、督察即時扣薪 -₡${wageDeduction}、連擊歸零！`, 'danger');
+        if (typeof showToast === 'function') {
+          showToast(`⚖️ 你違規放行了「${pkt.author}」：和諧 -${harmonyLoss}%、督察即時扣薪 -₡${wageDeduction}、連擊歸零！`, 'danger');
+        }
 
         removePacket(pkt.uid);
         advanceTrailingPacketsAfterAllow(isFastAllowed);
@@ -8831,10 +8833,12 @@ renderNightWindowCanvas = function() {
         checkImmediateGameOver();
         return;
       }
-      _v700PrevEval(pkt, isFastAllowed);
+      _v680OrigEval(pkt, isFastAllowed);
+      if (state.combo > 1.6) state.combo = 1.6;
     };
   }
 
+  // 5. 塗銷（刪除）起義聯絡封包時扣除 -1 起義信號
   if (typeof handlePurgeAction === 'function') {
     const _v680OrigPurge = handlePurgeAction;
     handlePurgeAction = function() {
@@ -8846,11 +8850,12 @@ renderNightWindowCanvas = function() {
       _v680OrigPurge();
       if (isRebelPkt && !getSelectedPacket()) {
         state.stats.rebelSignalsSent = Math.max(0, (state.stats.rebelSignalsSent || 0) - 1);
-        showToast('⚠️ 你親手銷毀了地下反抗軍密電，起義火種信號 -1！', 'warn');
+        if (typeof showToast === 'function') showToast('⚠️ 你親手銷毀了地下反抗軍密電，起義火種信號 -1！', 'warn');
       }
     };
   }
 
+  // 6. 豐富白天訊息庫與關鍵角色（老周、王大姐、陳科長、小語、灰鼠）連續劇伏筆
   const V700_RICH_PACKETS = [
     {
       type: 'safe',
@@ -8924,16 +8929,25 @@ renderNightWindowCanvas = function() {
     }
   ];
 
-  if (typeof PACKET_POOL !== 'undefined' && Array.isArray(PACKET_POOL)) {
-    V700_RICH_PACKETS.forEach(p => PACKET_POOL.push(p));
+  function injectV700PacketsAndDeck() {
+    const pool = getPool();
+    if (pool && !pool._v700Injected) {
+      pool._v700Injected = true;
+      V700_RICH_PACKETS.forEach(p => pool.push(p));
+    }
   }
+  injectV700PacketsAndDeck();
 
   if (typeof refillAndShuffleDeck === 'function') {
+    const _v680OrigRefill = refillAndShuffleDeck;
     refillAndShuffleDeck = function() {
+      injectV700PacketsAndDeck();
+      const pool = getPool();
+      if (!pool) { _v680OrigRefill(); return; }
       const theme = getCurrentDayTheme();
       const indices = [];
       let rebelAddedInDeck = 0;
-      PACKET_POOL.forEach((pkt, idx) => {
+      pool.forEach((pkt, idx) => {
         if (pkt.dossier && pkt.dossier.idCode && state.arrestedIds.includes(pkt.dossier.idCode)) return;
         const isRebel = (pkt.npcKey === 'covert_rebel_1' || pkt.npcKey === 'covert_rebel_2' || pkt.moralId === 'morning_star_colleague');
         if (isRebel) {
@@ -8977,6 +8991,7 @@ renderNightWindowCanvas = function() {
     };
   }
 
+  // 7. 革命法庭清算獨立專屬模板（徹底解除結局 I 鐵幕清洗模板覆寫）
   if (typeof showDay7MidnightTransition === 'function') {
     const _v680OrigShowMid = showDay7MidnightTransition;
     showDay7MidnightTransition = function(title, desc, targetEnding) {
@@ -9001,7 +9016,7 @@ renderNightWindowCanvas = function() {
           };
           btn.addEventListener('click', onProceed);
           overlay.classList.remove('hidden');
-          playTone(190, 0.35, 'sawtooth');
+          if (typeof playTone === 'function') playTone(190, 0.35, 'sawtooth');
           return;
         }
       }
@@ -9009,6 +9024,7 @@ renderNightWindowCanvas = function() {
     };
   }
 
+  // 8. Dev 面板全 15 種主結局與高階分支預覽快照
   if (typeof enterDevNightBeforeEnding === 'function') {
     const _v680OrigDevEnter = enterDevNightBeforeEnding;
     enterDevNightBeforeEnding = function(endingKey) {
@@ -9066,11 +9082,12 @@ renderNightWindowCanvas = function() {
     };
   }
 
+  // 9. 終局圖鑑頂部加入「判定優先級階層表」＋隱藏正常破關頁面的黃色 Dev 按鈕
   if (typeof openArchiveModal === 'function') {
     const _v680OrigOpenArchive = openArchiveModal;
     openArchiveModal = function() {
       _v680OrigOpenArchive();
-      const body = document.getElementById('archive-list-body');
+      const body = document.getElementById('archive-list-container');
       if (body && !document.getElementById('archive-priority-guide')) {
         const guide = document.createElement('div');
         guide.id = 'archive-priority-guide';
@@ -9106,4 +9123,1422 @@ renderNightWindowCanvas = function() {
       }
     };
   }
+
+  // 10. 啟動後自動補齊封包池與顯示 v7.00 載入提示
+  window.addEventListener('DOMContentLoaded', () => {
+    injectV700PacketsAndDeck();
+  });
+})();
+
+
+// =========================================================================
+// v7.10 全遊戲因果邏輯網終極校準與 5 大高階分支專屬像素過場動畫
+// =========================================================================
+(function initV710CausalAndCinemaMaster() {
+  // 1. 精準追蹤白天封包中的角色互動旗標（老周 / 王大姐 / 陳科長 / 《晨星報》）
+  function recordPacketCharacterInteraction(pkt, actionType) {
+    if (!pkt) return;
+    const blob = `${pkt.sender || ''} ${pkt.title || ''} ${pkt.body || ''} ${pkt.rawText || ''} ${pkt.note || ''}`;
+
+    if (blob.includes('老周') || blob.includes('電信局') || blob.includes('紡織廠鍋爐')) {
+      if (actionType === 'allow' || actionType === 'rewrite') {
+        state._laoZhouHelped = (state._laoZhouHelped || 0) + 1;
+      } else if (actionType === 'purge' || actionType === 'arrest') {
+        state._laoZhouBetrayed = (state._laoZhouBetrayed || 0) + 1;
+      }
+    }
+
+    if (blob.includes('王大姐') || blob.includes('402B')) {
+      if (actionType === 'allow' || actionType === 'rewrite') {
+        state._wangDajieHelped = (state._wangDajieHelped || 0) + 1;
+      } else if (actionType === 'purge' || actionType === 'arrest') {
+        state._wangDajiePurged = (state._wangDajiePurged || 0) + 1;
+      }
+    }
+
+    if (blob.includes('陳科長') || blob.includes('內務部第三處')) {
+      state._chenInteracted = (state._chenInteracted || 0) + 1;
+    }
+
+    if (blob.includes('晨星') || pkt.type === 'MORAL' || pkt.category === 'MORAL') {
+      if (actionType === 'allow' || actionType === 'rewrite') {
+        state._morningStarHelped = (state._morningStarHelped || 0) + 1;
+      }
+    }
+  }
+
+  if (typeof evaluatePacketCrossedTop === 'function') {
+    const _v710OrigEvalTop = evaluatePacketCrossedTop;
+    evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
+      recordPacketCharacterInteraction(pkt, 'allow');
+      return _v710OrigEvalTop.apply(this, arguments);
+    };
+  }
+
+  if (typeof handlePurge === 'function') {
+    const _v710OrigPurge = handlePurge;
+    handlePurge = function() {
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      recordPacketCharacterInteraction(pkt, 'purge');
+      return _v710OrigPurge.apply(this, arguments);
+    };
+  }
+
+  if (typeof handleArrest === 'function') {
+    const _v710OrigArrest = handleArrest;
+    handleArrest = function() {
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      recordPacketCharacterInteraction(pkt, 'arrest');
+      return _v710OrigArrest.apply(this, arguments);
+    };
+  }
+
+  if (typeof executeRewrite === 'function') {
+    const _v710OrigRewrite = executeRewrite;
+    executeRewrite = function() {
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      recordPacketCharacterInteraction(pkt, 'rewrite');
+      return _v710OrigRewrite.apply(this, arguments);
+    };
+  }
+
+  // 2. 終局前夕彈窗（FINAL EVE）隱藏日常配給／404 棟水壓公告，維持戒嚴張力
+  if (typeof showDay7MidnightTransition === 'function') {
+    const _v710OrigMidnight = showDay7MidnightTransition;
+    showDay7MidnightTransition = function(title, desc, targetEnding) {
+      _v710OrigMidnight(title, desc, targetEnding);
+      const overlay = document.getElementById('morning-press-overlay');
+      if (overlay) {
+        const extraPanels = overlay.querySelectorAll('.press-ration-box, [id*="ration"], [id*="water"], [id*="notice"]');
+        extraPanels.forEach(el => { el.style.display = 'none'; });
+        overlay.querySelectorAll('div').forEach(div => {
+          if (div.children.length === 0 && (div.textContent.includes('水壓偏低') || div.textContent.includes('今日配給'))) {
+            div.style.display = 'none';
+          }
+        });
+      }
+    };
+  }
+
+  // 3. 終層因果卡片過濾器（修正第 1 天被捕/早逝出現老周、冷酷塗銷王大姐卻仍送粥、時間錯亂）
+  function buildV710StrictEpilogueCards(endingKey, data) {
+    const dayNum = Math.max(1, state.day || 1);
+    const momHp = state.family ? state.family.momHealth : 60;
+    const sisHp = state.family ? state.family.sisHealth : 60;
+    const foodHp = state.family ? state.family.foodLevel : 60;
+    const avgFam = (momHp + sisHp + foodHp) / 3;
+    const logText = (state.decisionLog || []).join(' | ');
+
+    const metLaoZhou =
+      ((state._laoZhouHelped || 0) >= 1) ||
+      ((state._laoZhouBetrayed || 0) >= 1) ||
+      (dayNum >= 2 && ((state.stats && state.stats.rebelSignalsSent >= 2) || logText.includes('老周') || logText.includes('鍋爐'))) ||
+      ['border_ferryman', 'rebellion_victory'].includes(endingKey) ||
+      Boolean(state._isTribunalLiquidation);
+
+    const metChen =
+      ((state._chenInteracted || 0) >= 1) ||
+      ((state.totalBribesTaken || 0) >= 1) ||
+      ((state.totalArrestedAllDays || 0) >= 3) ||
+      ['loyal_director', 'young_hawk'].includes(endingKey) ||
+      Boolean(state._isTribunalLiquidation);
+
+    const wangPurged = (state._wangDajiePurged || 0) >= 1 && (state._wangDajieHelped || 0) === 0;
+    const wangHelped = (state._wangDajieHelped || 0) >= 1 || endingKey === 'southern_post';
+    const metMorningStar =
+      ((state._morningStarHelped || 0) >= 1) ||
+      (dayNum >= 2 && (state.moralAllowedCount || 0) >= 2) ||
+      ['truth_martyr', 'rebellion_victory'].includes(endingKey);
+
+    const rawNotes = (data.epilogueNotes || []).slice();
+    const out = [];
+
+    rawNotes.forEach(note => {
+      const tag = note.tag || '';
+      let text = note.text || '';
+
+      if (dayNum < 7) {
+        text = text
+          .replace(/這七天/g, `這 ${dayNum} 天`)
+          .replace(/七天裡/g, `${dayNum} 天裡`)
+          .replace(/七天內/g, `${dayNum} 天內`)
+          .replace(/七日任期內/g, `累計 ${dayNum} 日任期內`)
+          .replace(/陪伴你們五天/g, `陪伴你們 ${dayNum} 天`);
+      }
+
+      if (tag.includes('老周') || text.includes('老周')) {
+        if (metLaoZhou) out.push({ tag, text });
+        return;
+      }
+
+      if (tag.includes('陳科長') || text.includes('陳科長')) {
+        if (metChen) out.push({ tag, text });
+        return;
+      }
+
+      if (tag.includes('王大姐') || text.includes('王大姐')) {
+        if (wangPurged) {
+          out.push({
+            tag: '🚪 402B 緊閉的木門',
+            text: '王大姐自從那晚求藥通訊被無情塗銷後，眼神裡的最後一絲溫度徹底熄滅；往後每次在結霜的走廊裡迎面遇見你們一家，她總是抱緊懷裡的孩子低頭匆匆側身走過，再也沒有敲響過 404B 的房門。'
+          });
+        } else if (wangHelped || (dayNum >= 2 && avgFam >= 55)) {
+          out.push({ tag, text });
+        }
+        return;
+      }
+
+      if (tag.includes('晨星報') || text.includes('晨星報')) {
+        if (metMorningStar || endingKey === 'young_hawk') out.push({ tag, text });
+        return;
+      }
+
+      out.push({ tag, text });
+    });
+
+    const fallbackCards = [
+      {
+        tag: '🔌 中央監視塔技術維護科',
+        text: dayNum <= 2
+          ? `你入職僅第 ${dayNum} 天便突遭變故，404 號工位尚未建立任何外部暗線；技術維護科當晚便拔除了該終端的實體跳線，將你的編號從值班表上徹底抹去。`
+          : '技術維護科在事件落幕後連夜清點了 404 號終端機的本地快取日誌，所有未經授權的頻段皆被強制覆寫為雜訊。'
+      },
+      {
+        tag: '📋 內務部紀律督察處存根',
+        text: `檔案編號 #NA-404-771（累計執勤 ${dayNum} 日）：該員任內累計簽發逮捕令 ${state.totalArrestedAllDays || 0} 份、良心放行 ${state.moralAllowedCount || 0} 次、和諧度終值 ${Math.round(state.harmony)}%。本案已依特別條例直接歸檔，不另行召開聽證。`
+      },
+      {
+        tag: '🏠 國宅 404B 的冬夜切片',
+        text: dayNum <= 2
+          ? `由於變故發生在入職第 ${dayNum} 天，家裡甚至來不及領取第一筆完整周薪；母親把舊棉大衣全蓋在發抖的小語身上，兩人守著微弱的燭火熬過了漫長寒夜。`
+          : (avgFam >= 55
+            ? '煤爐裡的火光在牆壁上投下穩定的暖影，母親把省吃儉用買回來的藥瓶整齊排在木架上，小語趴在窗台邊看著雪花緩緩飄落。'
+            : '寒風從老舊窗框的縫隙裡鑽進屋內，吹得桌上的油燈明滅不定，活下去本身就已經耗盡了這個家庭的全部氣力。')
+      },
+      {
+        tag: '📻 新奧托里亞街頭廣播',
+        text: '清晨六點，十字路口的高音喇叭依舊準時播放著《真理報》社論與配給通知。排隊領取黑麵包的市民裹緊領口沉默不語，彷彿昨夜什麼都沒有發生過。'
+      }
+    ];
+
+    let idx = 0;
+    while (out.length < 5 && idx < fallbackCards.length) {
+      out.push(fallbackCards[idx++]);
+    }
+    return out.slice(0, 5);
+  }
+
+  if (typeof triggerEnding === 'function') {
+    const _v710OrigTriggerEnding = triggerEnding;
+    triggerEnding = function(key) {
+      _v710OrigTriggerEnding(key);
+      const data = (typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA[key]) || {};
+      const cardsEl = document.getElementById('ending-epilogue-cards');
+      if (cardsEl) {
+        const strictCards = buildV710StrictEpilogueCards(key, data);
+        cardsEl.innerHTML = strictCards.map(n => `
+          <div class="epilogue-note-card" style="border-left-color:${data.stampColor || 'var(--crt-primary)'};">
+            <div style="font-weight:bold; color:${data.stampColor || 'var(--crt-warn)'}; margin-bottom:3px;">${n.tag}</div>
+            <div style="opacity:0.95; line-height:1.52;">${n.text}</div>
+          </div>
+        `).join('');
+      }
+    };
+  }
+
+  // 4. 補齊 5 大高階分支專屬像素過場動畫
+  if (typeof renderEndingCinemaCanvas === 'function') {
+    const _v710OrigRenderCinema = renderEndingCinemaCanvas;
+    renderEndingCinemaCanvas = function() {
+      const canvas = document.getElementById('ending-cinema-canvas');
+      if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+
+      const key = state.endingAnim.key || 'winter_survivor';
+      const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+      const perishCause = state._familyPerishedCause || 'both';
+
+      const isTribunal = (key === 'harmony_zero' && Boolean(state._isTribunalLiquidation));
+      const isBloodless14 = (key === 'rebellion_victory' && sig >= 14 && sig < 16);
+      const isAtonement16 = (key === 'rebellion_victory' && sig >= 16);
+      const isMomOnlyPerished = (key === 'family_perished' && perishCause === 'mom');
+      const isSisOnlyPerished = (key === 'family_perished' && perishCause === 'sis');
+      const isGhostAct2 = (key === 'double_agent_ghost' && act === 2);
+
+      if (act === 3 || (!isTribunal && !isBloodless14 && !isAtonement16 && !isMomOnlyPerished && !isSisOnlyPerished && !isGhostAct2)) {
+        return _v710OrigRenderCinema.apply(this, arguments);
+      }
+
+      const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 540 : 480;
+      state.endingAnim.tick++;
+      if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 3) {
+        state.endingAnim.act++;
+        state.endingAnim.staticBurst = 12;
+        if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+      }
+
+      const t = state.endingAnim.tick;
+      const curAct = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      if (curAct === 3) {
+        state.endingAnim.tick--;
+        return _v710OrigRenderCinema.apply(this, arguments);
+      }
+
+      const ctx = canvas.getContext('2d');
+      const w = 320;
+      const h = 190;
+      ctx.save();
+      ctx.scale(canvas.width / 320, canvas.height / 190);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, w, h);
+
+      if (isTribunal) {
+        if (curAct === 0) {
+          ctx.fillStyle = '#12151e'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#242938'; ctx.fillRect(28, 30, 96, 110);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(142, 62, 34, 44);
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(146, 68, 26, 4);
+          ctx.fillStyle = '#d90429'; ctx.fillRect(152, 86, 14, 12);
+          ctx.fillStyle = '#457b9d'; ctx.fillRect(198, 86, 16, 42);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(198, 96, 16, 5);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(236, 92, 16, 36);
+        } else if (curAct === 1) {
+          ctx.fillStyle = '#0d1017'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#3d251e'; ctx.fillRect(42, 48, 236, 28);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(138, 32, 44, 16);
+          ctx.fillStyle = 'rgba(255, 243, 176, 0.16)';
+          ctx.beginPath(); ctx.moveTo(160, 12); ctx.lineTo(118, 145); ctx.lineTo(202, 145); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(152, 102, 16, 38);
+          ctx.fillStyle = '#457b9d'; ctx.fillRect(62, 112, 16, 32);
+          ctx.fillStyle = '#adb5bd'; ctx.fillRect(54, 124, 8, 5);
+        } else {
+          ctx.fillStyle = '#090c12'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffb703'; ctx.fillRect(256, 26, 28, 18);
+          ctx.fillStyle = '#1f242d'; ctx.fillRect(24, 44, 126, 98);
+          ctx.fillStyle = '#1f242d'; ctx.fillRect(170, 44, 126, 98);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(78, 96, 16, 42);
+          ctx.fillStyle = '#0b090a'; ctx.fillRect(216, 96, 16, 42);
+          ctx.fillStyle = '#6c757d';
+          for (let bx = 34; bx <= 142; bx += 14) ctx.fillRect(bx, 44, 3, 98);
+          for (let bx = 180; bx <= 288; bx += 14) ctx.fillRect(bx, 44, 3, 98);
+        }
+      } else if (isBloodless14) {
+        if (curAct === 0) {
+          ctx.fillStyle = '#1b263b'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#cad2c5'; ctx.fillRect(0, 128, w, 62);
+          ctx.fillStyle = '#2b303a'; ctx.fillRect(36, 36, 72, 92);
+          ctx.fillStyle = '#415a77'; ctx.fillRect(142, 90, 16, 38);
+          ctx.fillStyle = '#111'; ctx.fillRect(162, 123, 22, 4);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(188, 72, 16, 10);
+        } else if (curAct === 1) {
+          ctx.fillStyle = '#2b2d42'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#edf2f4'; ctx.fillRect(0, 128, w, 62);
+          ctx.fillStyle = '#457b9d'; ctx.fillRect(126, 88, 16, 40);
+          ctx.fillStyle = '#415a77'; ctx.fillRect(156, 88, 16, 40);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(142, 104, 14, 5);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(114, 58, 22, 14);
+        } else {
+          ctx.fillStyle = '#62b6cb'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#80b918'; ctx.fillRect(0, 128, w, 62);
+          ctx.fillStyle = '#ffb703'; ctx.fillRect(256, 22, 18, 18);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(118, 88, 16, 40);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(138, 102, 14, 9);
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(164, 114, 18, 14);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(171, 117, 4, 8);
+          ctx.fillRect(169, 119, 8, 4);
+        }
+      } else if (isAtonement16) {
+        if (curAct === 0) {
+          ctx.fillStyle = '#141824'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(92, 92, 16, 38);
+          ctx.fillStyle = '#457b9d'; ctx.fillRect(176, 88, 16, 42);
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(158, 96, 14, 10);
+        } else if (curAct === 1) {
+          ctx.fillStyle = '#1d202f'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#4a2c2a'; ctx.fillRect(88, 106, 144, 24);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(148, 98, 22, 8);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(152, 74, 16, 32);
+        } else {
+          ctx.fillStyle = '#457b9d'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#8d99ae'; ctx.fillRect(0, 128, w, 62);
+          ctx.fillStyle = '#2b2d42'; ctx.fillRect(198, 34, 8, 94);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(192, 54, 20, 12);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(166, 88, 16, 40);
+          ctx.fillStyle = '#e76f51'; ctx.fillRect(156, 96, 10, 14);
+        }
+      } else if (isMomOnlyPerished) {
+        if (curAct === 0) {
+          ctx.fillStyle = '#0b1320'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#3d2c24'; ctx.fillRect(96, 98, 128, 34);
+          ctx.fillStyle = '#bc6c25'; ctx.fillRect(138, 84, 26, 14);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(168, 90, 12, 8);
+        } else if (curAct === 1) {
+          ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#374151'; ctx.fillRect(0, 128, w, 62);
+          ctx.fillStyle = '#e07a5f'; ctx.fillRect(126, 88, 16, 40);
+          ctx.fillStyle = '#f28482'; ctx.fillRect(152, 98, 13, 30);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(204, 88, 16, 40);
+        } else {
+          ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#1f2937'; ctx.fillRect(70, 96, 180, 34);
+          ctx.fillStyle = '#062612'; ctx.fillRect(142, 68, 36, 26);
+          ctx.fillStyle = '#3c4f3d'; ctx.fillRect(152, 86, 16, 34);
+        }
+      } else if (isSisOnlyPerished) {
+        if (curAct === 0) {
+          ctx.fillStyle = '#090f1c'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#3d2c24'; ctx.fillRect(88, 102, 144, 30);
+          ctx.fillStyle = '#90e0ef'; ctx.fillRect(126, 94, 16, 8);
+          ctx.fillStyle = '#d4a373'; ctx.fillRect(164, 90, 14, 12);
+        } else if (curAct === 1) {
+          ctx.fillStyle = '#0d1321'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#4a4e69'; ctx.fillRect(68, 104, 112, 26);
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(192, 88, 14, 10);
+          ctx.fillStyle = '#6d597a'; ctx.fillRect(191, 98, 16, 32);
+          ctx.fillStyle = '#caf0f8'; ctx.fillRect(172, 106, 8, 10);
+        } else {
+          ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#1f2937'; ctx.fillRect(70, 96, 180, 34);
+          ctx.fillStyle = '#062612'; ctx.fillRect(142, 68, 36, 26);
+          ctx.fillStyle = '#2b303a'; ctx.fillRect(152, 86, 16, 34);
+        }
+      } else if (isGhostAct2) {
+        ctx.fillStyle = '#080e1a'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.14)'; ctx.fillRect(24, 30, 116, 96);
+        ctx.strokeStyle = '#ffd166'; ctx.strokeRect(24, 30, 116, 96);
+        ctx.fillStyle = '#ffd166'; ctx.fillRect(64, 58, 36, 22);
+        ctx.fillStyle = 'rgba(0, 245, 212, 0.14)'; ctx.fillRect(180, 30, 116, 96);
+        ctx.strokeStyle = '#00f5d4'; ctx.strokeRect(180, 30, 116, 96);
+        ctx.fillStyle = '#00f5d4';
+        for (let wx = 190; wx < 286; wx += 8) {
+          const wh = 8 + Math.abs(Math.sin(t * 0.12 + wx)) * 24;
+          ctx.fillRect(wx, 78 - wh / 2, 4, wh);
+        }
+        ctx.fillStyle = '#1b263b'; ctx.fillRect(152, 84, 16, 46);
+        ctx.fillStyle = '#00f5d4'; ctx.fillRect(158, 76, 4, 4);
+      }
+
+      ctx.restore();
+      ctx.restore();
+    };
+  }
+})();
+
+
+// =========================================================================
+// v8.00 全系統大改版：
+// 1. 1280x760 HD 電影動畫超採樣細節與動態天氣光影層
+// 2. 4 條跨日連續追蹤人物線（小提琴母女 / 礦災家屬 / 吹哨者灰鴿 / 老周電信網）
+// 3. 深夜國宅 404B 暖爐陪伴與家書互動（Day 1~6）
+// 4. 班中緊急插播突發事件（Mid-Shift Crisis，凍結時間隔離）
+// 5. 角色動態像素立繪系統（6fps 唯讀觀察者）
+// 6. 秘密檔案室（6 份絕密殘卷）＆ 隱藏第 13 真結局【晨星破曉・雙星並輝】
+// =========================================================================
+(function initNeoAutoriaV800Master() {
+  const DOSSIER_STORAGE_KEY = 'neo_autoria_v800_dossiers';
+
+  const CLASSIFIED_DOSSIERS = [
+    {
+      id: 'doc_01',
+      code: '殘卷 #01',
+      title: '《前任 404 號審查員的最後值班日誌》',
+      reqHint: '解鎖任意 1 個終局即可解密',
+      checkUnlock: (unlocked) => unlocked.length >= 1,
+      content: '「1984 年 11 月 2 日 03:14。審計科的靴子聲已經到了走廊盡頭。我把一組未加密的繞道指令（Bypass Hook）寫進了 404 號終端機的字型快取裡——後來者啊，當你按下竄改鍵時，你不是一個人在戰鬥。」——編號 #NA-404-770 絕筆'
+    },
+    {
+      id: 'doc_02',
+      code: '殘卷 #02',
+      title: '《中央監視塔機房線路修改圖（1982）》',
+      reqHint: '解鎖【邊境擺渡人】或【全城解放】即可解密',
+      checkUnlock: (unlocked) => unlocked.includes('border_ferryman') || unlocked.includes('rebellion_victory'),
+      content: '藍圖右下角蓋有老技術員周國棟（老周）的私人驗收章：在第一區中央金庫與全城 12 座廣播轉播塔之間，一條未列入官方維護清單的備用光纖正靜靜躺在第三區廢棄下水道管廊內。'
+    },
+    {
+      id: 'doc_03',
+      code: '殘卷 #03',
+      title: '《內務部第三處陳科長的人事舊檔》',
+      reqHint: '解鎖【忠誠執行長】或【體制的年輕鷹犬】即可解密',
+      checkUnlock: (unlocked) => unlocked.includes('loyal_director') || unlocked.includes('young_hawk'),
+      content: '檔案附件夾著一張 1974 年《晨星報》創刊號記者證，照片上年輕的陳志遠背著相機站在陽光下。背面手寫批註：「十年前第一區配給騷動奪走了她們母女——從那天起，我寧願當一台沒有溫度的機器，也絕不讓混亂重演。」'
+    },
+    {
+      id: 'doc_04',
+      code: '殘卷 #04',
+      title: '《北境第七監獄・無名氏手稿殘頁》',
+      reqHint: '解鎖【真相殉道者】或【革命法庭清算】即可解密',
+      checkUnlock: (unlocked) => unlocked.includes('truth_martyr') || unlocked.includes('harmony_zero'),
+      content: '獄醫冒死帶出的煙盒錫紙上刻著微縮鉛字：「致所有還在黑夜裡校對文字的孩子——我還活在北境第七監獄地下二層。全城地下聯絡網的總密鑰，就藏在《晨星報》創刊詞的第七個標點之後。」——總編 沈默舟'
+    },
+    {
+      id: 'doc_05',
+      code: '殘卷 #05',
+      title: '《第一區冬季物資調度黑帳（影印本）》',
+      reqHint: '解鎖【黑金大亨】或【雙面幽靈】即可解密',
+      checkUnlock: (unlocked) => unlocked.includes('black_gold_tycoon') || unlocked.includes('double_agent_ghost'),
+      content: '蓋有內務部後勤司長私印的調撥單顯示：本季配發給國宅區的 4,200 噸無煙煤與 18,000 支進口支氣管擴張劑，全部被以「戰時戰略儲備」名義轉運至邊境走私口岸換取外匯。'
+    },
+    {
+      id: 'doc_06',
+      code: '殘卷 #06',
+      title: '《晨星雙星計畫備忘錄（最終密件）》',
+      reqHint: '集齊前 5 份殘卷或累計解鎖 3 個以上不同結局即可解密',
+      checkUnlock: (unlocked) => unlocked.length >= 3,
+      content: '「單靠塔外的怒火只能換來流血巷戰；單靠塔內的妥協只會淪為體制幫兇。唯有『塔內之眼（404 號終端）』與『塔外之火（全城守護網）』在零點同步共振，才能在不開一槍的情況下推開高牆、迎回黎明。」'
+    }
+  ];
+
+  function getUnlockedDossiers() {
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem(DOSSIER_STORAGE_KEY) || '[]');
+    } catch (e) { saved = []; }
+    const set = new Set(Array.isArray(saved) ? saved : []);
+    const unlockedEnds = Array.isArray(state.unlockedEndings) ? state.unlockedEndings : [];
+    CLASSIFIED_DOSSIERS.forEach(d => {
+      if (d.checkUnlock(unlockedEnds)) set.add(d.id);
+    });
+    const arr = Array.from(set);
+    try { localStorage.setItem(DOSSIER_STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
+    return arr;
+  }
+
+  function unlockAllDossiersManual() {
+    const allIds = CLASSIFIED_DOSSIERS.map(d => d.id);
+    try { localStorage.setItem(DOSSIER_STORAGE_KEY, JSON.stringify(allIds)); } catch (e) {}
+    // 同時確保跨週目認知門檻達標
+    if (!Array.isArray(state.unlockedEndings)) state.unlockedEndings = [];
+    ['winter_survivor', 'rebellion_victory', 'loyal_director'].forEach(k => {
+      if (!state.unlockedEndings.includes(k)) state.unlockedEndings.push(k);
+    });
+    try { localStorage.setItem('neo_autoria_endings_v5', JSON.stringify(state.unlockedEndings)); } catch (e) {}
+    updateArchiveBadgesV800();
+  }
+
+  function resetAllDossiersManual() {
+    try { localStorage.removeItem(DOSSIER_STORAGE_KEY); } catch (e) {}
+    updateArchiveBadgesV800();
+  }
+
+  // 1. 註冊第 13 真結局資料至 ENDINGS_DATA / ENDING_ARCHIVE_META / VERDICT_CONFIGS / ENDINGS_V630
+  if (typeof ENDINGS_DATA !== 'undefined') {
+    ENDINGS_DATA.twin_stars_dawn = {
+      code: '終局存檔 XIII // TRUE ENDING',
+      stamp: 'DAWN OF TWIN STARS',
+      stampColor: '#ffd166',
+      title: '【晨星破曉・雙星並輝】',
+      desc: '零點鐘聲敲響時，塔內之眼與塔外之火在全城 12 座轉播塔同時共振。吹哨者「灰鴿」從內部開啟防爆閘門，老周切斷特警武裝指令，守衛在未開一槍的情況下平靜繳械。清晨第一縷陽光灑在中央廣場時，北境專列護送著活著的《晨星報》總編沈默舟歸來，而你在七日寒夜裡守護過的每一位普通市民都站在國宅樓下，共同點亮了新紀元的晨星燈火。',
+      timeline: [
+        '第 1～3 日：你接通前任審查員留下的繞道頻段，暗中護送小提琴家母女渡河並保存礦災血淚聯署。',
+        '第 4～6 日：你救下內務部吹哨者「灰鴿」，並與老周完成全城 12 座轉播塔秘密光纖並聯。',
+        '第 7 日 23:58：執行「雙星共振」同步指令，零流血光復全城並營救出北境第七監獄總編！'
+      ],
+      epilogueNotes: [
+        { tag: '🌟 林默（#NA-404-771）', text: '卸下電子拘束腳鐐後，你婉拒了臨時政府的高官任命，回到重新開張的《晨星報》編輯部擔任副總編，親手在門口掛回那塊被查封七天的銅牌。' },
+        { tag: '🏠 母親與妹妹小語', text: '搬進陽光充足的新修繕公寓後，小語的氣喘在充足醫療照護下徹底康復；春季開學第一天，她背著新書包跑進了再也沒有禁書清單的校園。' },
+        { tag: '🚛 老周與吹哨者「灰鴿」', text: '老周出任全城公共通訊委員會總工程師；「灰鴿」則公開了全部內務部物資黑帳，協助建立透明的民生配給監督制度。' },
+        { tag: '🧥 陳科長（前內務部第三處處長）', text: '在聽證會上主動交出所有機密檔案並接受公正審判，服刑前託人轉交給你一張 1974 年《晨星報》創刊號剪報：「這一次，你們證明我是錯的。」' },
+        { tag: '🎻 蘇菲母女、礦工遺孀與王大姐', text: '《晨星報》復刊一週年那天，來自邊境電台的小提琴旋律響徹全城，樓下王大姐端著熱騰騰的雜糧粥與母親相視而笑——春天真的來了。' }
+      ]
+    };
+  }
+
+  if (typeof ENDING_ARCHIVE_META !== 'undefined' && !ENDING_ARCHIVE_META.some(x => x.key === 'twin_stars_dawn')) {
+    ENDING_ARCHIVE_META.push({
+      key: 'twin_stars_dawn',
+      code: 'XIII',
+      title: '🌟 晨星破曉・雙星並輝（真結局）',
+      hint: '解鎖 3 個以上結局＋四條多日人物線全善終＋起義信號≥10＋零無辜逮捕＋家人健康≥70%'
+    });
+  }
+
+  if (typeof VERDICT_CONFIGS !== 'undefined') {
+    VERDICT_CONFIGS.twin_stars_dawn = {
+      headerTag: '🌟 第七日午夜 23:58 // 雙星共振頻段已鎖定',
+      title: '【雙星並輝】同步解除監視塔防火牆並啟動全城晨星廣播',
+      desc: '塔內密道與塔外光纖網已全數就緒。長按生物辨識感應區 2.2 秒，與老周、灰鴿及全城守護者同步點燃零流血黎明。',
+      btnLabel: '🌟 長按雙星共振指紋（2.2s）',
+      accent: '#ffd166'
+    };
+  }
+
+  if (typeof ENDINGS_V630 !== 'undefined') {
+    ENDINGS_V630.twin_stars_dawn = {
+      actTitles: ['第一幕：零點雙星・不流血接管', '第二幕：雪融時分・北境歸人', '第三幕：星火長明・平凡的英雄'],
+      captions: [
+        '吹哨者灰鴿從內部開啟監視塔防爆門，老周切斷特警武裝頻段，守衛在未開一槍的情況下放下步槍；陳科長望著窗外漫天星火，默默將北境釋放令放在桌上。',
+        '清晨暖陽灑滿中央廣場與 404B 門前，獲救的《晨星報》總編沈默舟與你並肩印出復刊特刊；王大姐端著熱粥走下樓梯，與母親和摘下口罩微笑的小語緊緊相擁。',
+        '遠方邊境電台傳來蘇菲母女演奏的《晨星小夜曲》，市民與工人一同拆下高牆上的鐵絲網，成群白鴿掠過晨曦中的新奧托里亞天際線。'
+      ],
+      theEnd: {
+        bg: '#1c1608',
+        accent: '#ffd166',
+        textCol: '#fff3b0',
+        sub: 'TRUE ENDING XIII // DAWN OF TWIN STARS',
+        stamp: 'TWIN STARS',
+        particle: 'embers'
+      }
+    };
+  }
+
+  function updateArchiveBadgesV800() {
+    const progEl = document.getElementById('modal-archive-prog');
+    if (progEl && Array.isArray(state.unlockedEndings)) {
+      progEl.textContent = `${state.unlockedEndings.length}/13`;
+    }
+    const dosProgEl = document.getElementById('modal-dossier-prog');
+    if (dosProgEl) {
+      dosProgEl.textContent = `${getUnlockedDossiers().length}/6`;
+    }
+  }
+
+  // 2. 秘密檔案室雙分頁 UI 掛載
+  let archiveActiveTab = 'endings';
+  function renderArchiveTabContent() {
+    updateArchiveBadgesV800();
+    const container = document.getElementById('archive-list-container');
+    const btnEnd = document.getElementById('btn-tab-endings');
+    const btnDos = document.getElementById('btn-tab-dossier');
+    if (!container) return;
+
+    if (btnEnd && btnDos) {
+      btnEnd.className = archiveActiveTab === 'endings' ? 'crt-btn crt-btn-solid' : 'crt-btn';
+      btnDos.className = archiveActiveTab === 'dossier' ? 'crt-btn crt-btn-warn' : 'crt-btn';
+    }
+
+    if (archiveActiveTab === 'dossier') {
+      const unlockedDos = getUnlockedDossiers();
+      container.innerHTML = `
+        <div style="font-size:0.72rem; color:var(--crt-warn); padding:4px 6px; border:1px dashed var(--crt-warn); margin-bottom:2px;">
+          🔐 跨週目絕密殘卷室：隨各路線終局解鎖，逐步拼湊 404 號終端機前任審查員與北境監獄真相。
+        </div>
+      ` + CLASSIFIED_DOSSIERS.map(doc => {
+        const isOpen = unlockedDos.includes(doc.id);
+        return `
+          <div class="crt-box" style="padding:8px 10px; border-color:${isOpen ? '#ffd166' : 'var(--crt-border)'}; opacity:${isOpen ? '1' : '0.68'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="color:${isOpen ? '#ffd166' : 'var(--crt-warn)'};">${doc.code} // ${isOpen ? doc.title : '【加密檔案・尚未解密】'}</strong>
+              <span style="font-size:0.66rem; color:${isOpen ? 'var(--crt-primary)' : '#888'};">${isOpen ? '✔ 已解密' : '🔒 鎖定中'}</span>
+            </div>
+            <div style="font-size:0.72rem; line-height:1.48; opacity:0.94;">
+              ${isOpen ? doc.content : `解密條件：${doc.reqHint}`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else if (typeof ENDING_ARCHIVE_META !== 'undefined') {
+      container.innerHTML = ENDING_ARCHIVE_META.map(item => {
+        const unlocked = Array.isArray(state.unlockedEndings) && state.unlockedEndings.includes(item.key);
+        const isTrueEnd = item.key === 'twin_stars_dawn';
+        return `
+          <div class="crt-box" style="padding:7px 9px; border-color:${unlocked ? (isTrueEnd ? '#ffd166' : 'var(--crt-primary)') : 'var(--crt-border)'}; opacity:${unlocked ? '1' : '0.68'};">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:${isTrueEnd && unlocked ? '#ffd166' : 'inherit'};">${item.code}. ${unlocked ? item.title : '？？？ [尚未解鎖]'}</strong>
+              <span style="font-size:0.66rem; color:${unlocked ? 'var(--crt-primary)' : 'var(--crt-warn)'};">${unlocked ? '✔ 已歸檔' : '🔒 未解鎖'}</span>
+            </div>
+            <div style="font-size:0.7rem; opacity:0.86; margin-top:2px;">線索：${item.hint}</div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  if (typeof openArchiveModal === 'function') {
+    const _v800OrigOpenArchive = openArchiveModal;
+    openArchiveModal = function() {
+      _v800OrigOpenArchive.apply(this, arguments);
+      renderArchiveTabContent();
+    };
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest('#btn-tab-endings')) {
+      archiveActiveTab = 'endings';
+      renderArchiveTabContent();
+    } else if (e.target && e.target.closest('#btn-tab-dossier')) {
+      archiveActiveTab = 'dossier';
+      renderArchiveTabContent();
+    }
+  });
+
+  // 3. 角色動態像素立繪系統（6fps 唯讀觀察者，零效能與排版負擔）
+  function resolvePortraitRole(pkt) {
+    if (!pkt) return 'signal';
+    const blob = `${pkt.sender || ''} ${pkt.title || ''} ${pkt.rawText || ''} ${pkt.body || ''}`;
+    if (blob.includes('陳科長') || blob.includes('內務部第三處')) return 'chen';
+    if (blob.includes('老周') || blob.includes('電信局') || blob.includes('鍋爐')) return 'zhou';
+    if (blob.includes('王大姐') || blob.includes('402B')) return 'wang';
+    if (blob.includes('蘇菲') || blob.includes('小提琴') || blob.includes('小安')) return 'violinist';
+    if (blob.includes('老趙') || blob.includes('礦災') || blob.includes('七號煤礦')) return 'miner';
+    if (blob.includes('灰鴿') || blob.includes('書記官')) return 'whistleblower';
+    return 'signal';
+  }
+
+  function drawPixelPortrait(canvas, role, frameTick) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const s = Math.floor(w / 28); // 28x28 crisp pixel grid
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#030906';
+    ctx.fillRect(0, 0, w, h);
+
+    const px = (gx, gy, gw, gh, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(gx * s, gy * s, gw * s, gh * s);
+    };
+
+    const blink = (frameTick % 18 === 0);
+    const breathe = (Math.floor(frameTick / 4) % 2);
+
+    if (role === 'signal') {
+      // CRT 加密聲波示波器
+      ctx.strokeStyle = 'rgba(0, 255, 136, 0.16)';
+      ctx.lineWidth = 1;
+      for (let g = 4; g < 28; g += 6) {
+        ctx.beginPath(); ctx.moveTo(0, g * s); ctx.lineTo(w, g * s); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(g * s, 0); ctx.lineTo(g * s, h); ctx.stroke();
+      }
+      for (let x = 2; x < 26; x += 2) {
+        const amp = Math.round(3 + Math.abs(Math.sin(frameTick * 0.45 + x * 0.5)) * 8);
+        px(x, 14 - amp, 1, amp * 2, x % 4 === 0 ? '#ffb703' : '#00ff88');
+      }
+      ctx.restore();
+      return;
+    }
+
+    // 繪製高精細角色半身像素立繪
+    if (role === 'chen') {
+      // 陳科長：黑軍帽、金鷹徽、反光眼鏡、高領黑大衣
+      px(7, 3 + breathe, 14, 4, '#11141a');
+      px(13, 4 + breathe, 2, 2, '#ffd166'); // 金徽
+      px(6, 7 + breathe, 16, 2, '#090b0e'); // 帽簷
+      px(8, 9 + breathe, 12, 9, '#e0b18a'); // 臉
+      // 眼鏡與反光
+      px(9, 11 + breathe, 4, 3, '#1b263b');
+      px(15, 11 + breathe, 4, 3, '#1b263b');
+      if (frameTick % 10 < 3) {
+        px(10, 11 + breathe, 2, 1, '#90e0ef');
+        px(16, 11 + breathe, 2, 1, '#90e0ef');
+      }
+      px(12, 16 + breathe, 4, 1, '#7f4f24'); // 冷峻嘴角
+      px(5, 18 + breathe, 18, 10, '#14171f'); // 黑大衣
+      px(11, 18 + breathe, 6, 4, '#2b303a');
+      px(7, 20 + breathe, 2, 1, '#e63946'); // 紅領章
+      px(19, 20 + breathe, 2, 1, '#e63946');
+    } else if (role === 'zhou') {
+      // 老周：藍色工裝鴨舌帽、灰白鬍渣、深藍棉襖
+      px(8, 4 + breathe, 12, 4, '#274c77');
+      px(7, 7 + breathe, 15, 2, '#1d3557');
+      px(8, 9 + breathe, 12, 9, '#d4a373');
+      if (!blink) {
+        px(10, 12 + breathe, 2, 2, '#111');
+        px(16, 12 + breathe, 2, 2, '#111');
+      } else {
+        px(10, 13 + breathe, 2, 1, '#111');
+        px(16, 13 + breathe, 2, 1, '#111');
+      }
+      px(9, 15 + breathe, 10, 3, '#6c757d'); // 鬍渣
+      px(5, 18 + breathe, 18, 10, '#2b4c65'); // 藍工裝
+      px(11, 18 + breathe, 6, 6, '#adb5bd'); // 舊圍巾
+    } else if (role === 'wang') {
+      // 王大姐：暗紅頭巾、慈祥眼神、舊針織毛衣
+      px(7, 4 + breathe, 14, 6, '#9e2a2b');
+      px(8, 9 + breathe, 12, 9, '#f2c6a0');
+      if (!blink) {
+        px(10, 12 + breathe, 2, 2, '#111');
+        px(16, 12 + breathe, 2, 2, '#111');
+      }
+      px(12, 16 + breathe, 4, 1, '#bc4749');
+      px(5, 18 + breathe, 18, 10, '#6d597a');
+    } else if (role === 'family_hearth') {
+      // 深夜 404B 雙人立繪：左側母親＋右側小語
+      // 母親（左）
+      px(3, 5 + breathe, 9, 5, '#2b2d42');
+      px(4, 10 + breathe, 7, 7, '#f2c6a0');
+      if (!blink) { px(6, 12 + breathe, 1, 2, '#111'); px(9, 12 + breathe, 1, 2, '#111'); }
+      px(2, 17 + breathe, 11, 11, '#588157');
+      // 小語（右）
+      const sisSick = state.family && state.family.sisHealth < 55;
+      const coughShift = (sisSick && frameTick % 8 === 0) ? 1 : 0;
+      px(16, 9 + breathe + coughShift, 8, 5, '#3d2c24');
+      px(17, 13 + breathe + coughShift, 6, 6, '#ffd6ba');
+      if (!blink) { px(18, 15 + breathe + coughShift, 1, 1, '#111'); px(21, 15 + breathe + coughShift, 1, 1, '#111'); }
+      px(16, 19 + breathe, 8, 2, '#e63946'); // 紅圍巾
+      px(15, 21 + breathe, 10, 7, '#457b9d');
+    } else if (role === 'violinist') {
+      // 流亡小提琴家蘇菲
+      px(7, 4 + breathe, 14, 8, '#6f4e37');
+      px(9, 9 + breathe, 10, 9, '#ffe5d9');
+      if (!blink) { px(11, 12 + breathe, 2, 2, '#111'); px(16, 12 + breathe, 2, 2, '#111'); }
+      px(6, 18 + breathe, 16, 10, '#3d405b');
+      px(10, 18 + breathe, 8, 3, '#f4f1de');
+    } else if (role === 'miner') {
+      // 礦災家屬遺孀
+      px(7, 4 + breathe, 14, 6, '#495057');
+      px(8, 9 + breathe, 12, 9, '#e0b18a');
+      if (!blink) { px(10, 12 + breathe, 2, 2, '#111'); px(16, 12 + breathe, 2, 2, '#111'); }
+      px(5, 18 + breathe, 18, 10, '#343a40');
+    } else {
+      // 吹哨者「灰鴿」：兜帽陰影＋青綠暗網微光
+      px(7, 4 + breathe, 14, 13, '#1f2421');
+      px(9, 10 + breathe, 10, 7, '#d4a373');
+      px(10, 12 + breathe, 2, 2, '#00f5d4');
+      px(16, 12 + breathe, 2, 2, '#00f5d4');
+      px(5, 18 + breathe, 18, 10, '#2d3142');
+    }
+
+    ctx.restore();
+  }
+
+  let portraitTick = 0;
+  setInterval(() => {
+    portraitTick++;
+    const pCanvas = document.getElementById('portrait-canvas');
+    const pTag = document.getElementById('portrait-name-tag');
+    if (pCanvas && pCanvas.offsetParent !== null) {
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      const role = resolvePortraitRole(pkt);
+      const roleLabels = {
+        signal: 'SIGNAL',
+        chen: '陳科長',
+        zhou: '老周',
+        wang: '王大姐',
+        violinist: '蘇菲母女',
+        miner: '礦區遺孀',
+        whistleblower: '灰鴿'
+      };
+      if (pTag) pTag.textContent = roleLabels[role] || 'SIGNAL';
+      drawPixelPortrait(pCanvas, role, portraitTick);
+    }
+    const hCanvas = document.getElementById('hearth-portrait-canvas');
+    if (hCanvas && hCanvas.offsetParent !== null) {
+      drawPixelPortrait(hCanvas, 'family_hearth', portraitTick);
+    }
+  }, 160);
+
+  // 4. 4 條跨日連續追蹤人物線（Serial Story Arcs，Day 1~6 定點替換普通封包）
+  function ensureSerialArcsState() {
+    if (!state.serialArcs) {
+      state.serialArcs = {
+        violinist: 'unseen',     // unseen -> day1_sent -> saved / trapped / arrested -> done_good / done_bad
+        miner: 'unseen',         // unseen -> day2_sent -> saved / suppressed -> done_good / done_bad
+        whistleblower: 'unseen', // unseen -> day2_sent -> saved / arrested -> done_good / done_bad
+        zhouNet: 0               // 累積老周暗線支援次數
+      };
+    }
+    return state.serialArcs;
+  }
+
+  function buildSerialArcPacketForDay(dayNum) {
+    const arcs = ensureSerialArcsState();
+
+    // 🎻 故事線 A：流亡小提琴家母女（Day 1 初遇 -> Day 3 追蹤 -> Day 6 終章）
+    if (dayNum === 1 && arcs.violinist === 'unseen') {
+      arcs.violinist = 'day1_sent';
+      return {
+        type: 'moral_dilemma',
+        serialArcId: 'violinist',
+        serialStage: 'stage1',
+        sender: '第三區音樂學院舊宿舍 // 蘇菲',
+        title: '【私人密電】帶女兒小安前往界河渡口',
+        rawText: '致界河擺渡人：小安的退燒藥已經備齊，今晚我們會帶著琴盒在蘆葦渡口等船票暗號，請替我們留一盞燈。',
+        cleanText: '致親友：今晚帶孩子前往郊區親戚家借住幾日。',
+        violationReason: '未經內務部批准的跨區遷徙聯絡暗號',
+        moralId: 'serial_violinist_1',
+        moralPassMsg: '🎻 你悄悄放行了蘇菲母女的渡口暗號。'
+      };
+    }
+    if (dayNum === 3 && (arcs.violinist === 'saved' || arcs.violinist === 'trapped')) {
+      const wasSaved = arcs.violinist === 'saved';
+      arcs.violinist = wasSaved ? 'stage2_saved' : 'stage2_trapped';
+      return {
+        type: 'moral_dilemma',
+        serialArcId: 'violinist',
+        serialStage: 'stage2',
+        sender: wasSaved ? '界河邊境驛站 // 蘇菲' : '第三區廢棄防空洞 // 蘇菲',
+        title: wasSaved ? '【加密短訊】我們已抵達界河蘆葦叢' : '【緊急求藥】小安在防空洞裡發高燒',
+        rawText: wasSaved
+          ? '謝謝那晚替我們放行的人！邊境巡邏隊換崗在即，只要再確認一次河道水文暗號，明晚我們就能順利渡河。'
+          : '前晚的渡口聯絡中斷後我們被迫躲進防空洞，小安高燒不退，懇求紅十字志工隊送一盒退燒藥過來！',
+        cleanText: '邊境氣象站例行水文回報，一切正常。',
+        violationReason: '邊境封鎖區未授權人員通訊',
+        moralId: 'serial_violinist_2',
+        moralPassMsg: '🎻 你再次守護了小提琴家母女的生機！'
+      };
+    }
+    if (dayNum === 6 && (arcs.violinist === 'stage2_saved' || arcs.violinist === 'saved')) {
+      arcs.violinist = 'done_good';
+      return {
+        type: 'safe',
+        serialArcId: 'violinist',
+        serialStage: 'finale',
+        sender: '鄰國自由電台轉播站 // 蘇菲與小安',
+        title: '【越洋明信片電報】《晨星小夜曲》已平安奏響',
+        rawText: '我們母女已平安抵達對岸！今晚八點電台將向海峽對岸演奏《晨星小夜曲》，獻給 404 號終端機那位不具名的恩人。',
+        cleanText: '越洋文化交流電報，已核備。'
+      };
+    }
+
+    // ⛏️ 故事線 B：第三區礦災家屬聯署（Day 2 初遇 -> Day 4 追蹤 -> Day 6 終章）
+    if (dayNum === 2 && arcs.miner === 'unseen') {
+      arcs.miner = 'day2_sent';
+      return {
+        type: 'moral_dilemma',
+        serialArcId: 'miner',
+        serialStage: 'stage1',
+        sender: '第三區七號煤礦家屬會 // 礦工老趙遺孀',
+        title: '【血淚聯署】七號煤礦瓦斯坍方真實名單',
+        rawText: '官方報紙宣稱昨日坍方零傷亡，但井下還埋著我們十七位親人！這份簽名名單懇請轉交工會代表！',
+        cleanText: '第三區煤礦安全生產表彰倡議書。',
+        violationReason: '散播與《真理報》官方通報不符的礦難傷亡數據',
+        moralId: 'serial_miner_1',
+        moralPassMsg: '⛏️ 你放行了十七名礦工家屬的血淚聯署名單。'
+      };
+    }
+    if (dayNum === 4 && arcs.miner === 'saved') {
+      arcs.miner = 'stage2_saved';
+      return {
+        type: 'moral_dilemma',
+        serialArcId: 'miner',
+        serialStage: 'stage2',
+        sender: '工廠區互助委員會 // 老趙遺孀',
+        title: '【工廠區通報】礦災撫恤募捐已籌集完畢',
+        rawText: '多虧那份名單傳遍了工廠區，各車間工人自發捐出配給糧救濟礦工孤寡，並準備在第七日總動員聲援！',
+        cleanText: '工廠區互助儲蓄會月度結算通報。',
+        violationReason: '未經登記的跨廠區工人串聯募捐',
+        moralId: 'serial_miner_2',
+        moralPassMsg: '⛏️ 礦工家屬互助網已正式併入全城守護力量！'
+      };
+    }
+    if (dayNum === 6 && (arcs.miner === 'stage2_saved' || arcs.miner === 'saved')) {
+      arcs.miner = 'done_good';
+      return {
+        type: 'safe',
+        serialArcId: 'miner',
+        serialStage: 'finale',
+        sender: '第三區礦工互助會 // 全體家屬',
+        title: '【聯合聲明】真相不會被埋在礦井深處',
+        rawText: '十七位遇難礦工的名字已刻在工會紀念銅板上，全體礦工已做好迎接黎明的準備。',
+        cleanText: '第三區工會例行安全紀念備案。'
+      };
+    }
+
+    // 📂 故事線 C：內務部良心吹哨者「灰鴿」（Day 2 初遇 -> Day 4 追蹤 -> Day 6 終章）
+    if (dayNum === 2 && arcs.whistleblower === 'unseen') {
+      arcs.whistleblower = 'day2_sent';
+      return {
+        type: 'moral_dilemma',
+        serialArcId: 'whistleblower',
+        serialStage: 'stage1',
+        sender: '內務部檔案室加密分機 // 灰鴿',
+        title: '【絕密帳本碎片】高層扣押過冬燃煤調撥單',
+        rawText: '我是檔案室書記官「灰鴿」。後勤司長私吞了國宅區四千噸過冬燃煤轉賣邊境，這份影印憑證請務必轉出！',
+        cleanText: '內務部檔案室例行庫存盤點備份。',
+        violationReason: '內部人員外洩機密物資調度檔案',
+        moralId: 'serial_pigeon_1',
+        moralPassMsg: '📂 你放行了吹哨者「灰鴿」傳出的高層物資黑帳！'
+      };
+    }
+    if (dayNum === 4 && arcs.whistleblower === 'saved') {
+      arcs.whistleblower = 'stage2_saved';
+      return {
+        type: 'moral_dilemma',
+        serialArcId: 'whistleblower',
+        serialStage: 'stage2',
+        sender: '監視塔地下值班室 // 灰鴿',
+        title: '【內部預警】陳科長正在調閱 404 號日誌',
+        rawText: '感謝前日掩護！我已替你覆寫了異常存取紀錄，並取得監視塔 B2 防爆閘門的備用電子鑰匙，隨時可接應！',
+        cleanText: '監視塔設備例行維護日誌更新。',
+        violationReason: '未授權修改系統審計日誌',
+        moralId: 'serial_pigeon_2',
+        moralPassMsg: '📂 吹哨者「灰鴿」已為你開啟監視塔內部密道！'
+      };
+    }
+    if (dayNum === 6 && (arcs.whistleblower === 'stage2_saved' || arcs.whistleblower === 'saved')) {
+      arcs.whistleblower = 'done_good';
+      return {
+        type: 'safe',
+        serialArcId: 'whistleblower',
+        serialStage: 'finale',
+        sender: '監視塔 B2 控制室 // 灰鴿',
+        title: '【密道就緒】防爆閘門手動解鎖器已就位',
+        rawText: '塔內防爆門的機械鎖栓已鬆開，只要零點訊號一響，我們就能從內部和平解除所有武裝警戒！',
+        cleanText: 'B2 控制室消防通道檢測完成。'
+      };
+    }
+
+    return null;
+  }
+
+  // 追蹤多日故事線封包的最終處置結果
+  function recordSerialArcOutcome(pkt, outcome) {
+    if (!pkt || !pkt.serialArcId) return;
+    const arcs = ensureSerialArcsState();
+    const id = pkt.serialArcId;
+    if (outcome === 'allow' || outcome === 'rewrite') {
+      if (id === 'violinist') {
+        arcs.violinist = (pkt.serialStage === 'finale' || pkt.serialStage === 'stage2') ? 'done_good' : 'saved';
+      } else if (id === 'miner') {
+        arcs.miner = (pkt.serialStage === 'finale' || pkt.serialStage === 'stage2') ? 'done_good' : 'saved';
+      } else if (id === 'whistleblower') {
+        arcs.whistleblower = (pkt.serialStage === 'finale' || pkt.serialStage === 'stage2') ? 'done_good' : 'saved';
+      }
+    } else if (outcome === 'purge' || outcome === 'arrest') {
+      if (id === 'violinist') arcs.violinist = outcome === 'arrest' ? 'arrested' : 'trapped';
+      if (id === 'miner') arcs.miner = 'suppressed';
+      if (id === 'whistleblower') arcs.whistleblower = 'arrested';
+    }
+  }
+
+  // 掛載至 spawnPacket：每天第 2 封封包定點注入當日多日故事線
+  if (typeof spawnPacket === 'function') {
+    const _v800OrigSpawn = spawnPacket;
+    spawnPacket = function(customTemplate = null, customStartY = null) {
+      if (!customTemplate && !state.isTutorial && !state._serialInjectedToday && (state.packetsSpawnedThisShift || 0) >= 1) {
+        const serialTpl = buildSerialArcPacketForDay(state.day || 1);
+        if (serialTpl) {
+          state._serialInjectedToday = true;
+          return _v800OrigSpawn.call(this, serialTpl, customStartY);
+        }
+      }
+      return _v800OrigSpawn.apply(this, arguments);
+    };
+  }
+
+  if (typeof evaluatePacketCrossedTop === 'function') {
+    const _v800OrigEvalTop = evaluatePacketCrossedTop;
+    evaluatePacketCrossedTop = function(pkt) {
+      recordSerialArcOutcome(pkt, 'allow');
+      return _v800OrigEvalTop.apply(this, arguments);
+    };
+  }
+  if (typeof handlePurge === 'function') {
+    const _v800OrigPurge = handlePurge;
+    handlePurge = function() {
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      recordSerialArcOutcome(pkt, 'purge');
+      return _v800OrigPurge.apply(this, arguments);
+    };
+  }
+  if (typeof handleArrest === 'function') {
+    const _v800OrigArrest = handleArrest;
+    handleArrest = function() {
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      recordSerialArcOutcome(pkt, 'arrest');
+      return _v800OrigArrest.apply(this, arguments);
+    };
+  }
+  if (typeof executeRewrite === 'function') {
+    const _v800OrigRewrite = executeRewrite;
+    executeRewrite = function() {
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      recordSerialArcOutcome(pkt, 'rewrite');
+      return _v800OrigRewrite.apply(this, arguments);
+    };
+  }
+
+  // 5. 深夜國宅 404B「暖爐陪伴與家書互動」（Day 1~6）
+  function getNightHearthDialogue(dayNum) {
+    const momHp = state.family ? state.family.momHealth : 70;
+    const sisHp = state.family ? state.family.sisHealth : 70;
+    const foodHp = state.family ? state.family.foodLevel : 70;
+    if (dayNum === 1) {
+      return '母親在油燈下仔細縫補你破舊的大衣袖口，小語把舊布偶塞進你懷裡小聲說：「哥哥今天辛苦了，有小熊陪著你就不怕冷了。」';
+    }
+    if (dayNum === 2) {
+      return foodHp >= 65
+        ? '煤爐火光溫暖了整間小屋，母親煮了一鍋熱馬鈴薯湯，輕聲回憶起你父親生前在《晨星報》燈下校對鉛字的模樣。'
+        : '三人裹在同一條舊棉被裡哈氣取暖，母親強顏歡笑替小語搓著冰冷的小手：「只要一家人還在一起，冬天總會過去的。」';
+    }
+    if (dayNum === 3) {
+      return '小語翻開用廢棄傳單背面訂成的塗鴉本——畫裡有一輪大大的太陽、一棟沒有高牆的紅磚房子，還有戴著紅圍巾的你們一家三口。';
+    }
+    if (dayNum === 4) {
+      return sisHp >= 65
+        ? '小語用喝完的空藥瓶插了一朵母親用碎布縫的小白花放在窗台，呼吸平穩地靠在你肩頭睡著了。'
+        : '深夜小語在睡夢中又低聲咳嗽起來，母親連忙起身倒了半杯溫水，輕拍著她的背安撫到深夜。';
+    }
+    if (dayNum === 5) {
+      return '母親察覺你神色凝重，默默把一張泛黃的全家福塞進你貼身口袋：「無論明天發生什麼事，媽和小語都以你為榮，但一定要活著回來。」';
+    }
+    return '第七日終局前夕的最後一夜，三人並肩坐在窗邊望著雪夜裡的監視塔探照燈，輕聲約定春天來臨時要一起搭火車去南方看海。';
+  }
+
+  function refreshNightHearthUI() {
+    const badge = document.getElementById('hearth-status-badge');
+    const textEl = document.getElementById('hearth-dialogue-text');
+    const btn = document.getElementById('btn-hearth-interact');
+    if (!badge || !textEl || !btn) return;
+    const used = Boolean(state._hearthInteractedTonight);
+    badge.textContent = used ? '今晚已陪伴 (0/1)' : '今晚可陪伴 (1/1)';
+    badge.style.color = used ? '#888' : 'var(--crt-primary)';
+    textEl.textContent = getNightHearthDialogue(state.day || 1);
+    btn.disabled = used;
+    btn.textContent = used
+      ? '✔ 今晚已陪伴家人夜話（明日算力上限 +5% 已就緒）'
+      : '🕯️ 陪伴母親與小語夜話（獲得明日專注算力 +5% 士氣增益）';
+  }
+
+  if (typeof updateNightShopUI === 'function') {
+    const _v800OrigNightUI = updateNightShopUI;
+    updateNightShopUI = function() {
+      _v800OrigNightUI.apply(this, arguments);
+      refreshNightHearthUI();
+    };
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest('#btn-hearth-interact')) {
+      if (state._hearthInteractedTonight) return;
+      state._hearthInteractedTonight = true;
+      state._hearthBonusInk = (state._hearthBonusInk || 0) + 5;
+      refreshNightHearthUI();
+      if (typeof showToast === 'function') {
+        showToast('🕯️ 404B 暖爐夜話完成：家人士氣提升，明日初始算力 +5%！');
+      }
+    }
+  });
+
+  // 6. 班中緊急插播突發事件（Mid-Shift Crisis，Day 2~6，觸發時自動凍結時間與軌道封包）
+  const MID_SHIFT_CRISES = {
+    2: {
+      tag: '🚨 第 2 日緊急插播 // 內務部突擊巡查',
+      role: 'chen',
+      title: '陳科長突然推開 404 號隔離間鐵門巡視工位！',
+      desc: '你手邊還壓著一張寫有《晨星報》暗網頻段的草稿紙，陳科長正朝你的辦公桌走來：「林默，把今天的異常攔截清單拿給我看看。」',
+      optA: '⚡ 迅速把暗網草稿塞進靴筒，鎮定遞出常規報表（70% 機率起義信號 +1 / 30% 被扣 ₡10）',
+      optB: '📋 主動雙手奉上空白備份紙迎合表態（安全無風險 / 和諧度 +4%）',
+      runA: () => {
+        if (Math.random() < 0.7) {
+          state.stats.rebelSignalsSent = (state.stats.rebelSignalsSent || 0) + 1;
+          return '✔ 瞞天過海！陳科長未察覺異樣，你成功保住了暗網頻段（起義信號 +1）。';
+        } else {
+          state.credits = Math.max(0, state.credits - 10);
+          return '⚠ 紙角露出一截紅字！陳科長冷笑一聲扣除了你 ₡10 紀律罰金。';
+        }
+      },
+      runB: () => {
+        state.harmony = Math.min(100, state.harmony + 4);
+        return '✔ 陳科長滿意地點頭離開，全區和諧度提升 +4%。';
+      }
+    },
+    3: {
+      tag: '🚨 第 3 日緊急插播 // 全城電網負載警報',
+      role: 'zhou',
+      title: '暴風雪壓斷變電站主纜，全城供電驟降！',
+      desc: '機房老周在內部對講機低聲提醒：「配電閥只能保住一邊——切給國宅區暖氣回路，還是全力保住監視塔伺服器？」',
+      optA: '🔥 將備用電力切往國宅區暖氣回路（母親與小語健康 +6% / 本班算力 -12）',
+      optB: '🖥️ 全力維持中央監視塔伺服器滿載供電（獲得加班津貼 +₡12 / 和諧度 +3%）',
+      runA: () => {
+        if (state.family) {
+          state.family.momHealth = Math.min(100, state.family.momHealth + 6);
+          state.family.sisHealth = Math.min(100, state.family.sisHealth + 6);
+        }
+        state.ink = Math.max(10, state.ink - 12);
+        return '✔ 國宅 404B 暖氣恢復供應！母親與小語健康各 +6%。';
+      },
+      runB: () => {
+        state.credits += 12;
+        state.harmony = Math.min(100, state.harmony + 3);
+        return '✔ 監視塔運算零中斷，內務部發放緊急保電獎金 +₡12！';
+      }
+    },
+    4: {
+      tag: '🚨 第 4 日緊急插播 // 匿名黑市線人加密呼叫',
+      role: 'whistleblower',
+      title: '加密頻道傳來黑市物資配給券交易請求',
+      desc: '一名匿名線人透過備用線路低語：「今晚我有內部流出的半價燃煤與進口氣喘藥提貨單，只要 ₡15，要還是不要？」',
+      optA: '💊 支付 ₡15 購得緊急物資，立即為母親與小語補充營養與藥力（-₡15 / 全家狀態 +8%）',
+      optB: '🚫 拒絕交易並按規程封鎖該匿名頻道（和諧度 +5% / 忠誠津貼 +₡10）',
+      runA: () => {
+        if (state.credits < 15) {
+          return '⚠ 現金不足 ₡15，線人見無法成交便迅速切斷了訊號。';
+        }
+        state.credits -= 15;
+        if (state.family) {
+          state.family.momHealth = Math.min(100, state.family.momHealth + 8);
+          state.family.sisHealth = Math.min(100, state.family.sisHealth + 8);
+          state.family.foodLevel = Math.min(100, state.family.foodLevel + 8);
+        }
+        return '✔ 黑市物資已暗中送達 404B 門口！母親、小語與營養狀態各 +8%。';
+      },
+      runB: () => {
+        state.harmony = Math.min(100, state.harmony + 5);
+        state.credits += 10;
+        return '✔ 封鎖匿名頻道獲系統自動嘉獎：和諧度 +5%、忠誠津貼 +₡10。';
+      }
+    },
+    5: {
+      tag: '🚨 第 5 日緊急插播 // 《真理報》號外通稿緊急校對',
+      role: 'signal',
+      title: '宣傳部要求立即簽發《全城冬季物資充裕》號外！',
+      desc: '這份號外通稿將在十秒後發往全城印刷廠。你可以在字縫裡偷偷嵌入「火種未熄」藏頭暗號，或嚴格依紅頭指令簽發。',
+      optA: '✊ 在號外字縫偷偷嵌入「火種未熄」藏頭暗號（起義信號 +2 / 和諧度 -5%）',
+      optB: '✒️ 嚴格依宣傳部紅頭指令一字不漏簽發（和諧度 +6% / 獎金 +₡15）',
+      runA: () => {
+        state.stats.rebelSignalsSent = (state.stats.rebelSignalsSent || 0) + 2;
+        state.harmony = Math.max(0, state.harmony - 5);
+        return '✔ 藏頭暗號已隨號外印遍全城！地下起義信號 +2。';
+      },
+      runB: () => {
+        state.harmony = Math.min(100, state.harmony + 6);
+        state.credits += 15;
+        return '✔ 號外準時刊發，獲宣傳部特別嘉獎 +₡15 與和諧度 +6%。';
+      }
+    },
+    6: {
+      tag: '🚨 第 6 日緊急插播 // 終端機記憶體傾印警報',
+      role: 'whistleblower',
+      title: '404 號終端機緩衝區溢出，浮現高層絕密黑帳日誌！',
+      desc: '系統過熱意外暴露了內務部物資黑帳的唯讀快取。你可以冒險備份至個人磁帶，或立即執行一鍵格式化清除痕跡。',
+      optA: '📼 冒險備份高層黑帳日誌至個人磁帶（起義信號 +2 / 解鎖關鍵鐵證）',
+      optB: '🧹 執行系統一鍵格式化清除所有異常快取（和諧度 +6% / 降低審計風險）',
+      runA: () => {
+        state.stats.rebelSignalsSent = (state.stats.rebelSignalsSent || 0) + 2;
+        state._backedUpBlackLedger = true;
+        return '✔ 絕密黑帳已寫入個人磁帶！起義信號 +2。';
+      },
+      runB: () => {
+        state.harmony = Math.min(100, state.harmony + 6);
+        return '✔ 系統快取已徹底格式化，和諧度提升 +6%。';
+      }
+    }
+  };
+
+  let activeCrisisObj = null;
+  function triggerMidShiftCrisis(dayNum) {
+    const crisis = MID_SHIFT_CRISES[dayNum] || MID_SHIFT_CRISES[2];
+    const modal = document.getElementById('modal-mid-crisis');
+    if (!modal || !crisis) return;
+    activeCrisisObj = crisis;
+    state._midCrisisTriggeredToday = true;
+    state._prevTimeScaleBeforeCrisis = state.devTimeScale || 1;
+    state.devTimeScale = 0; // 凍結時間與軌道封包，防止漏審
+
+    document.getElementById('crisis-header-tag').textContent = crisis.tag;
+    document.getElementById('crisis-title').textContent = crisis.title;
+    document.getElementById('crisis-desc').textContent = crisis.desc;
+    document.getElementById('btn-crisis-opt-a').textContent = crisis.optA;
+    document.getElementById('btn-crisis-opt-b').textContent = crisis.optB;
+    drawPixelPortrait(document.getElementById('crisis-portrait-canvas'), crisis.role, 1);
+    modal.classList.remove('hidden');
+  }
+
+  function resolveMidShiftCrisis(choice) {
+    const modal = document.getElementById('modal-mid-crisis');
+    if (modal) modal.classList.add('hidden');
+    state.devTimeScale = state._prevTimeScaleBeforeCrisis || 1;
+    if (activeCrisisObj) {
+      const msg = choice === 'A' ? activeCrisisObj.runA() : activeCrisisObj.runB();
+      activeCrisisObj = null;
+      if (typeof updateHUD === 'function') updateHUD();
+      if (typeof showToast === 'function') showToast(msg);
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest('#btn-crisis-opt-a')) resolveMidShiftCrisis('A');
+    else if (e.target && e.target.closest('#btn-crisis-opt-b')) resolveMidShiftCrisis('B');
+  });
+
+  // 監控班次進度：在 Day 2~6 剩餘 34 秒時自動觸發一次班中危機
+  setInterval(() => {
+    if (!state.isShiftRunning || state.isTutorial || state._midCrisisTriggeredToday) return;
+    const d = state.day || 1;
+    if (d >= 2 && d <= 6 && state.shiftTimeLeft <= 34 && state.shiftTimeLeft >= 15) {
+      triggerMidShiftCrisis(d);
+    }
+  }, 500);
+
+  // 7. 每日開班重置當日旗標並套用昨晚家人陪伴算力增益
+  if (typeof startShift === 'function') {
+    const _v800OrigStartShift = startShift;
+    startShift = function(dayNum = 1, isTut = false) {
+      state._serialInjectedToday = false;
+      state._midCrisisTriggeredToday = false;
+      state._hearthInteractedTonight = false;
+      _v800OrigStartShift.apply(this, arguments);
+      if (!isTut && (state._hearthBonusInk || 0) > 0) {
+        state.maxInk = (state.maxInk || 100) + state._hearthBonusInk;
+        state.ink = state.maxInk;
+      }
+    };
+  }
+
+  // 8. 隱藏第 13 真結局【晨星破曉・雙星並輝】判定鉤子
+  function checkTwinStarsTrueEndingEligible() {
+    const unlockedEnds = Array.isArray(state.unlockedEndings) ? state.unlockedEndings : [];
+    const arcs = ensureSerialArcsState();
+    const fourArcsGood =
+      (arcs.violinist === 'done_good' || arcs.violinist === 'stage2_saved' || arcs.violinist === 'saved') &&
+      (arcs.miner === 'done_good' || arcs.miner === 'stage2_saved' || arcs.miner === 'saved') &&
+      (arcs.whistleblower === 'done_good' || arcs.whistleblower === 'stage2_saved' || arcs.whistleblower === 'saved') &&
+      ((state._laoZhouHelped || 0) >= 2);
+    const sigOk = ((state.stats && state.stats.rebelSignalsSent) || 0) >= 10;
+    const zeroInnocentArrest = (state.arrestedRebelCount || 0) === 0;
+    const familyHealthy = state.family && state.family.momHealth >= 70 && state.family.sisHealth >= 70;
+    return unlockedEnds.length >= 3 && fourArcsGood && sigOk && zeroInnocentArrest && familyHealthy;
+  }
+
+  if (typeof enterFinalVerdictStage === 'function') {
+    const _v800OrigVerdict = enterFinalVerdictStage;
+    enterFinalVerdictStage = function(endingKey) {
+      if (endingKey === 'rebellion_victory' && checkTwinStarsTrueEndingEligible()) {
+        return _v800OrigVerdict.call(this, 'twin_stars_dawn');
+      }
+      return _v800OrigVerdict.apply(this, arguments);
+    };
+  }
+
+  // 9. 第 13 真結局專屬 3 幕 HD 像素過場動畫
+  if (typeof renderEndingCinemaCanvas === 'function') {
+    const _v800OrigEndingCinema = renderEndingCinemaCanvas;
+    renderEndingCinemaCanvas = function() {
+      const canvas = document.getElementById('ending-cinema-canvas');
+      if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+      const key = state.endingAnim.key;
+      const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      if (key !== 'twin_stars_dawn' || act === 3) {
+        return _v800OrigEndingCinema.apply(this, arguments);
+      }
+
+      state.endingAnim.tick++;
+      if (state.endingAnim.tick % 480 === 0 && state.endingAnim.act < 3) {
+        state.endingAnim.act++;
+        state.endingAnim.staticBurst = 12;
+        if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+      }
+      const curAct = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      if (curAct === 3) {
+        state.endingAnim.tick--;
+        return _v800OrigEndingCinema.apply(this, arguments);
+      }
+
+      const t = state.endingAnim.tick;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(canvas.width / 320, canvas.height / 190);
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 320, 190);
+
+      if (curAct === 0) {
+        // 第一幕：零點雙星・灰鴿開啟閘門、老周切斷指令、陳科長放下釋放令
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 320, 190);
+        // 雙星金色共振波紋
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(160, 46, 18 + (t % 36), 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ffd166'; ctx.fillRect(156, 42, 8, 8);
+        // 左側灰鴿開啟防爆門、右側老周操作電纜箱
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(34, 62, 56, 76);
+        ctx.fillStyle = '#00f5d4'; ctx.fillRect(56, 86, 12, 16); // 綠燈開啟
+        ctx.fillStyle = '#457b9d'; ctx.fillRect(102, 96, 16, 42); // 老周
+        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(152, 96, 16, 42); // 林默
+        ctx.fillStyle = '#111827'; ctx.fillRect(216, 96, 16, 42); // 陳科長轉身離去
+        ctx.fillStyle = '#f8f9fa'; ctx.fillRect(244, 114, 14, 8); // 桌上的北境釋放令
+      } else if (curAct === 1) {
+        // 第二幕：雪融時分・北境專列迎回總編沈默舟、王大姐端粥與母親小語重逢
+        ctx.fillStyle = '#3a5a40'; ctx.fillRect(0, 0, 320, 190);
+        ctx.fillStyle = '#ffd166'; ctx.fillRect(0, 0, 320, 96); // 暖金晨曦
+        ctx.fillStyle = '#e9ecef'; ctx.fillRect(0, 132, 320, 58);
+        // 總編與林默舉起《晨星報》復刊特刊
+        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(88, 92, 16, 40);
+        ctx.fillStyle = '#6c757d'; ctx.fillRect(112, 92, 16, 40);
+        ctx.fillStyle = '#fff3b0'; ctx.fillRect(98, 76, 20, 14);
+        ctx.fillStyle = '#e63946'; ctx.fillRect(101, 79, 14, 3);
+        // 母親、小語與端粥的王大姐
+        ctx.fillStyle = '#588157'; ctx.fillRect(178, 92, 16, 40);
+        ctx.fillStyle = '#457b9d'; ctx.fillRect(198, 104, 13, 28);
+        ctx.fillStyle = '#e07a5f'; ctx.fillRect(222, 92, 16, 40);
+        ctx.fillStyle = '#f4a261'; ctx.fillRect(214, 108, 8, 6); // 熱粥碗
+      } else {
+        // 第三幕：星火長明・拆下高牆鐵絲網、白鴿飛越朝陽天際線
+        ctx.fillStyle = '#48cae4'; ctx.fillRect(0, 0, 320, 190);
+        ctx.fillStyle = '#ffb703'; ctx.fillRect(248, 22, 26, 26); // 朝陽
+        ctx.fillStyle = '#80b918'; ctx.fillRect(0, 134, 320, 56);
+        // 市民一同拆除低矮殘牆
+        ctx.fillStyle = '#6c757d'; ctx.fillRect(120, 114, 80, 20);
+        ctx.fillStyle = '#e63946'; ctx.fillRect(154, 72, 26, 16); // 晨星紅旗
+        ctx.fillStyle = '#f8f9fa'; ctx.fillRect(152, 72, 2, 42);
+        // 飛翔的白鴿
+        for (let b = 0; b < 5; b++) {
+          const bx = 60 + b * 44 + ((t * 0.4) % 30);
+          const by = 40 + (b % 2) * 14 + Math.sin(t * 0.1 + b) * 3;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, by, 6, 3);
+          ctx.fillRect(bx + 2, by - 2, 2, 2);
+        }
+      }
+
+      ctx.restore();
+    };
+  }
+
+  // 10. 開發者模式（DEV）第四區快捷控制綁定
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t) return;
+
+    if (t.closest('#btn-dev-unlock-dossiers')) {
+      unlockAllDossiersManual();
+      if (typeof showToast === 'function') showToast('🔓 已解鎖全部 6 份絕密殘卷並滿足跨週目認知門檻！');
+    } else if (t.closest('#btn-dev-reset-dossiers')) {
+      resetAllDossiersManual();
+      if (typeof showToast === 'function') showToast('🔒 已重置絕密殘卷室解鎖進度。');
+    } else if (t.closest('#btn-dev-four-arcs-good')) {
+      const arcs = ensureSerialArcsState();
+      arcs.violinist = 'done_good';
+      arcs.miner = 'done_good';
+      arcs.whistleblower = 'done_good';
+      state._laoZhouHelped = Math.max(2, state._laoZhouHelped || 0);
+      state.stats.rebelSignalsSent = Math.max(12, state.stats.rebelSignalsSent || 0);
+      state.arrestedRebelCount = 0;
+      if (state.family) {
+        state.family.momHealth = Math.max(85, state.family.momHealth);
+        state.family.sisHealth = Math.max(85, state.family.sisHealth);
+      }
+      if (typeof updateHUD === 'function') updateHUD();
+      if (typeof showToast === 'function') showToast('🌟 已設為「四條多日人物線全善終＋起義12pt＋零無辜逮捕」狀態！');
+    } else if (t.closest('#btn-dev-trigger-crisis')) {
+      const devModal = document.getElementById('modal-dev');
+      if (devModal) devModal.classList.add('hidden');
+      triggerMidShiftCrisis(Math.max(2, Math.min(6, state.day || 2)));
+    } else if (t.closest('#btn-dev-reset-hearth')) {
+      state._hearthInteractedTonight = false;
+      refreshNightHearthUI();
+      if (typeof showToast === 'function') showToast('🕯️ 已重置今晚 404B 家人陪伴冷卻！');
+    } else if (t.closest('#btn-dev-spawn-serial')) {
+      const devModal = document.getElementById('modal-dev');
+      if (devModal) devModal.classList.add('hidden');
+      const tpl = buildSerialArcPacketForDay(state.day || 1) || buildSerialArcPacketForDay(2);
+      if (tpl && typeof spawnPacket === 'function') {
+        spawnPacket(tpl);
+        if (typeof showToast === 'function') showToast('🎻 已投放今日多日追蹤人物線封包！');
+      }
+    } else if (t.closest('[data-dev-ending="twin_stars_dawn"]')) {
+      unlockAllDossiersManual();
+      const arcs = ensureSerialArcsState();
+      arcs.violinist = 'done_good';
+      arcs.miner = 'done_good';
+      arcs.whistleblower = 'done_good';
+      state._laoZhouHelped = 3;
+      state.stats.rebelSignalsSent = 12;
+      state.arrestedRebelCount = 0;
+      if (state.family) {
+        state.family.momHealth = 88;
+        state.family.sisHealth = 88;
+        state.family.foodLevel = 85;
+      }
+      if (typeof enterDevNightBeforeEnding === 'function') {
+        enterDevNightBeforeEnding('twin_stars_dawn');
+      }
+    }
+  });
+
+  // 初始化徽章數量
+  updateArchiveBadgesV800();
 })();
