@@ -5567,3 +5567,205 @@ renderNightWindowCanvas = function() {
     });
   }
 })();
+
+
+// =========================================================================
+// v5.70 防彈出虛擬鍵盤、視線跟隨教學指標與極權寒冬沉浸感系統
+// =========================================================================
+(function initV570ImmersionAndUxOverhaul() {
+  // -----------------------------------------------------------------------
+  // 1. 全局防彈出手機/平板虛擬鍵盤
+  // -----------------------------------------------------------------------
+  function enforceNoVirtualKeyboard() {
+    document.body.setAttribute('inputmode', 'none');
+    document.querySelectorAll('button, .packet-card, [role="button"]').forEach(el => {
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target;
+      if (!target) return;
+      const isRealInput = target.closest('#modal-dev') && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+      if (!isRealInput) {
+        if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      }
+    }, true);
+
+    document.addEventListener('click', (e) => {
+      const isRealInput = e.target && e.target.closest('#modal-dev') && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+      if (!isRealInput && document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+    }, true);
+  }
+
+  // -----------------------------------------------------------------------
+  // 2. 新手教學「視線跟隨浮動指標氣泡」與「目標脈衝高亮」
+  // -----------------------------------------------------------------------
+  function clearFloatingTutorialPointer() {
+    const oldPtr = document.getElementById('tut-floating-pointer');
+    if (oldPtr) oldPtr.remove();
+    document.querySelectorAll('.tut-target-pulse').forEach(el => el.classList.remove('tut-target-pulse'));
+  }
+
+  function showFloatingTutorialPointer(targetEl, text) {
+    clearFloatingTutorialPointer();
+    if (!targetEl || !state.isTutorial) return;
+    targetEl.classList.add('tut-target-pulse');
+
+    const rect = targetEl.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+
+    const ptr = document.createElement('div');
+    ptr.id = 'tut-floating-pointer';
+    ptr.className = 'tut-floating-pointer';
+    ptr.textContent = text;
+    document.body.appendChild(ptr);
+
+    const ptrRect = ptr.getBoundingClientRect();
+    let topPos = rect.top - ptrRect.height - 8;
+    if (topPos < 8) topPos = rect.bottom + 8;
+    let leftPos = rect.left + (rect.width - ptrRect.width) / 2;
+    leftPos = Math.max(8, Math.min(window.innerWidth - ptrRect.width - 8, leftPos));
+
+    ptr.style.top = `${Math.round(topPos)}px`;
+    ptr.style.left = `${Math.round(leftPos)}px`;
+  }
+
+  if (typeof runActualStepSetup === 'function') {
+    const _v570OrigRunActualStep = runActualStepSetup;
+    runActualStepSetup = function(step, subPhase) {
+      _v570OrigRunActualStep(step, subPhase);
+      clearFloatingTutorialPointer();
+
+      setTimeout(() => {
+        if (!state.isTutorial) return;
+        const pktEl = state.packets[0] && state.packets[0].el;
+        const map = {
+          '1_false': { el: pktEl, text: '👇 點擊這張封包選中它！' },
+          '1_true':  { el: document.getElementById('btn-stamp-purge'), text: '▼ 點這裡！【[4] 塗銷刪除】' },
+          '2_false': { el: document.getElementById('btn-stamp-inspect'), text: '▼ 第一步：先按【[1] 核查卷宗】' },
+          '2_true':  { el: document.getElementById('btn-stamp-arrest'), text: '▼ 假冒高官！按【[3] 簽發逮捕】' },
+          '3_false': { el: document.getElementById('forensics-body'), text: '👉 拉動此處【HEX 透視滑桿】至 80%' },
+          '3_true':  { el: document.getElementById('btn-stamp-purge'), text: '▼ 發現爆破暗碼！按【[4] 塗銷刪除】' },
+          '4_false': { el: document.getElementById('btn-stamp-rewrite'), text: '▼ 先按【[2] 竄改通稿】開啟編輯器' },
+          '4_true':  { el: document.getElementById('forensics-body'), text: '👉 在此點選「忠誠潤飾」或「藏頭暗碼」' },
+          '5_false': { el: document.getElementById('forensics-body'), text: '👉 拉動此處【圖檔降噪滑桿】至 80%' },
+          '5_true':  { el: document.getElementById('btn-stamp-arrest'), text: '▼ 證據確鑿！按【[3] 簽發逮捕】' },
+          '6_false': { el: document.getElementById('btn-fixed-quick-allow'), text: '▼ 點這裡！【✔ 放行】求助封包' },
+          '6_true':  { el: document.getElementById('btn-fixed-quick-allow'), text: '▼ 點這裡！【✔ 放行】求助封包' }
+        };
+        const cfg = map[`${step}_${!!subPhase}`];
+        if (cfg && cfg.el) {
+          showFloatingTutorialPointer(cfg.el, cfg.text);
+        }
+      }, 60);
+    };
+  }
+
+  if (typeof completeTutorial === 'function') {
+    const _v570OrigComplete = completeTutorial;
+    completeTutorial = function() {
+      clearFloatingTutorialPointer();
+      _v570OrigComplete();
+    };
+  }
+
+  const exitTutBtn = document.getElementById('btn-exit-tutorial');
+  if (exitTutBtn) {
+    exitTutBtn.addEventListener('click', () => {
+      clearFloatingTutorialPointer();
+    });
+  }
+
+  // -----------------------------------------------------------------------
+  // 3. 沉浸感升級：環境遙測狀態條、家庭字條微敘事、心跳警告與道德子彈時間
+  // -----------------------------------------------------------------------
+  function mountEnvironmentTelemetry() {
+    const ws = document.getElementById('game-workstation');
+    const streamWrap = document.getElementById('stream-wrapper');
+    if (!ws || !streamWrap || document.getElementById('env-telemetry-strip')) return;
+
+    const strip = document.createElement('div');
+    strip.id = 'env-telemetry-strip';
+    strip.innerHTML = `
+      <span id="env-temp-readout">🌡 塔外氣溫: -24°C</span>
+      <span id="env-boiler-readout">🔥 國宅供暖: 偏低</span>
+      <span id="env-wiretap-readout">📡 內務部監聽頻率: 活躍</span>
+    `;
+    streamWrap.parentNode.insertBefore(strip, streamWrap);
+  }
+
+  const FAMILY_WHISPERS = [
+    '📝【門縫字條】母親：「默兒，別為了省錢不吃熱飯，小語今晚咳得比昨天輕些了。」',
+    '📝【門縫字條】妹妹小語：「哥，王大姐剛才悄悄塞給我們兩塊蜂窩煤，說等你下班一起烤火。」',
+    '📝【門縫字條】母親：「樓下巡邏隊剛走，聽說第一區今晚又在開慶功宴……你在塔裡千萬小心。」',
+    '📝【門縫字條】妹妹小語：「我把《晨星報》舊剪報藏在床板下了，等你回來念給我聽。」'
+  ];
+  let _lastWhisperShiftDay = -1;
+  let _whisperTriggeredThisDay = false;
+
+  function triggerFamilyWhisperNote() {
+    if (document.getElementById('family-whisper-note')) return;
+    const note = document.createElement('div');
+    note.id = 'family-whisper-note';
+    const text = FAMILY_WHISPERS[(state.day + Math.floor(Math.random() * FAMILY_WHISPERS.length)) % FAMILY_WHISPERS.length];
+    note.textContent = text;
+    document.body.appendChild(note);
+    if (typeof playTone === 'function') playTone(520, 0.08, 'sine', 0.025);
+    setTimeout(() => {
+      if (note.parentNode) note.remove();
+    }, 6200);
+  }
+
+  let _lastHeartbeatTime = 0;
+  if (typeof mainGameLoop === 'function') {
+    const _v570OrigLoop = mainGameLoop;
+    mainGameLoop = function(now) {
+      _v570OrigLoop(now);
+
+      if (!state.isShiftRunning || state.isTutorial) return;
+
+      if (_lastWhisperShiftDay !== state.day) {
+        _lastWhisperShiftDay = state.day;
+        _whisperTriggeredThisDay = false;
+      }
+      if (!_whisperTriggeredThisDay && state.shiftTimeLeft < 42 && state.shiftTimeLeft > 15) {
+        _whisperTriggeredThisDay = true;
+        triggerFamilyWhisperNote();
+      }
+
+      const ws = document.getElementById('game-workstation');
+      if (ws) {
+        ws.classList.toggle('ink-overheat-warn', state.ink <= 20);
+        const hasMoralOnScreen = state.packets.some(p => p.type === 'moral_dilemma');
+        ws.classList.toggle('moral-slowmo-active', hasMoralOnScreen);
+        if (hasMoralOnScreen) {
+          state.packets.forEach(p => {
+            if (p.type === 'moral_dilemma' && p.y > 45) {
+              p.y += 0.22;
+            }
+          });
+        }
+      }
+
+      const tempEl = document.getElementById('env-temp-readout');
+      const boilerEl = document.getElementById('env-boiler-readout');
+      if (tempEl) tempEl.textContent = `🌡 塔外氣溫: -${21 + state.day}°C`;
+      if (boilerEl && state.family) {
+        boilerEl.textContent = state.family.foodLevel < 40 ? '🔥 國宅供暖: 危急' : '🔥 國宅供暖: 維持中';
+      }
+
+      const dangerPkt = state.packets.find(p => p.y < 110 && (p.type === 'violation' || p.type === 'impostor' || p.type === 'hex_trap'));
+      if (dangerPkt && now - _lastHeartbeatTime > 950) {
+        _lastHeartbeatTime = now;
+        if (typeof playTone === 'function') playTone(95, 0.09, 'sine', 0.04);
+      }
+    };
+  }
+
+  enforceNoVirtualKeyboard();
+  mountEnvironmentTelemetry();
+})();
