@@ -7143,3 +7143,882 @@ renderNightWindowCanvas = function() {
     ctx.restore();
   };
 })();
+
+
+// =========================================================================
+// v6.10 高精細 320x190 像素電影引擎（開頭 4 幕 + 結尾 12 結局 × 3 幕 = 40 幕專屬分鏡）
+// + 文學電影旁白字幕 + 劇情數值動態連動 + 徹底刪除重複「404工位」後日談卡片
+// =========================================================================
+(function initV610HighResPixelCinema() {
+  const PW = 320;
+  const PH = 190;
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = PW;
+  offCanvas.height = PH;
+  const pctx = offCanvas.getContext('2d');
+  pctx.imageSmoothingEnabled = false;
+
+  function px(x, y, w, h, col) {
+    pctx.fillStyle = col;
+    pctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function pxOutline(x, y, w, h, fillCol, outCol = '#0b0d10') {
+    px(x - 1, y - 1, w + 2, h + 2, outCol);
+    px(x, y, w, h, fillCol);
+  }
+
+  function drawSkyBands(bands) {
+    const bandH = Math.ceil(PH / bands.length);
+    bands.forEach((col, idx) => {
+      px(0, idx * bandH, PW, bandH + 1, col);
+    });
+  }
+
+  function drawSpotlightCone(x1, y1, x2, y2, widthBottom, color = 'rgba(255, 248, 200, 0.14)') {
+    pctx.save();
+    pctx.fillStyle = color;
+    pctx.beginPath();
+    pctx.moveTo(x1 - 2, y1);
+    pctx.lineTo(x1 + 2, y1);
+    pctx.lineTo(x2 + widthBottom / 2, y2);
+    pctx.lineTo(x2 - widthBottom / 2, y2);
+    pctx.closePath();
+    pctx.fill();
+    pctx.restore();
+  }
+
+  function drawParticles(t, count, color, vx, vy, size = 2, maxY = PH) {
+    pctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const x = ((i * 53 + t * vx + Math.sin(t * 0.035 + i) * 7) % PW + PW) % PW;
+      const y = ((i * 31 + t * vy) % maxY + maxY) % maxY;
+      pctx.fillRect(Math.round(x), Math.round(y), size, size);
+    }
+  }
+
+  function drawDetailedPerson(opts) {
+    const {
+      x, y,
+      hair = '#181a20',
+      skin = '#f2c6a0',
+      skinShade = '#d49e75',
+      coat = '#3c4f3d',
+      coatShade = '#263427',
+      pants = '#1b2028',
+      scarf = null,
+      pose = 'stand',
+      frame = 0,
+      hasShackle = false,
+      holding = null,
+      facing = 1,
+      scale = 1,
+      coughing = false
+    } = opts;
+
+    pctx.save();
+    pctx.translate(Math.round(x), Math.round(y));
+    pctx.scale(facing * scale, scale);
+
+    const breathe = Math.floor(frame / 26) % 2;
+    const walkStep = (pose === 'walk' || pose === 'run') ? (Math.floor(frame / (pose === 'run' ? 4 : 6)) % 2 === 0 ? -3 : 3) : 0;
+    const bob = (pose === 'walk' || pose === 'run') ? (Math.floor(frame / 5) % 2) : breathe;
+    const coughOffset = (coughing && Math.floor(frame / 10) % 4 === 0) ? 1 : 0;
+
+    if (pose === 'sit') {
+      pxOutline(-6, -34 + bob + coughOffset, 12, 6, hair);
+      pxOutline(-5, -28 + bob + coughOffset, 10, 9, skin);
+      px(-5, -21 + bob + coughOffset, 10, 2, skinShade);
+      px(2, -25 + bob + coughOffset, 2, 2, '#111');
+      if (scarf) {
+        pxOutline(-6, -19 + bob, 12, 4, scarf);
+        px(1, -16 + bob, 3, 6, scarf);
+      }
+      pxOutline(-6, -15 + bob, 12, 15, coat);
+      px(-6, -15 + bob, 4, 15, coatShade);
+      pxOutline(-4, 0, 14, 6, pants);
+      pxOutline(6, 5, 5, 11, pants);
+      pxOutline(6, 15, 7, 3, '#111');
+    } else if (pose === 'desk') {
+      pxOutline(-6, -36 + bob, 12, 6, hair);
+      pxOutline(-5, -30 + bob, 10, 9, skin);
+      px(2, -27 + bob, 2, 2, '#111');
+      if (scarf) pxOutline(-6, -21 + bob, 12, 4, scarf);
+      pxOutline(-6, -17 + bob, 12, 17, coat);
+      px(-6, -17 + bob, 4, 17, coatShade);
+      const armY = -12 + (Math.floor(frame / 7) % 3 === 0 ? -2 : 1);
+      pxOutline(4, armY, 10, 4, coat);
+      px(13, armY, 3, 3, skin);
+    } else if (pose === 'crouch') {
+      pxOutline(-6, -24 + bob + coughOffset, 12, 6, hair);
+      pxOutline(-5, -18 + bob + coughOffset, 10, 8, skin);
+      px(2, -15 + bob + coughOffset, 2, 2, '#111');
+      pxOutline(-7, -10 + bob, 14, 10, coat);
+    } else {
+      pxOutline(-6, -45 + bob, 12, 7, hair);
+      if (pose !== 'back') {
+        pxOutline(-5, -38 + bob, 10, 9, skin);
+        px(-5, -31 + bob, 10, 2, skinShade);
+        px(2, -35 + bob, 2, 2, '#111');
+      } else {
+        pxOutline(-5, -38 + bob, 10, 9, hair);
+      }
+      if (scarf) {
+        pxOutline(-6, -29 + bob, 12, 4, scarf);
+        px(-4, -26 + bob, 3, 7, scarf);
+      }
+      pxOutline(-7, -25 + bob, 14, 17, coat);
+      px(-7, -25 + bob, 4, 17, coatShade);
+      if (pose !== 'back') {
+        px(-1, -25 + bob, 3, 16, '#1f2421');
+      }
+      pxOutline(-5 + walkStep, -8, 4, 8, pants);
+      pxOutline(1 - walkStep, -8, 4, 8, pants);
+      pxOutline(-5 + walkStep, -1, 6, 3, '#111');
+      pxOutline(1 - walkStep, -1, 6, 3, '#111');
+
+      if (hasShackle) {
+        px(0 - walkStep, -4, 6, 3, '#ff9f1c');
+        px(1 - walkStep, -3, 2, 1, '#ff0055');
+        if (Math.floor(frame / 4) % 3 === 0) {
+          px(6 - walkStep, -6, 2, 2, '#66e0ff');
+          px(8 - walkStep, -3, 1, 1, '#ffd166');
+        }
+      }
+
+      if (holding === 'book' || holding === 'letter') {
+        pxOutline(5, -24 + bob, 8, 6, holding === 'letter' ? '#90e0ef' : '#f4eed8');
+        px(7, -22 + bob, 4, 1, '#555');
+        px(7, -20 + bob, 4, 1, '#555');
+      } else if (holding === 'bag') {
+        pxOutline(-11, -22 + bob, 6, 10, '#582f0e');
+        px(-10, -20 + bob, 4, 2, '#ffd166');
+      } else if (holding === 'lamp') {
+        px(6, -18 + bob, 4, 6, '#ffd166');
+        px(4, -20 + bob, 8, 10, 'rgba(255, 209, 102, 0.28)');
+      } else if (holding === 'flag') {
+        px(6, -48 + bob, 2, 36, '#8d6e63');
+        const wave = Math.floor(frame / 5) % 2;
+        pxOutline(8, -48 + bob + wave, 16, 10, '#e63946');
+        px(12, -45 + bob + wave, 6, 4, '#ffd166');
+      } else if (holding === 'cup') {
+        pxOutline(6, -23 + bob, 4, 5, '#e9ecef');
+        px(7, -26 + bob, 1, 2, 'rgba(255,255,255,0.6)');
+      } else if (holding === 'pen') {
+        px(6, -23 + bob, 6, 2, '#ffd166');
+      } else if (holding === 'rifle') {
+        px(-4, -26 + bob, 14, 3, '#111');
+        px(4, -30 + bob, 2, 8, '#111');
+      }
+    }
+    pctx.restore();
+  }
+
+  function drawDetailedCarriage(t, skyCol, farCol, midCol, isSunny = false) {
+    px(0, 22, PW, 74, skyCol);
+    if (isSunny) {
+      px(252, 30, 16, 16, '#fff3b0');
+      px(249, 27, 22, 22, 'rgba(255, 243, 176, 0.25)');
+    } else {
+      px(256, 38, 10, 52, '#16202a');
+      px(252, 32, 18, 7, '#243240');
+      px(258, 34, 6, 3, '#ff4d4d');
+      drawSpotlightCone(261, 35, 210 + Math.sin(t * 0.03) * 32, 96, 38, 'rgba(255, 248, 200, 0.16)');
+    }
+
+    for (let i = 0; i < 8; i++) {
+      const bx = ((i * 52 - t * 0.45) % (PW + 60) + (PW + 60)) % (PW + 60) - 30;
+      const bh = 24 + (i % 3) * 12;
+      px(bx, 96 - bh, 42, bh, farCol);
+      if (!isSunny) {
+        px(bx + 8, 96 - bh + 6, 3, 3, '#ffd166');
+        px(bx + 22, 96 - bh + 12, 3, 3, '#ffd166');
+      }
+    }
+    const poleX = PW - ((t * 3.8) % (PW + 60));
+    px(poleX, 22, 4, 74, midCol);
+    px(poleX - 7, 32, 18, 2, midCol);
+    px(0, 88, PW, 8, midCol);
+
+    px(0, 0, PW, 24, '#3d362e');
+    px(0, 22, PW, 3, '#221e19');
+    px(44, 6, 48, 4, isSunny ? '#fffbe6' : '#a8dadc');
+    px(210, 6, 48, 4, isSunny ? '#fffbe6' : '#a8dadc');
+
+    px(0, 24, 18, 72, '#544b40');
+    px(102, 24, 26, 72, '#544b40');
+    px(216, 24, 24, 72, '#544b40');
+    px(302, 24, 18, 72, '#544b40');
+
+    pxOutline(108, 36, 14, 18, '#e8e2d0', '#2b2620');
+    px(112, 40, 6, 6, '#e63946');
+    pxOutline(221, 34, 14, 16, '#ffd166', '#2b2620');
+    px(224, 38, 8, 2, '#111');
+
+    px(16, 28, PW - 32, 2, '#9e9e9e');
+    for (let rx = 36; rx <= 284; rx += 38) {
+      const sway = Math.round(Math.sin(t * 0.08 + rx) * 2);
+      px(rx, 30, 2, 6, '#757575');
+      pxOutline(rx - 2 + sway, 36, 6, 6, 'transparent', '#dcdcdc');
+    }
+
+    px(0, 96, PW, 26, '#36322f');
+    px(0, 122, PW, 68, '#4d4843');
+    if (isSunny) {
+      px(30, 128, 56, 36, 'rgba(255, 248, 210, 0.22)');
+      px(140, 128, 56, 36, 'rgba(255, 248, 210, 0.22)');
+    }
+    pxOutline(18, 96, 84, 24, '#2b5b84', '#16324a');
+    px(18, 114, 84, 6, '#1d3f5c');
+    pxOutline(216, 96, 86, 24, '#2b5b84', '#16324a');
+    px(216, 114, 86, 6, '#1d3f5c');
+  }
+
+  function drawDetailedWorkstation(t, alertMode = false, sunnyOutside = false) {
+    px(0, 0, PW, PH, '#121816');
+    for (let wy = 16; wy < 110; wy += 16) {
+      px(0, wy, PW, 1, '#1b2421');
+    }
+    pxOutline(26, 20, 108, 68, sunnyOutside ? '#8ecae6' : '#0b192c', '#2b3330');
+    if (sunnyOutside) {
+      px(106, 28, 14, 14, '#fff3b0');
+    } else {
+      drawParticles(t, 24, '#dceefb', 0.3, 0.7, 2, 88);
+    }
+    px(79, 20, 3, 68, '#2b3330');
+    px(26, 53, 108, 3, '#2b3330');
+
+    pxOutline(16, 110, 288, 56, '#332922', '#1a1410');
+    pxOutline(172, 58, 72, 52, '#434a46', '#1e2220');
+    const scrCol = alertMode ? (Math.floor(t / 6) % 2 === 0 ? '#800f2f' : '#d90429') : '#062612';
+    px(179, 64, 58, 36, scrCol);
+    px(168, 110, 80, 14, alertMode ? 'rgba(217, 4, 41, 0.25)' : 'rgba(56, 176, 0, 0.18)');
+    px(184, 70, 36, 2, alertMode ? '#fff' : '#38b000');
+    px(184, 77, 46, 2, alertMode ? '#ffd166' : '#70e000');
+    px(184, 84, 28, 2, alertMode ? '#fff' : '#38b000');
+    px(184, 91, 40, 2, alertMode ? '#ffd166' : '#38b000');
+    pxOutline(132, 100, 24, 10, '#e8e2d0', '#333');
+    pxOutline(252, 98, 10, 12, '#d90429', '#111');
+    pxOutline(268, 101, 8, 9, '#adb5bd', '#222');
+  }
+
+  function drawDetailedHome404B(t, warmFire = true, snowOutside = true) {
+    px(0, 0, PW, PH, '#1c1613');
+    for (let wy = 18; wy < 122; wy += 18) px(0, wy, PW, 1, '#261e1a');
+    pxOutline(32, 22, 76, 62, snowOutside ? '#0f2537' : '#8ecae6', '#4a3b32');
+    if (snowOutside) drawParticles(t, 18, '#e0fbfc', -0.4, 0.6, 2, 84);
+    px(69, 22, 3, 62, '#4a3b32');
+    px(32, 52, 76, 3, '#4a3b32');
+
+    pxOutline(208, 48, 72, 74, '#4a352b', '#221712');
+    px(224, 76, 40, 46, '#120d0b');
+    if (warmFire) {
+      const flk = Math.floor(t / 4) % 3;
+      px(230, 96 - flk * 2, 28, 26 + flk * 2, '#f77f00');
+      px(236, 103 - flk, 16, 19 + flk, '#fcbf49');
+      px(192, 122, 104, 24, 'rgba(247, 127, 0, 0.16)');
+    } else {
+      px(228, 116, 32, 6, '#555');
+    }
+    px(0, 122, PW, 68, '#2c211b');
+    pxOutline(88, 96, 76, 26, '#583e2e', '#261a12');
+  }
+
+  const V610_INTRO_ACTS = [
+    {
+      title: '第一幕：1984 寒冬・《晨星報》查封夜',
+      subtitle: '輪轉印刷機被貼上內務部封條，未乾的報紙在冷風裡翻飛；你在特警押解下回望燃燒的鉛字盤，舊時代在那夜徹底熄燈。'
+    },
+    {
+      title: '第二幕：國宅 404B・無聲的代價',
+      subtitle: '煤爐火光在結霜的牆壁上明滅，小語裹著舊毛毯掩嘴輕咳；桌角那張紅字催租單與見底的氣喘藥瓶，比暴風雪更刺骨。'
+    },
+    {
+      title: '第三幕：#NA-404-771・戴罪上崗',
+      subtitle: '冷白審訊燈下，陳科長將戴罪立功協議推過鐵桌；沉重的電子腳鐐在右腳踝「喀嚓」合攏，亮起一圈冰冷的紅藍警示微光。'
+    },
+    {
+      title: '第四幕：雪夜通勤・中央監視塔',
+      subtitle: '頂端探照燈如巨獸瞳孔般掃過整座冰封城市，你踏進 404 號隔離間坐上轉椅——螢幕幽綠亮起，七日審判正式開始。'
+    }
+  ];
+
+  if (typeof CUTSCENE_ACTS !== 'undefined' && Array.isArray(CUTSCENE_ACTS)) {
+    for (let i = 0; i < 4; i++) {
+      if (CUTSCENE_ACTS[i]) {
+        CUTSCENE_ACTS[i].title = V610_INTRO_ACTS[i].title;
+        CUTSCENE_ACTS[i].subtitle = V610_INTRO_ACTS[i].subtitle;
+      }
+    }
+  }
+
+  function renderIntroPixelAct(act, t) {
+    pctx.save();
+    if (act === 0) {
+      drawSkyBands(['#0b0e14', '#161b26', '#212838']);
+      px(0, 126, PW, 64, '#1b1f26');
+      pxOutline(24, 34, 118, 92, '#2b303a', '#111');
+      pxOutline(44, 54, 68, 56, '#495057', '#1a1d24');
+      px(52, 66, 52, 8, '#ffd166');
+      px(56, 68, 44, 3, '#d90429');
+      const flk = Math.floor(t / 4) % 2;
+      px(88, 92 - flk * 3, 22, 18 + flk * 3, '#f77f00');
+      drawParticles(t, 22, '#f8f9fa', 0.9, -0.4, 3, 125);
+      drawDetailedPerson({ x: 178, y: 128, hair: '#111', coat: '#1b263b', holding: 'rifle', pose: 'walk', frame: t });
+      drawDetailedPerson({ x: 214, y: 128, coat: '#3c4f3d', pose: 'walk', facing: -1, frame: t });
+      drawDetailedPerson({ x: 248, y: 128, hair: '#111', coat: '#1b263b', pose: 'walk', frame: t });
+    } else if (act === 1) {
+      drawDetailedHome404B(t, true, true);
+      pxOutline(112, 88, 8, 8, '#4cc9f0', '#111');
+      pxOutline(128, 92, 16, 4, '#ff4d4d', '#111');
+      drawDetailedPerson({ x: 66, y: 118, hair: '#4a4e69', coat: '#6d597a', pose: 'sit', frame: t });
+      drawDetailedPerson({ x: 174, y: 122, hair: '#5c4033', coat: '#e6ccb2', scarf: '#f28482', pose: 'crouch', coughing: true, frame: t });
+    } else if (act === 2) {
+      drawSkyBands(['#14181d', '#1e242b', '#283038']);
+      px(0, 126, PW, 64, '#1b2026');
+      pxOutline(76, 98, 168, 28, '#3d444d', '#111');
+      pxOutline(146, 92, 26, 6, '#f8f9fa', '#111');
+      drawDetailedPerson({ x: 112, y: 126, hair: '#adb5bd', coat: '#2b2d42', frame: t });
+      drawDetailedPerson({ x: 204, y: 126, coat: '#3c4f3d', hasShackle: true, facing: -1, frame: t });
+      pxOutline(236, 134, 68, 38, '#0b1318', '#ff4d4d');
+      px(244, 154, 52, 8, '#495057');
+      px(262, 152, 16, 12, '#ff9f1c');
+      px(267, 155, 6, 6, Math.floor(t / 8) % 2 === 0 ? '#ff0055' : '#66e0ff');
+    } else {
+      drawSkyBands(['#070d17', '#0f1c2e', '#1a2d47']);
+      pxOutline(218, 20, 44, 108, '#1b263b', '#090d14');
+      pxOutline(210, 14, 60, 12, '#2b3a4a', '#090d14');
+      px(234, 17, 12, 5, '#ff4d4d');
+      drawSpotlightCone(240, 20, 110 + Math.sin(t * 0.03) * 65, 130, 68, 'rgba(255, 248, 200, 0.17)');
+      px(0, 128, PW, 62, '#cad2c5');
+      px(0, 124, PW, 4, '#4a4e69');
+      drawDetailedPerson({ x: 64 + Math.min(115, t * 0.26), y: 128, coat: '#3c4f3d', scarf: '#6c757d', pose: 'walk', hasShackle: true, frame: t });
+      drawParticles(t, 52, '#ffffff', -1.4, 1.1, 2);
+    }
+    pctx.restore();
+  }
+
+  renderCutsceneCanvas = function() {
+    const canvas = document.getElementById('cutscene-canvas');
+    if (!canvas || document.getElementById('intro-stage-cutscene').classList.contains('hidden')) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    if (!state.cutscene.paused) {
+      state.cutscene.tick++;
+      if (state.cutscene.tick % 460 === 0 && state.cutscene.act < 3) {
+        state.cutscene.act++;
+        if (typeof updateCutsceneUI === 'function') updateCutsceneUI();
+      }
+    }
+
+    const t = state.cutscene.tick;
+    const act = state.cutscene.act;
+    renderIntroPixelAct(act, t);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(offCanvas, 0, 0, w, h);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let sy = 0; sy < h; sy += 4) ctx.fillRect(0, sy, w, 1);
+    ctx.fillStyle = '#050806';
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillRect(0, h - 26, w, 26);
+
+    const roman = ['ACT I / IV', 'ACT II / IV', 'ACT III / IV', 'ACT IV / IV'][act] || 'ACT I / IV';
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillText(`${roman} // 1984 ARCHIVE REEL — #NA-404-771`, 14, 16);
+    ctx.fillStyle = '#a8dadc';
+    ctx.fillText(V610_INTRO_ACTS[act].title, 14, h - 9);
+    ctx.restore();
+  };
+
+  const V610_ENDING_SCRIPTS = {
+    harmony_zero: {
+      actTitles: ['第一幕：鐵鏽色的雪巷', '第二幕：無窗囚車的震顫', '第三幕：第七礦區的永夜'],
+      captions: [
+        '紅藍警燈把國宅樓下的積雪染成鐵鏽色，防爆盾撞開 404B 木門時，你腳踝上的拘束環正發出刺耳的過載蜂鳴。',
+        '裝甲囚車沿著結冰的北境公路顛簸前行，鐵柵小窗外，新奧托里亞的探照燈光柱在風雪裡一點點被吞沒。',
+        '極北第七號瀝青礦區沒有黎明，你推著沉重的煤車走進暴風雪，身後探照燈塔在灰暗天幕下冷酷地來回掃視。'
+      ],
+      finalCard: { tag: '🪨 極北礦區石壁刻痕', text: '多年後礦井塌方清理時，工人在七號坑道最深處的岩壁上發現一行用煤塊刻下的小字：「小語，別怕黑，哥哥在看星星。」' }
+    },
+    family_perished: {
+      actTitles: ['第一幕：熄滅的爐灰', '第二幕：滑落的藥袋', '第三幕：不會流淚的齒輪'],
+      captions: [
+        '壁爐裡最後一點橘紅餘燼徹底冷成白灰，寒風從窗縫鑽進 404B 室，吹動桌角那張還沒來得及兌換的半價藥券。',
+        '你頂著暴風雪提著剛買到的吸入劑推開家門，昏黃路燈下，紙袋從你瞬間僵硬的指縫間無聲滑落雪地。',
+        '你沒有逃跑也沒有哭喊，只是準時回到終端機前機械地抬手蓋章，胸前的模範忠誠獎章在冷綠螢幕光下泛著寒意。'
+      ],
+      finalCard: { tag: '🎟️ 泛黃的半價藥券存根', text: '那張蓋著第七平民診所藍色印章的藥券始終夾在你的舊筆記本裡，紙角被指腹摩挲得起毛，卻再也沒有機會遞進藥房窗口。' }
+    },
+    rebellion_victory: {
+      actTitles: ['第一幕：全頻段解密脈衝', '第二幕：推倒鐵絲網的黎明', '第三幕：陽光下的奔跑'],
+      captions: [
+        '你按下全頻段解密紅鍵的瞬間，螢幕聲波化作金色洪流衝向全城，遠處兵工廠與變電站接連亮起響應的火光。',
+        '老周帶著工人糾察隊推倒寫著「ORDER」的鐵絲網路障，高舉《晨星報》赤紅旗幟的人群湧向黎明中的中央廣場。',
+        '積雪融化的清晨，國宅陽台灑滿久違的暖陽，母親微笑著扶著欄杆，小語摘下厚圍巾在草地上張開雙臂奔跑。'
+      ],
+      finalCard: { tag: '🧱 舊城區紅漆牆面遺跡', text: '昔日貼滿戒嚴令的十字路口磚牆上，市民用紅漆畫下一顆巨大的晨星；孩子們在牆根下追逐嬉鬧，再也不用低頭躲避巡邏隊。' }
+    },
+    truth_martyr: {
+      actTitles: ['第一幕：最後一百八十秒', '第二幕：雪夜裡的星火', '第三幕：彈孔後的廣播'],
+      captions: [
+        '特警的紅色雷射瞄準點穿透防爆玻璃，你死死按住發送鍵直到控制台冒出濃煙，倒數歸零前將真相灑向全城。',
+        '無數傳單如白雪般從樓頂飄落，憤怒的市民舉著火把湧上街頭，用《晨星報》號外點燃了整座城市的黑夜。',
+        '十年後的歷史博物館玻璃櫃裡，佈滿彈孔的舊終端依然亮著微光，年輕學生們站在櫃前聆聽那段唯讀廣播錄音。'
+      ],
+      finalCard: { tag: '📻 十年後的教材廣播錄音', text: '自由聯邦中小學的歷史課上，每當播放那段夾雜著玻璃碎裂聲與警笛的 180 秒廣播原聲時，整間教室總是鴉雀無聲。' }
+    },
+    loyal_director: {
+      actTitles: ['第一幕：黑色高階制服', '第二幕：恆溫別墅的背影', '第三幕：全視之塔頂層'],
+      captions: [
+        '總局會議室長桌前，你接過象徵最高權限的金質徽章，昔日不可一世的陳科長默默低頭退向陰影角落。',
+        '第一區恆溫別墅裡壁爐火光旺盛，小語在地毯上翻看畫冊，但窗邊的母親看著身穿黑制服的你，轉身擦拭舊相框。',
+        '站在監視塔頂層巨幅落地窗前，你背對鏡頭雙手負後，前方數十塊監控螢幕正替你凝視著這座沉默的城市。'
+      ],
+      finalCard: { tag: '🗄️ 第一區絕密檔案庫備忘錄', text: '在只有你擁有解密金鑰的最高權限資料庫裡，唯獨「#NA-404-771」與《晨星報》舊案的卷宗被設為永久靜默封存。' }
+    },
+    black_gold_tycoon: {
+      actTitles: ['第一幕：留下的黃銅鑰匙', '第二幕：暴雪夜的破冰船', '第三幕：南方洋房的山茶花'],
+      captions: [
+        '昏暗檯燈下，你將黑市金券與新護照裝進皮箱，並在 404B 桌上留下一枚黃銅鑰匙與給王大姐的不記名匯票。',
+        '第九港口的漆黑破冰貨輪鳴笛駛離碼頭，你裹緊大衣護著母親與小語站在船舷邊，看著探照燈在暴雪中漸漸遠去。',
+        '陽光燦爛的南方中立港市，白色洋房前盛開著紅色山茶花，母親在藤椅上微笑喝茶，小語在草地上追逐蝴蝶。'
+      ],
+      finalCard: { tag: '🗝️ 留在 404B 桌上的黃銅鑰匙', text: '內務部稽核隊破門搜查時，只帶走了抽屜裡那枚生鏽的舊鑰匙，卻沒發現牆縫裡早已轉交給鄰居王大姐的十年生活費。' }
+    },
+    double_agent_ghost: {
+      actTitles: ['第一幕：白晝的冷峻敬禮', '第二幕：子夜暗網代碼', '第三幕：高牆下的倒數'],
+      captions: [
+        '白天明亮的監視塔辦公室裡，你面無表情地向陳科長遞交「全城無異常」報告，完美扮演著體制最信任的利刃。',
+        '子夜關燈後，幽藍螢幕映照著你的側臉，你在系統日誌縫隙裡植入撤離座標，角落閃過電信局的三次電流回執。',
+        '黎明前灰藍色的城市天際線下，監視塔玻璃窗倒映著你平靜的雙眼，底部加密進度條無聲跳向 99.9%。'
+      ],
+      finalCard: { tag: '💾 系統底層隱藏磁區日誌', text: '這座城市無人知曉「幽靈」的真實姓名，但每當有被通緝的無辜者奇蹟般逃出封鎖線時，底層日誌裡都會多出一行空白註釋。' }
+    },
+    silent_watchman: {
+      actTitles: ['第一幕：零冤案的紀錄簿', '第二幕：開往冰原的慢車', '第三幕：極光下的氣象站'],
+      captions: [
+        '陳科長將蓋著紅章的流放調令甩在桌上，而你面前那本厚厚的審查紀錄簿，每一頁都乾乾淨淨、沒有一個無辜者的名字。',
+        '綠皮補給列車穿過無垠白雪針葉林，你靠在車窗邊，手裡捧著小語寄來的信紙——上面用蠟筆畫著一顆大大的太陽。',
+        '極北第 7 號氣象觀測站外，風速儀在冰原上緩緩旋轉，翠綠與紫紅色的像素極光在夜空中無聲舞動。'
+      ],
+      finalCard: { tag: '☀️ 貼在木屋牆上的蠟筆畫', text: '極北哨所的木板牆上貼滿了小語每個月寄來的畫作，從冬天的雪人到春天的太陽，讓這座零下四十度的冰原木屋始終溫暖。' }
+    },
+    winter_survivor: {
+      actTitles: ['第一幕：第七夜的工時卡', '第二幕：融雪走廊的熱湯', '第三幕：第八日的清晨'],
+      captions: [
+        '第七天深夜下班鐘響，你疲憊地揉了揉酸澀的雙眼，在打卡機上打出最後一張工時卡，拖著沉重腳步走進風雪。',
+        '初春融雪的清晨，404B 與 402B 之間的走廊裡，母親與王大姐笑著交換剛煮好的熱湯，小語裹著圍巾在樓梯口曬太陽。',
+        '第八天清晨陽光斜照進監視塔窗戶，你端起熱氣微冒的代用咖啡杯，平靜地按下了終端機的開機鍵。'
+      ],
+      finalCard: { tag: '🌱 國宅樓下抽出新芽的老樹', text: '二月末的一場暖雨過後，國宅鐵絲網牆角那棵枯了一整個冬天的老榆樹，悄悄冒出了第一簇嫩綠的新芽。' }
+    },
+    border_ferryman: {
+      actTitles: ['第一幕：雪夜電纜維修井', '第二幕：貨運車廂的毛毯', '第三幕：界河彼岸的修理鋪'],
+      captions: [
+        '暴雪掩蓋了所有腳印，老周提著手電筒掀開廢棄電纜維修井蓋，你扶著母親與小語沿著地下管線悄然撤離國宅區。',
+        '搖晃的貨運列車木板車廂內，老周替三人蓋上厚毛毯並遞上熱水壺，車門縫隙外是飛逝的雪松林與邊境鐵絲網。',
+        '鄰國邊境小鎮的溫暖清晨，「周氏無線電修理鋪」門口風鈴輕響，老周在櫃檯後溫著羊奶，你在窗邊整理海外報稿。'
+      ],
+      finalCard: { tag: '⛓️ 沉入界河底的電子腳鐐', text: '越過界河冰橋的那一刻，老周用液壓鉗剪斷了你腳踝上的「#NA-404-771」拘束環，任憑它沉進了融冰奔流的河底。' }
+    },
+    young_hawk: {
+      actTitles: ['第一幕：純金鋼筆的落款', '第二幕：安靜的第一區公寓', '第三幕：黑色呢子大衣'],
+      captions: [
+        '特調處辦公室內，你接過陳科長遞來的純金鋼筆，在偽造的《晨星報》主編認罪書上冷靜簽下了自己的名字。',
+        '氣派卻冷清的第一區幹部公寓內，暖氣恆定在 24°C，小語抱著玩偶獨自坐在寬大沙發上，望著窗外寂靜的街道。',
+        '黃昏雪地裡，你披著筆挺黑色呢子大衣走過昔日舊國宅，身後特警正替 402B 貼上封條；你沒有回頭，指尖摩挲著金筆。'
+      ],
+      finalCard: { tag: '✒️ 口袋裡冰冷的純金鋼筆', text: '那支印著內務部徽記的純金鋼筆從不漏墨，書寫起來順滑無聲，只是每次握住它時，你總覺得掌心比在舊監視塔時還要冷。' }
+    },
+    southern_post: {
+      actTitles: ['第一幕：門縫裡的藍色調職信', '第二幕：開往春天的慢車', '第三幕：南溪鎮的綠色郵戳'],
+      captions: [
+        '一封蓋著南溪鎮公章的藍色調職信從門縫塞進 404B，你將審查員工作證與腳鐐解除證明一起鎖進抽屜。',
+        '溫暖明亮的綠皮慢車車廂內，陽光透過車窗灑在木地板上；你站在扶手旁翻閱家書，母親與小語並肩微笑看著窗外田野。',
+        '爬滿藤蔓的南方紅磚郵電所裡，母親在後院菜圃澆水，你坐在陽光灑落的木櫃檯前，替老農蓋下清脆的綠色郵戳。'
+      ],
+      finalCard: { tag: '🎫 夾在舊書裡的北境車票', text: '南溪鎮郵電所櫃檯最底層的抽屜裡，壓著三張已經褪色的北境單程車票，票根背面寫著王大姐寄來的地址：「下月南下相聚」。' }
+    }
+  };
+
+  if (typeof ENDINGS_DATA !== 'undefined') {
+    Object.keys(V610_ENDING_SCRIPTS).forEach(k => {
+      if (ENDINGS_DATA[k]) {
+        ENDINGS_DATA[k].actTitles = V610_ENDING_SCRIPTS[k].actTitles;
+        ENDINGS_DATA[k].captions = V610_ENDING_SCRIPTS[k].captions;
+        if (Array.isArray(ENDINGS_DATA[k].epilogueNotes)) {
+          const filtered = ENDINGS_DATA[k].epilogueNotes.filter(n =>
+            !n.tag.includes('404 號工位') &&
+            !n.tag.includes('監視塔頂層') &&
+            !n.tag.includes('特別審查組')
+          );
+          while (filtered.length < 4 && ENDINGS_DATA[k].epilogueNotes.length > filtered.length) {
+            filtered.push(ENDINGS_DATA[k].epilogueNotes[filtered.length]);
+          }
+          ENDINGS_DATA[k].epilogueNotes = filtered.slice(0, 4).concat([V610_ENDING_SCRIPTS[k].finalCard]);
+        }
+      }
+    });
+  }
+
+  function renderEndingPixelAct(key, act, t) {
+    pctx.save();
+    const sisHp = state.family ? state.family.sisHealth : 70;
+    const sisHealthy = sisHp >= 65;
+    const hasBribe = (state.totalBribesTaken || 0) >= 1;
+    const hasRebel = (state.stats && state.stats.rebelSignalsSent >= 2) || (state.moralAllowedCount >= 2);
+
+    if (key === 'harmony_zero') {
+      if (act === 0) {
+        drawSkyBands(['#090d16', '#141c2b', '#1f293d']);
+        px(0, 128, PW, 62, '#cad2c5');
+        pxOutline(22, 26, 94, 102, '#2b303a', '#111');
+        px(44, 52, 20, 26, '#ff4d4d');
+        pxOutline(174, 72, 118, 52, '#1b263b', '#0b0d10');
+        px(210, 66, 16, 6, Math.floor(t / 6) % 2 === 0 ? '#ff0055' : '#00bbf9');
+        pxOutline(194, 118, 18, 18, '#111', '#495057');
+        pxOutline(262, 118, 18, 18, '#111', '#495057');
+        drawSpotlightCone(218, 69, 134, 130, 56, 'rgba(255, 77, 77, 0.22)');
+        drawDetailedPerson({ x: 134, y: 128, coat: '#3c4f3d', hasShackle: true, frame: t });
+        drawDetailedPerson({ x: 156, y: 128, hair: '#111', coat: '#1b263b', holding: 'rifle', frame: t });
+        drawParticles(t, 45, '#ffffff', -1.2, 1.0, 2);
+      } else if (act === 1) {
+        drawDetailedCarriage(t, '#1d2d44', '#3e5c76', '#0d1b2a', false);
+        px(128, 32, 84, 56, 'rgba(13, 27, 42, 0.35)');
+        for (let gx = 136; gx <= 204; gx += 12) px(gx, 24, 2, 72, '#222');
+        drawDetailedPerson({ x: 46, y: 102, coat: '#415a77', pose: 'sit', frame: t });
+        drawDetailedPerson({ x: 82, y: 102, coat: '#2b3a4a', pose: 'sit', frame: t });
+        drawDetailedPerson({ x: 168, y: 126, coat: '#3c4f3d', hasShackle: true, frame: t });
+        drawParticles(t, 30, '#dceefb', -2.4, 0.8, 2, 96);
+      } else {
+        drawSkyBands(['#101620', '#1c2533', '#293547']);
+        px(0, 122, PW, 68, '#8da9c4');
+        pxOutline(236, 22, 22, 100, '#0d131a', '#05070a');
+        pxOutline(228, 16, 38, 10, '#1b263b', '#05070a');
+        drawSpotlightCone(247, 22, 130 + Math.sin(t * 0.025) * 70, 126, 75, 'rgba(255, 248, 200, 0.18)');
+        const mx = 46 + ((t * 0.35) % 140);
+        drawDetailedPerson({ x: mx, y: 124, coat: '#4a5568', pose: 'walk', hasShackle: true, frame: t });
+        pxOutline(mx + 14, 104, 34, 20, '#2d3748', '#111');
+        pxOutline(mx + 18, 120, 8, 8, '#111', '#555');
+        pxOutline(mx + 36, 120, 8, 8, '#111', '#555');
+        drawParticles(t, 68, '#f0f4f8', -1.9, 1.2, 2);
+      }
+    } else if (key === 'family_perished') {
+      if (act === 0) {
+        drawDetailedHome404B(t, false, true);
+        pxOutline(114, 90, 18, 5, '#e8e2d0', '#333');
+        drawParticles(t, 36, '#cfe8f3', -0.7, 0.8, 2);
+      } else if (act === 1) {
+        drawSkyBands(['#070c14', '#0e1726', '#162338']);
+        px(0, 128, PW, 62, '#cad2c5');
+        px(76, 36, 4, 92, '#4a4e69');
+        px(71, 32, 14, 6, '#ffd166');
+        drawSpotlightCone(78, 38, 78, 130, 64, 'rgba(255, 209, 102, 0.16)');
+        const wx = 86 + Math.min(110, t * 0.28);
+        drawDetailedPerson({ x: wx, y: 128, coat: '#2f3e46', scarf: '#6c757d', pose: 'walk', frame: t });
+        pxOutline(wx + 12, 123, 8, 6, '#d4a373', '#111');
+        drawParticles(t, 48, '#ffffff', -0.8, 1.0, 2);
+      } else {
+        drawDetailedWorkstation(t, false, false);
+        drawDetailedPerson({ x: 158, y: 116, coat: '#2b303a', pose: 'desk', frame: t });
+        px(154, 102, 4, 4, '#ffd166');
+      }
+    } else if (key === 'rebellion_victory') {
+      if (act === 0) {
+        drawDetailedWorkstation(t, false, false);
+        px(179, 64, 58, 36, '#ffb703');
+        px(184, 72, 48, 3, '#fff');
+        px(184, 82, 42, 3, '#fff');
+        drawDetailedPerson({ x: 158, y: 116, coat: '#3c4f3d', pose: 'desk', frame: t });
+        drawParticles(t, 28, '#ffd166', 0.3, -0.9, 2);
+      } else if (act === 1) {
+        drawSkyBands(['#1d1e2c', '#3d2c3e', '#7f4f24']);
+        px(0, 126, PW, 64, '#343a40');
+        pxOutline(24, 34, 66, 92, '#1d202f', '#0b0d10');
+        pxOutline(230, 42, 68, 84, '#1d202f', '#0b0d10');
+        px(138, 118, 44, 8, '#6c757d');
+        drawDetailedPerson({ x: 108, y: 126, coat: '#457b9d', holding: 'flag', pose: 'walk', frame: t });
+        drawDetailedPerson({ x: 196, y: 126, coat: '#3c4f3d', pose: 'walk', frame: t });
+        if (hasRebel) pxOutline(116, 78, 18, 10, '#e63946', '#ffd166');
+        drawParticles(t, 34, '#ff9f1c', 0.5, -1.0, 2);
+      } else {
+        drawSkyBands(['#62b6cb', '#bee9e8', '#cae9ff']);
+        px(256, 24, 18, 18, '#ffb703');
+        px(0, 128, PW, 62, '#80b918');
+        drawDetailedPerson({ x: 104, y: 128, hair: '#4a4e69', coat: '#6d597a', frame: t });
+        drawDetailedPerson({
+          x: 158 + Math.sin(t * 0.08) * 26,
+          y: 128,
+          hair: '#5c4033',
+          coat: '#f28482',
+          pose: sisHealthy ? 'run' : 'walk',
+          scale: 0.88,
+          frame: t
+        });
+      }
+    } else if (key === 'truth_martyr') {
+      if (act === 0) {
+        drawDetailedWorkstation(t, true, false);
+        px(26, 44, 146, 2, '#ff0055');
+        px(26, 62, 146, 2, '#ff0055');
+        drawDetailedPerson({ x: 158, y: 116, coat: '#3c4f3d', pose: 'desk', frame: t });
+        drawParticles(t, 32, '#ffbe0b', 0.6, -1.1, 2);
+      } else if (act === 1) {
+        drawSkyBands(['#0d0a0f', '#1c1520', '#2d1e2f']);
+        px(0, 128, PW, 62, '#211d24');
+        drawDetailedPerson({ x: 84, y: 128, coat: '#4a4e69', holding: 'lamp', frame: t });
+        drawDetailedPerson({ x: 148, y: 128, coat: '#6d597a', holding: 'flag', frame: t });
+        drawDetailedPerson({ x: 212, y: 128, coat: '#3d405b', holding: 'lamp', frame: t });
+        drawParticles(t, 52, '#f8f9fa', 0.4, 0.7, 3);
+      } else {
+        drawSkyBands(['#1b1b2f', '#272744', '#34345c']);
+        px(0, 132, PW, 58, '#4a4e69');
+        pxOutline(118, 48, 84, 84, 'rgba(144, 224, 239, 0.24)', '#90e0ef');
+        pxOutline(136, 74, 48, 36, '#434a46', '#111');
+        px(142, 79, 36, 22, '#062612');
+        px(146, 84, 26, 2, '#70e000');
+        px(154, 88, 3, 3, '#111');
+        drawDetailedPerson({ x: 86, y: 132, coat: '#9a8c98', frame: t });
+        drawDetailedPerson({ x: 234, y: 132, coat: '#c9ada7', facing: -1, frame: t });
+      }
+    } else if (key === 'loyal_director') {
+      if (act === 0) {
+        drawSkyBands(['#141418', '#1f1f26', '#2a2a33']);
+        px(0, 128, PW, 62, '#18181f');
+        pxOutline(56, 102, 208, 26, '#3d251e', '#111');
+        drawDetailedPerson({ x: 144, y: 102, coat: '#0b090a', scarf: '#ffd166', frame: t });
+        drawDetailedPerson({ x: 212, y: 106, hair: '#adb5bd', coat: '#2b2d42', facing: -1, frame: t });
+      } else if (act === 1) {
+        drawDetailedHome404B(t, true, false);
+        drawDetailedPerson({ x: 174, y: 118, hair: '#5c4033', coat: '#e07a5f', pose: 'sit', frame: t });
+        drawDetailedPerson({ x: 96, y: 122, hair: '#4a4e69', coat: '#6d597a', pose: 'back', frame: t });
+      } else {
+        drawSkyBands(['#080f21', '#0f1d3d', '#182b59']);
+        for (let sx = 28; sx <= 248; sx += 54) {
+          pxOutline(sx, 26, 44, 28, '#062612', '#2b3a4a');
+          px(sx + 4, 32, 28, 2, '#38b000');
+          pxOutline(sx, 62, 44, 28, '#062612', '#2b3a4a');
+          px(sx + 4, 68, 32, 2, '#ffb703');
+        }
+        px(0, 130, PW, 60, '#1c2541');
+        drawDetailedPerson({ x: 160, y: 130, coat: '#0b090a', pose: 'back', frame: t });
+      }
+    } else if (key === 'black_gold_tycoon') {
+      if (act === 0) {
+        drawDetailedHome404B(t, true, true);
+        pxOutline(106, 86, 28, 10, '#582f0e', '#111');
+        px(142, 92, 8, 3, '#ffd166');
+        drawDetailedPerson({ x: 78, y: 122, coat: '#3c4f3d', holding: 'bag', frame: t });
+      } else if (act === 1) {
+        drawSkyBands(['#08121e', '#0f2036', '#193252']);
+        px(0, 118, PW, 72, '#1b263b');
+        pxOutline(44, 68, 232, 50, '#2b2d42', '#0b0d10');
+        pxOutline(78, 44, 48, 24, '#415a77', '#0b0d10');
+        drawDetailedPerson({ x: 168, y: 68, coat: '#3c4f3d', frame: t });
+        drawDetailedPerson({ x: 192, y: 68, hair: '#4a4e69', coat: '#6d597a', frame: t });
+        drawDetailedPerson({ x: 214, y: 72, hair: '#5c4033', coat: '#f28482', scale: 0.85, frame: t });
+        drawParticles(t, 44, '#e0fbfc', -1.8, 0.9, 2);
+      } else {
+        drawSkyBands(['#48cae4', '#90e0ef', '#caf0f8']);
+        px(252, 22, 18, 18, '#ffd166');
+        px(0, 126, PW, 64, '#52b788');
+        pxOutline(28, 46, 98, 80, '#f8f9fa', '#adb5bd');
+        pxOutline(22, 38, 110, 10, '#e76f51', '#9e2a2b');
+        px(144, 118, 8, 8, '#e63946');
+        px(164, 118, 8, 8, '#e63946');
+        drawDetailedPerson({ x: 194, y: 120, hair: '#4a4e69', coat: '#6d597a', pose: 'sit', frame: t });
+        drawDetailedPerson({ x: 242 + Math.sin(t * 0.07) * 18, y: 126, hair: '#5c4033', coat: '#f28482', pose: 'run', scale: 0.88, frame: t });
+      }
+    } else if (key === 'double_agent_ghost') {
+      if (act === 0) {
+        drawDetailedWorkstation(t, false, true);
+        drawDetailedPerson({ x: 114, y: 118, coat: '#1b263b', frame: t });
+        drawDetailedPerson({ x: 68, y: 118, hair: '#adb5bd', coat: '#2b2d42', frame: t });
+      } else if (act === 1) {
+        drawDetailedWorkstation(t, false, false);
+        px(179, 64, 58, 36, '#03045e');
+        px(184, 71, 42, 2, '#00f5d4');
+        px(184, 80, 34, 2, '#00bbf9');
+        px(184, 89, 46, 2, '#00f5d4');
+        drawDetailedPerson({ x: 158, y: 116, coat: '#2b2d42', pose: 'desk', frame: t });
+      } else {
+        drawSkyBands(['#0d1b2a', '#1b263b', '#2b3a4a']);
+        px(0, 130, PW, 60, '#090d14');
+        pxOutline(116, 26, 88, 104, '#2b2d42', '#090d14');
+        px(126, 36, 68, 56, '#457b9d');
+        pxOutline(48, 114, 224, 8, '#0b132b', '#00f5d4');
+        px(50, 116, 218, 4, '#00f5d4');
+      }
+    } else if (key === 'silent_watchman') {
+      if (act === 0) {
+        drawDetailedWorkstation(t, false, false);
+        pxOutline(96, 98, 28, 12, '#f8f9fa', '#111');
+        px(102, 101, 14, 4, '#d90429');
+        drawDetailedPerson({ x: 72, y: 118, hair: '#adb5bd', coat: '#2b2d42', frame: t });
+      } else if (act === 1) {
+        drawDetailedCarriage(t, '#caf0f8', '#90e0ef', '#2d6a4f', true);
+        drawDetailedPerson({ x: 64, y: 102, coat: '#3c4f3d', pose: 'sit', holding: 'book', frame: t });
+      } else {
+        drawSkyBands(['#04120e', '#081c15', '#0d2b20']);
+        for (let ax = 0; ax < PW; ax += 6) {
+          const wave = Math.sin(ax * 0.045 + t * 0.04) * 14;
+          px(ax, 22 + wave, 6, 24, ax % 12 === 0 ? 'rgba(82, 183, 136, 0.55)' : 'rgba(181, 23, 158, 0.45)');
+        }
+        px(0, 126, PW, 64, '#d8f3dc');
+        pxOutline(86, 72, 78, 54, '#582f0e', '#261406');
+        px(104, 88, 22, 16, '#ffd166');
+        px(224, 62, 3, 64, '#adb5bd');
+        drawDetailedPerson({ x: 196, y: 126, coat: '#3c4f3d', scarf: '#e63946', frame: t });
+      }
+    } else if (key === 'winter_survivor') {
+      if (act === 0) {
+        drawDetailedWorkstation(t, false, false);
+        drawDetailedPerson({ x: 132, y: 118, coat: '#3c4f3d', frame: t });
+        pxOutline(64, 72, 16, 24, '#adb5bd', '#222');
+      } else if (act === 1) {
+        drawSkyBands(['#1d202f', '#2b2d42', '#3d405b']);
+        px(0, 126, PW, 64, '#4a4e69');
+        drawDetailedPerson({ x: 102, y: 126, hair: '#4a4e69', coat: '#6d597a', holding: 'cup', frame: t });
+        drawDetailedPerson({ x: 146, y: 126, coat: '#e07a5f', holding: 'cup', facing: -1, frame: t });
+        drawDetailedPerson({ x: 196, y: 126, hair: '#5c4033', coat: '#f28482', scarf: '#ffd166', scale: 0.88, frame: t });
+      } else {
+        drawDetailedWorkstation(t, false, true);
+        drawDetailedPerson({ x: 158, y: 116, coat: '#3c4f3d', holding: 'cup', pose: 'desk', frame: t });
+      }
+    } else if (key === 'border_ferryman') {
+      if (act === 0) {
+        drawSkyBands(['#08121e', '#0f2036', '#193252']);
+        px(0, 126, PW, 64, '#e0fbfc');
+        pxOutline(108, 118, 36, 8, '#2b2d42', '#111');
+        drawDetailedPerson({ x: 86, y: 126, coat: '#457b9d', holding: 'lamp', frame: t });
+        drawDetailedPerson({ x: 164, y: 126, coat: '#3c4f3d', frame: t });
+        drawDetailedPerson({ x: 192, y: 126, hair: '#4a4e69', coat: '#6d597a', frame: t });
+        drawParticles(t, 46, '#ffffff', -1.4, 1.0, 2);
+      } else if (act === 1) {
+        px(0, 0, PW, PH, '#3d2c24');
+        pxOutline(112, 28, 96, 72, '#caf0f8', '#221712');
+        drawParticles(t, 22, '#ffffff', -2.6, 0.5, 2, 100);
+        px(0, 122, PW, 68, '#2b1e16');
+        drawDetailedPerson({ x: 68, y: 122, coat: '#457b9d', holding: 'cup', frame: t });
+        drawDetailedPerson({ x: 224, y: 104, hair: '#4a4e69', coat: '#6d597a', pose: 'sit', frame: t });
+        drawDetailedPerson({ x: 256, y: 106, hair: '#5c4033', coat: '#f28482', scarf: '#ffd166', pose: 'sit', scale: 0.88, frame: t });
+      } else {
+        drawSkyBands(['#72efdd', '#ade8f4', '#caf0f8']);
+        px(256, 22, 18, 18, '#ffb703');
+        px(0, 126, PW, 64, '#74c69d');
+        pxOutline(36, 48, 132, 78, '#dda15e', '#7f4f24');
+        px(52, 68, 48, 28, '#fefae0');
+        drawDetailedPerson({ x: 76, y: 96, coat: '#457b9d', pose: 'desk', frame: t });
+        drawDetailedPerson({ x: 204, y: 126, coat: '#3c4f3d', holding: 'book', frame: t });
+        drawDetailedPerson({ x: 242, y: 126, hair: '#5c4033', coat: '#f28482', scale: 0.88, frame: t });
+      }
+    } else if (key === 'young_hawk') {
+      if (act === 0) {
+        drawSkyBands(['#18161d', '#24212b', '#302c38']);
+        px(0, 128, PW, 62, '#141218');
+        pxOutline(72, 102, 176, 26, '#4a2c2a', '#111');
+        pxOutline(136, 94, 34, 8, '#f8f9fa', '#111');
+        drawDetailedPerson({ x: 124, y: 102, coat: '#0b090a', holding: 'pen', frame: t });
+        drawDetailedPerson({ x: 196, y: 102, hair: '#adb5bd', coat: '#2b2d42', facing: -1, frame: t });
+      } else if (act === 1) {
+        drawDetailedHome404B(t, true, false);
+        drawDetailedPerson({ x: 148, y: 104, hair: '#5c4033', coat: '#f28482', pose: 'sit', frame: t });
+      } else {
+        drawSkyBands(['#1d202f', '#2b2d42', '#3d405b']);
+        px(0, 126, PW, 64, '#edf2f4');
+        pxOutline(32, 48, 86, 78, '#4a4e69', '#1d202f');
+        px(58, 86, 32, 6, '#ffd166');
+        drawDetailedPerson({ x: 176 + Math.min(64, t * 0.18), y: 126, coat: '#0b090a', pose: 'walk', frame: t });
+        if (hasBribe) px(182 + Math.min(64, t * 0.18), 104, 4, 2, '#ffd166');
+      }
+    } else {
+      if (act === 0) {
+        drawDetailedHome404B(t, true, true);
+        pxOutline(56, 114, 20, 6, '#4cc9f0', '#111');
+        drawDetailedPerson({ x: 112, y: 122, coat: '#3c4f3d', holding: 'letter', frame: t });
+      } else if (act === 1) {
+        drawDetailedCarriage(t, '#bde0fe', '#80ed99', '#38a3a5', true);
+        drawDetailedPerson({ x: 48, y: 102, hair: '#adb5bd', coat: '#7f5539', pose: 'sit', frame: t });
+        drawDetailedPerson({ x: 138, y: 124, hair: '#181a20', coat: '#4f6d4e', holding: 'book', frame: t });
+        drawDetailedPerson({
+          x: 236,
+          y: 104,
+          hair: '#5c4033',
+          coat: '#e6ccb2',
+          scarf: '#f28482',
+          pose: 'sit',
+          scale: 0.9,
+          coughing: !sisHealthy,
+          frame: t
+        });
+        drawDetailedPerson({ x: 268, y: 102, hair: '#2b2d42', coat: '#9c6644', pose: 'sit', frame: t });
+      } else {
+        drawSkyBands(['#62b6cb', '#90e0ef', '#caf0f8']);
+        px(252, 22, 18, 18, '#ffb703');
+        px(0, 126, PW, 64, '#52b788');
+        pxOutline(32, 46, 118, 80, '#bc4749', '#6a040f');
+        px(52, 72, 44, 28, '#fefae0');
+        drawDetailedPerson({ x: 74, y: 100, coat: '#4f6d4e', pose: 'desk', frame: t });
+        drawDetailedPerson({ x: 132, y: 126, hair: '#adb5bd', coat: '#6c584c', facing: -1, frame: t });
+        drawDetailedPerson({ x: 218, y: 126, hair: '#4a4e69', coat: '#6d597a', holding: 'cup', frame: t });
+      }
+    }
+
+    pctx.restore();
+  }
+
+  renderEndingCinemaCanvas = function() {
+    const canvas = document.getElementById('ending-cinema-canvas');
+    if (!canvas || !state.endingAnim.active) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const key = state.endingAnim.key || 'winter_survivor';
+    const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 480 : 400;
+
+    state.endingAnim.tick++;
+    if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 2) {
+      state.endingAnim.act++;
+      state.endingAnim.staticBurst = 14;
+      if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+    }
+
+    const t = state.endingAnim.tick;
+    const act = state.endingAnim.act;
+    const data = (typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA[key]) || {};
+
+    renderEndingPixelAct(key, act, t);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(offCanvas, 0, 0, w, h);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let sy = 0; sy < h; sy += 4) ctx.fillRect(0, sy, w, 1);
+    ctx.fillStyle = '#050806';
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillRect(0, h - 26, w, 26);
+
+    const roman = ['ACT I / III', 'ACT II / III', 'ACT III / III'][act] || 'ACT I / III';
+    ctx.fillStyle = data.stampColor || '#66ff99';
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillText(`${roman} // 16-BIT PIXEL REEL — ${data.docCode || '#NA-404-771'}`, 14, 16);
+    ctx.fillStyle = '#e8e2d0';
+    ctx.fillText(data.title || '', 14, h - 9);
+
+    if (state.endingAnim.staticBurst > 0) {
+      state.endingAnim.staticBurst--;
+      ctx.fillStyle = `rgba(255, 255, 255, ${state.endingAnim.staticBurst * 0.035})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  };
+})();
