@@ -1663,3 +1663,12 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   background: rgba(255, 255, 255, 0.04);
   border-left: 2px solid rgba(255, 232, 102, 0.5);
 }
+
+
+/* ==================== v6.00 16-Bit 像素風三幕結尾動畫畫布強化 ==================== */
+#ending-cinema-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border: 2px solid rgba(102, 255, 153, 0.38);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(0, 0, 0, 0.75);
+}

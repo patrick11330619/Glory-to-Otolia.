@@ -6560,3 +6560,586 @@ renderNightWindowCanvas = function() {
     };
   }
 })();
+
+
+// =========================================================================
+// v6.00 16-Bit 復古像素動畫引擎（完整重繪全部 12 結局 × 三幕共 36 組像素場景）
+// 具備離屏 160x95 像素緩衝、角色精靈繪製、車廂橫向構圖、光影粒子與電影壓條
+// =========================================================================
+(function initV600PixelCinemaEngine() {
+  const PW = 160;
+  const PH = 95;
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = PW;
+  offCanvas.height = PH;
+  const pctx = offCanvas.getContext('2d');
+  pctx.imageSmoothingEnabled = false;
+
+  // 像素基礎繪圖原語
+  function px(x, y, w, h, col) {
+    pctx.fillStyle = col;
+    pctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function clearBg(col) {
+    pctx.fillStyle = col;
+    pctx.fillRect(0, 0, PW, PH);
+  }
+
+  // 繪製像素角色精靈（站姿或坐姿，含頭髮、膚色、外套、圍巾、手部動作、脚鐐火花）
+  function drawPixelPerson(opts) {
+    const {
+      x, y,
+      hair = '#1a1c24',
+      skin = '#f0c4a0',
+      coat = '#3a4a3c',
+      pants = '#1e242b',
+      scarf = null,
+      pose = 'stand', // 'stand' | 'sit' | 'walk' | 'desk' | 'run'
+      frame = 0,
+      hasShackle = false,
+      holding = null, // 'book' | 'pen' | 'bag' | 'lamp' | 'flag' | 'cup'
+      scale = 1
+    } = opts;
+
+    pctx.save();
+    pctx.translate(Math.round(x), Math.round(y));
+    if (scale !== 1) pctx.scale(scale, scale);
+
+    const bob = (pose === 'walk' || pose === 'run') ? (Math.floor(frame / 6) % 2) : (Math.floor(frame / 28) % 2 === 0 ? 0 : 1);
+
+    if (pose === 'sit') {
+      // 坐姿人物（參考車廂長椅乘客/母親/小語）
+      px(-3, -15 + bob, 6, 3, hair);
+      px(-2, -12 + bob, 5, 4, skin);
+      px(1, -11 + bob, 1, 1, '#111'); // 眼睛
+      if (scarf) px(-3, -8 + bob, 6, 2, scarf);
+      px(-3, -7 + bob, 6, 7, coat);
+      px(-2, 0, 7, 3, pants); // 大腿前伸
+      px(3, 2, 2, 5, pants);  // 小腿下垂
+      px(3, 7, 3, 1, '#111'); // 鞋子
+    } else if (pose === 'desk') {
+      // 坐在終端桌前操作
+      px(-3, -16 + bob, 6, 3, hair);
+      px(-2, -13 + bob, 5, 4, skin);
+      px(1, -12 + bob, 1, 1, '#111');
+      px(-3, -9 + bob, 6, 8, coat);
+      px(2, -6 + (Math.floor(frame / 8) % 2), 4, 2, skin); // 敲鍵盤/蓋章手
+    } else {
+      // 站立 / 行走 / 奔跑
+      const step = (pose === 'walk' || pose === 'run') ? (Math.floor(frame / 5) % 2 === 0 ? -1 : 1) : 0;
+      px(-3, -21 + bob, 6, 3, hair);
+      px(-2, -18 + bob, 5, 4, skin);
+      px(1, -17 + bob, 1, 1, '#111');
+      if (scarf) px(-3, -14 + bob, 6, 2, scarf);
+      px(-3, -13 + bob, 6, 8, coat);
+      // 雙腿
+      px(-2 + step, -5, 2, 5, pants);
+      px(1 - step, -5, 2, 5, pants);
+      px(-2 + step, 0, 3, 1, '#111');
+      px(1 - step, 0, 3, 1, '#111');
+
+      // 手持物件
+      if (holding === 'book') {
+        px(2, -12 + bob, 4, 3, '#f4eed8');
+        px(3, -11 + bob, 2, 1, '#555');
+      } else if (holding === 'bag') {
+        px(-5, -12 + bob, 3, 5, '#4b382a');
+      } else if (holding === 'lamp') {
+        px(3, -9 + bob, 2, 3, '#ffd166');
+      } else if (holding === 'flag') {
+        px(3, -22 + bob, 1, 16, '#8d6e63');
+        px(4, -22 + bob, 7, 5, '#e63946');
+      } else if (holding === 'cup') {
+        px(3, -12 + bob, 2, 2, '#d9d9d9');
+      }
+
+      if (hasShackle) {
+        px(1 - step, -1, 3, 1, '#ff9f1c');
+        if (Math.floor(frame / 4) % 3 === 0) {
+          px(4 - step, -2, 1, 1, '#66e0ff');
+        }
+      }
+    }
+    pctx.restore();
+  }
+
+  // 繪製像素雪花 / 火星粒子
+  function drawParticles(t, count, color, vx, vy, size = 1) {
+    pctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const x = ((i * 37 + t * vx + Math.sin(t * 0.04 + i) * 4) % PW + PW) % PW;
+      const y = ((i * 23 + t * vy) % PH + PH) % PH;
+      pctx.fillRect(Math.round(x), Math.round(y), size, size);
+    }
+  }
+
+  // 繪製車廂橫向像素背景（參考用戶附圖：頂部吊環、窗外滾動風景、藍色長椅）
+  function drawTrainCarriage(t, skyCol, hillCol, treeCol, isSunny = false) {
+    // 窗外遠景
+    px(0, 12, PW, 36, skyCol);
+    if (isSunny) {
+      px(124, 16, 8, 8, '#fff3b0');
+    } else {
+      // 遠處監視塔剪影與探照燈光束
+      px(126, 22, 5, 22, '#1d2630');
+      px(124, 19, 9, 4, '#2b3642');
+      pctx.fillStyle = 'rgba(255, 248, 200, 0.16)';
+      pctx.beginPath();
+      pctx.moveTo(126, 21);
+      pctx.lineTo(95 + Math.sin(t * 0.03) * 14, 46);
+      pctx.lineTo(112 + Math.sin(t * 0.03) * 14, 46);
+      pctx.closePath();
+      pctx.fill();
+    }
+
+    // 窗外滾動山巒與電線桿
+    for (let i = 0; i < 6; i++) {
+      const hx = ((i * 36 - t * 0.6) % (PW + 36) + (PW + 36)) % (PW + 36) - 18;
+      px(hx, 34, 28, 12, hillCol);
+      px(hx + 6, 30, 16, 4, hillCol);
+    }
+    const poleX = ((PW - (t * 2.2) % (PW + 40)));
+    px(poleX, 12, 2, 34, treeCol);
+    px(poleX - 3, 17, 8, 1, treeCol);
+
+    // 車廂內壁與頂棚
+    px(0, 0, PW, 14, '#4a4238');
+    px(0, 13, PW, 2, '#2b2620');
+    // 車窗框間隔立柱
+    px(0, 14, 10, 34, '#5c5346');
+    px(52, 14, 14, 34, '#5c5346');
+    px(108, 14, 12, 34, '#5c5346');
+    px(150, 14, 10, 34, '#5c5346');
+
+    // 車廂內警示牌與海報
+    px(55, 20, 8, 10, '#e6dec8');
+    px(57, 22, 4, 4, '#e63946');
+    px(111, 19, 6, 8, '#ffd166');
+
+    // 頂部扶手橫桿與吊環
+    px(8, 16, PW - 16, 1, '#9e9e9e');
+    for (let rx = 20; rx <= 140; rx += 22) {
+      const sway = Math.round(Math.sin(t * 0.08 + rx) * 1);
+      px(rx, 17, 1, 3, '#757575');
+      px(rx - 1 + sway, 20, 3, 3, '#d9d9d9');
+    }
+
+    // 車廂地板與藍色長椅
+    px(0, 46, PW, 49, '#3b3734');
+    px(0, 62, PW, 33, '#524d48');
+    // 陽光地板光斑
+    if (isSunny) {
+      px(16, 65, 30, 18, 'rgba(255, 245, 200, 0.22)');
+      px(72, 65, 30, 18, 'rgba(255, 245, 200, 0.22)');
+    }
+    // 藍色乘客長椅
+    px(10, 48, 42, 12, '#2b5b84');
+    px(10, 56, 42, 4, '#1d3f5c');
+    px(108, 48, 42, 12, '#2b5b84');
+    px(108, 56, 42, 4, '#1d3f5c');
+  }
+
+  // 繪製監視塔 404 號工位場景
+  function drawWorkstationRoom(t, alertMode = false, sunnyOutside = false) {
+    clearBg('#121816');
+    // 窗外景色
+    px(14, 10, 56, 34, sunnyOutside ? '#7ec8e3' : '#0b192c');
+    if (sunnyOutside) {
+      px(52, 14, 7, 7, '#fff3b0');
+    } else {
+      drawParticles(t, 18, '#cfe8f3', 0.2, 0.4, 1);
+    }
+    // 窗框
+    px(41, 10, 2, 34, '#2b3330');
+    px(14, 26, 56, 2, '#2b3330');
+
+    // 辦公桌與 CRT 終端機
+    px(10, 54, 140, 26, '#2e2620');
+    px(86, 30, 34, 24, '#3d423e'); // 顯示器外殼
+    px(89, 33, 28, 17, alertMode ? (Math.floor(t / 6) % 2 === 0 ? '#800f2f' : '#d90429') : '#082915'); // 螢幕
+    // 螢幕綠字波紋
+    px(92, 36, 18, 1, alertMode ? '#fff' : '#38b000');
+    px(92, 40, 22, 1, alertMode ? '#ffd166' : '#70e000');
+    px(92, 44, 14, 1, alertMode ? '#fff' : '#38b000');
+    // 印章與文件
+    px(68, 49, 10, 5, '#e8e2d0');
+    px(124, 48, 5, 6, '#d90429');
+  }
+
+  // 繪製國宅 404B 室內場景
+  function drawHome404B(t, warmFire = true) {
+    clearBg('#1b1613');
+    // 結霜窗戶
+    px(18, 12, 38, 30, '#102538');
+    px(36, 12, 2, 30, '#4a3b32');
+    px(18, 26, 38, 2, '#4a3b32');
+    // 壁爐
+    px(104, 26, 34, 34, '#3d2c24');
+    px(112, 40, 18, 20, '#120d0b');
+    if (warmFire) {
+      const flicker = Math.floor(t / 4) % 2;
+      px(115, 49 - flicker, 12, 11 + flicker, '#f77f00');
+      px(118, 52, 6, 8, '#fcbf49');
+    } else {
+      px(115, 57, 12, 3, '#555'); // 熄滅爐灰
+    }
+    // 地板與木桌
+    px(0, 60, PW, 35, '#2b211a');
+    px(44, 48, 36, 12, '#4f3a2d');
+  }
+
+  // 核心 36 幕像素場景渲染器
+  function renderPixelAct(key, act, t) {
+    pctx.save();
+
+    // 1. 和諧歸零：七號礦區
+    if (key === 'harmony_zero') {
+      if (act === 0) {
+        drawWorkstationRoom(t, true, false);
+        drawPixelPerson({ x: 64, y: 58, coat: '#3a4a3c', hasShackle: true, frame: t });
+        drawPixelPerson({ x: 34, y: 58, hair: '#111', coat: '#1b263b', frame: t }); // 特警
+        drawPixelPerson({ x: 132, y: 58, hair: '#111', coat: '#1b263b', frame: t });
+      } else if (act === 1) {
+        drawTrainCarriage(t, '#1d2d44', '#3e5c76', '#0d1b2a', false);
+        drawPixelPerson({ x: 26, y: 51, coat: '#415a77', pose: 'sit', frame: t });
+        drawPixelPerson({ x: 42, y: 51, coat: '#2b3a4a', pose: 'sit', frame: t });
+        drawPixelPerson({ x: 82, y: 58, coat: '#3a4a3c', hasShackle: true, frame: t });
+        drawParticles(t, 22, '#dceefb', -1.8, 0.6, 1);
+      } else {
+        clearBg('#1c2530');
+        px(0, 56, PW, 39, '#8da9c4'); // 雪地
+        px(120, 18, 8, 38, '#0d131a'); // 礦井高塔
+        px(117, 15, 14, 4, '#e63946');
+        drawPixelPerson({ x: 35 + ((t * 0.25) % 70), y: 58, coat: '#4a5568', pose: 'walk', hasShackle: true, frame: t });
+        px(44 + ((t * 0.25) % 70), 50, 14, 8, '#2d3748'); // 礦車
+        drawParticles(t, 45, '#f0f4f8', -1.4, 0.9, 1);
+      }
+    }
+
+    // 2. 寒夜熄燈
+    else if (key === 'family_perished') {
+      if (act === 0) {
+        drawHome404B(t, false);
+        px(54, 45, 8, 3, '#e8e2d0'); // 未兌換藥券
+        drawParticles(t, 28, '#cfe8f3', -0.5, 0.6, 1);
+      } else if (act === 1) {
+        clearBg('#0b1320');
+        px(0, 62, PW, 33, '#cad2c5');
+        px(34, 22, 2, 40, '#4a4e69'); // 路燈
+        px(32, 20, 6, 3, '#ffd166');
+        drawPixelPerson({ x: 40 + Math.min(55, t * 0.22), y: 63, coat: '#2f3e46', scarf: '#6c757d', pose: 'walk', holding: 'bag', frame: t });
+        drawParticles(t, 36, '#ffffff', -0.6, 0.8, 1);
+      } else {
+        drawWorkstationRoom(t, false, false);
+        drawPixelPerson({ x: 82, y: 56, coat: '#2b303a', pose: 'desk', frame: t });
+        px(80, 49, 2, 2, '#ffd166'); // 模範獎章
+      }
+    }
+
+    // 3. 黎明破曉：全城起義
+    else if (key === 'rebellion_victory') {
+      if (act === 0) {
+        drawWorkstationRoom(t, false, false);
+        px(89, 33, 28, 17, '#ffb703'); // 金色廣播波
+        drawPixelPerson({ x: 80, y: 56, coat: '#3a4a3c', pose: 'desk', frame: t });
+        drawParticles(t, 20, '#ffd166', 0.2, -0.7, 1);
+      } else if (act === 1) {
+        clearBg('#2b2d42');
+        px(0, 60, PW, 35, '#4a4e69');
+        px(18, 22, 34, 38, '#1d202f'); // 大樓
+        px(108, 26, 38, 34, '#1d202f');
+        drawPixelPerson({ x: 58, y: 61, coat: '#457b9d', holding: 'flag', pose: 'walk', frame: t }); // 老周舉旗
+        drawPixelPerson({ x: 82, y: 61, coat: '#3a4a3c', pose: 'walk', frame: t });
+        drawParticles(t, 26, '#ff9f1c', 0.4, -0.8, 1);
+      } else {
+        clearBg('#8ecae6');
+        px(126, 14, 10, 10, '#ffb703'); // 朝陽
+        px(0, 62, PW, 33, '#90be6d');
+        drawPixelPerson({ x: 54, y: 62, hair: '#4a4e69', coat: '#6d597a', frame: t }); // 母親
+        drawPixelPerson({ x: 74 + Math.sin(t * 0.08) * 14, y: 62, hair: '#5c4033', coat: '#f28482', pose: 'run', frame: t }); // 小語奔跑
+      }
+    }
+
+    // 4. 燃燒的報頭：真相殉道者
+    else if (key === 'truth_martyr') {
+      if (act === 0) {
+        drawWorkstationRoom(t, true, false);
+        // 紅色雷射瞄準線
+        px(14, 18, 66, 1, '#ff0055');
+        drawPixelPerson({ x: 80, y: 56, coat: '#3a4a3c', pose: 'desk', frame: t });
+        drawParticles(t, 24, '#ffbe0b', 0.5, -0.9, 1);
+      } else if (act === 1) {
+        clearBg('#141115');
+        px(0, 62, PW, 33, '#2b262d');
+        drawPixelPerson({ x: 46, y: 62, coat: '#4a4e69', holding: 'lamp', frame: t });
+        drawPixelPerson({ x: 74, y: 62, coat: '#6d597a', holding: 'flag', frame: t });
+        drawPixelPerson({ x: 102, y: 62, coat: '#3d405b', holding: 'lamp', frame: t });
+        drawParticles(t, 35, '#f8f9fa', 0.3, 0.5, 1); // 滿天傳單雪片
+      } else {
+        clearBg('#22223b');
+        px(0, 64, PW, 31, '#4a4e69');
+        // 博物館玻璃展示櫃
+        px(62, 26, 36, 38, 'rgba(144, 224, 239, 0.25)');
+        px(70, 36, 20, 14, '#082915');
+        px(72, 39, 14, 1, '#70e000');
+        drawPixelPerson({ x: 44, y: 64, coat: '#9a8c98', frame: t });
+        drawPixelPerson({ x: 114, y: 64, coat: '#c9ada7', frame: t });
+      }
+    }
+
+    // 5. 資訊審查總局局長
+    else if (key === 'loyal_director') {
+      if (act === 0) {
+        clearBg('#1b1b1e');
+        px(24, 52, 112, 14, '#3d251e'); // 會議長桌
+        drawPixelPerson({ x: 76, y: 52, coat: '#111317', scarf: '#ffd166', frame: t }); // 黑制服林默
+        drawPixelPerson({ x: 108, y: 54, coat: '#2b2d42', frame: t }); // 低頭的陳科長
+      } else if (act === 1) {
+        drawHome404B(t, true);
+        px(18, 12, 38, 30, '#3a506b'); // 豪華暖氣窗景
+        drawPixelPerson({ x: 86, y: 58, hair: '#5c4033', coat: '#e07a5f', pose: 'sit', frame: t }); // 小語看畫冊
+        drawPixelPerson({ x: 52, y: 60, hair: '#4a4e69', coat: '#6d597a', frame: t }); // 母親背身
+      } else {
+        clearBg('#0b132b');
+        // 巨幅監控牆
+        for (let sx = 16; sx <= 120; sx += 26) {
+          px(sx, 14, 22, 14, '#082915');
+          px(sx + 2, 17, 14, 1, '#38b000');
+          px(sx, 32, 22, 14, '#082915');
+          px(sx + 2, 35, 16, 1, '#ffb703');
+        }
+        px(0, 64, PW, 31, '#1c2541');
+        drawPixelPerson({ x: 80, y: 64, coat: '#0b090a', frame: t }); // 背對鏡頭俯瞰全城
+      }
+    }
+
+    // 6. 黑金大亨：自由港的逃亡者
+    else if (key === 'black_gold_tycoon') {
+      if (act === 0) {
+        drawHome404B(t, true);
+        px(54, 43, 14, 5, '#582f0e'); // 裝滿金券的皮箱
+        px(72, 46, 4, 2, '#ffd166');  // 黃銅鑰匙
+        drawPixelPerson({ x: 42, y: 60, coat: '#3a4a3c', holding: 'bag', frame: t });
+      } else if (act === 1) {
+        clearBg('#0d1b2a');
+        px(0, 58, PW, 37, '#1b263b'); // 黑色海浪
+        px(24, 34, 112, 24, '#2b2d42'); // 破冰輪船身
+        px(42, 22, 24, 12, '#415a77'); // 艦橋
+        drawPixelPerson({ x: 84, y: 34, coat: '#3a4a3c', frame: t });
+        drawPixelPerson({ x: 96, y: 34, coat: '#6d597a', frame: t });
+        drawPixelPerson({ x: 106, y: 36, coat: '#f28482', scale: 0.85, frame: t });
+        drawParticles(t, 30, '#e0fbfc', -1.5, 0.7, 1);
+      } else {
+        clearBg('#90e0ef');
+        px(124, 12, 10, 10, '#ffd166');
+        px(0, 62, PW, 33, '#52b788');
+        px(16, 24, 48, 38, '#f8f9fa'); // 白色洋房
+        px(14, 20, 52, 5, '#e76f51');  // 紅屋頂
+        px(72, 58, 4, 4, '#e63946');   // 山茶花
+        px(84, 58, 4, 4, '#e63946');
+        drawPixelPerson({ x: 96, y: 62, coat: '#6d597a', pose: 'sit', frame: t });
+        drawPixelPerson({ x: 118 + Math.sin(t * 0.07) * 10, y: 62, coat: '#f28482', pose: 'run', frame: t });
+      }
+    }
+
+    // 7. 雙面幽靈
+    else if (key === 'double_agent_ghost') {
+      if (act === 0) {
+        drawWorkstationRoom(t, false, true);
+        drawPixelPerson({ x: 56, y: 58, coat: '#1b263b', frame: t }); // 林默敬禮
+        drawPixelPerson({ x: 34, y: 58, coat: '#2b2d42', frame: t }); // 陳科長點頭
+      } else if (act === 1) {
+        drawWorkstationRoom(t, false, false);
+        px(89, 33, 28, 17, '#03045e'); // 幽藍暗網螢幕
+        px(92, 37, 20, 1, '#00f5d4');
+        px(92, 42, 16, 1, '#00bbf9');
+        drawPixelPerson({ x: 80, y: 56, coat: '#2b2d42', pose: 'desk', frame: t });
+      } else {
+        clearBg('#1d3557');
+        px(0, 64, PW, 31, '#0b132b');
+        px(64, 16, 32, 48, '#2b2d42'); // 監視塔巨窗
+        px(68, 22, 24, 28, '#457b9d');
+        px(24, 58, 112, 4, '#00f5d4'); // 加密進度條 99.9%
+      }
+    }
+
+    // 8. 沉默的守望者
+    else if (key === 'silent_watchman') {
+      if (act === 0) {
+        drawWorkstationRoom(t, false, false);
+        px(52, 49, 12, 5, '#f8f9fa'); // 乾淨卷宗
+        px(55, 50, 5, 2, '#d90429');  // REASSIGNED 紅章
+        drawPixelPerson({ x: 36, y: 58, coat: '#2b2d42', frame: t });
+      } else if (act === 1) {
+        drawTrainCarriage(t, '#caf0f8', '#90e0ef', '#2d6a4f', true);
+        drawPixelPerson({ x: 32, y: 51, coat: '#3a4a3c', pose: 'sit', holding: 'book', frame: t }); // 看小語畫的太陽信紙
+      } else {
+        clearBg('#081c15');
+        // 翠綠與紫紅像素極光
+        for (let ax = 0; ax < PW; ax += 4) {
+          const wave = Math.sin(ax * 0.06 + t * 0.04) * 8;
+          px(ax, 12 + wave, 4, 14, ax % 8 === 0 ? 'rgba(82, 183, 136, 0.55)' : 'rgba(181, 23, 158, 0.45)');
+        }
+        px(0, 62, PW, 33, '#d8f3dc'); // 冰原雪地
+        px(46, 36, 38, 26, '#582f0e'); // 氣象站木屋
+        px(54, 44, 10, 8, '#ffd166');  // 溫暖黃窗
+        px(108, 32, 2, 30, '#adb5bd'); // 風速儀杆
+        drawPixelPerson({ x: 96, y: 62, coat: '#3a4a3c', scarf: '#e63946', frame: t });
+      }
+    }
+
+    // 9. 寒冬倖存者
+    else if (key === 'winter_survivor') {
+      if (act === 0) {
+        drawWorkstationRoom(t, false, false);
+        drawPixelPerson({ x: 66, y: 58, coat: '#3a4a3c', frame: t });
+        px(32, 36, 8, 12, '#adb5bd'); // 打卡機
+      } else if (act === 1) {
+        clearBg('#2b2d42');
+        px(0, 62, PW, 33, '#4a4e69');
+        drawPixelPerson({ x: 52, y: 62, coat: '#6d597a', holding: 'cup', frame: t }); // 母親
+        drawPixelPerson({ x: 72, y: 62, coat: '#e07a5f', holding: 'cup', frame: t }); // 王大姐
+        drawPixelPerson({ x: 96, y: 62, coat: '#f28482', scarf: '#ffd166', scale: 0.85, frame: t }); // 小語
+      } else {
+        drawWorkstationRoom(t, false, true);
+        drawPixelPerson({ x: 80, y: 56, coat: '#3a4a3c', holding: 'cup', pose: 'desk', frame: t });
+      }
+    }
+
+    // 10. 邊境擺渡人
+    else if (key === 'border_ferryman') {
+      if (act === 0) {
+        clearBg('#0d1b2a');
+        px(0, 62, PW, 33, '#e0fbfc');
+        px(54, 58, 18, 4, '#2b2d42'); // 電纜維修井蓋
+        drawPixelPerson({ x: 44, y: 62, coat: '#457b9d', holding: 'lamp', frame: t }); // 老周打手電筒
+        drawPixelPerson({ x: 82, y: 62, coat: '#3a4a3c', frame: t });
+        drawPixelPerson({ x: 96, y: 62, coat: '#6d597a', frame: t });
+        drawParticles(t, 32, '#ffffff', -1.1, 0.8, 1);
+      } else if (act === 1) {
+        // 貨運列車木板車廂
+        clearBg('#3d2c24');
+        px(58, 16, 44, 34, '#caf0f8'); // 車門縫隙外雪松林
+        drawParticles(t, 16, '#ffffff', -2.0, 0.4, 1);
+        px(0, 60, PW, 35, '#2b1e16');
+        drawPixelPerson({ x: 34, y: 60, coat: '#457b9d', holding: 'cup', frame: t }); // 老周遞熱水
+        drawPixelPerson({ x: 112, y: 53, coat: '#6d597a', pose: 'sit', frame: t });
+        drawPixelPerson({ x: 126, y: 53, coat: '#f28482', scarf: '#ffd166', pose: 'sit', frame: t });
+      } else {
+        clearBg('#ade8f4');
+        px(126, 14, 10, 10, '#ffb703');
+        px(0, 62, PW, 33, '#74c69d');
+        px(22, 26, 64, 36, '#dda15e'); // 周氏無線電修理鋪
+        px(28, 34, 24, 14, '#fefae0');
+        drawPixelPerson({ x: 40, y: 48, coat: '#457b9d', pose: 'desk', frame: t }); // 老周溫羊奶
+        drawPixelPerson({ x: 102, y: 62, coat: '#3a4a3c', holding: 'book', frame: t }); // 林默整理報稿
+        drawPixelPerson({ x: 120, y: 62, coat: '#f28482', scale: 0.85, frame: t });
+      }
+    }
+
+    // 11. 體制的年輕鷹犬
+    else if (key === 'young_hawk') {
+      if (act === 0) {
+        clearBg('#1f1d24');
+        px(36, 52, 88, 14, '#4a2c2a');
+        px(68, 48, 16, 4, '#f8f9fa'); // 偽造認罪書
+        drawPixelPerson({ x: 64, y: 52, coat: '#111317', frame: t });
+        drawPixelPerson({ x: 96, y: 52, coat: '#2b2d42', frame: t }); // 陳科長遞金筆
+      } else if (act === 1) {
+        drawHome404B(t, true);
+        px(18, 12, 38, 30, '#457b9d');
+        drawPixelPerson({ x: 74, y: 53, coat: '#f28482', pose: 'sit', frame: t }); // 小語獨坐寬大沙發
+      } else {
+        clearBg('#2b2d42');
+        px(0, 62, PW, 33, '#edf2f4');
+        px(16, 26, 42, 36, '#4a4e69'); // 402B 舊屋
+        px(30, 44, 14, 3, '#ffd166');  // 黃色封條
+        drawPixelPerson({ x: 88 + Math.min(35, t * 0.15), y: 62, coat: '#0b090a', pose: 'walk', frame: t }); // 黑呢子大衣背影
+      }
+    }
+
+    // 12. 南方郵電所（高度還原參考圖車廂橫向像素構圖）
+    else {
+      if (act === 0) {
+        drawHome404B(t, true);
+        px(28, 57, 10, 3, '#4cc9f0'); // 藍色調職信
+        drawPixelPerson({ x: 56, y: 60, coat: '#3a4a3c', holding: 'book', frame: t });
+      } else if (act === 1) {
+        // 參考圖經典車廂橫向像素構圖！
+        drawTrainCarriage(t, '#bde0fe', '#80ed99', '#38a3a5', true);
+        // 左側長椅乘客（戴帽老伯看手機）
+        drawPixelPerson({ x: 24, y: 51, hair: '#adb5bd', coat: '#7f5539', pose: 'sit', frame: t });
+        // 中央站立扶手旁的林默（翻閱家書，無腳鐐！）
+        drawPixelPerson({ x: 68, y: 61, hair: '#1a1c24', coat: '#4f6d4e', holding: 'book', frame: t });
+        // 右側長椅並肩坐著的妹妹小語與母親
+        drawPixelPerson({ x: 118, y: 52, hair: '#5c4033', coat: '#e6ccb2', scarf: '#f28482', pose: 'sit', scale: 0.9, frame: t });
+        drawPixelPerson({ x: 132, y: 51, hair: '#2b2d42', coat: '#9c6644', pose: 'sit', frame: t });
+      } else {
+        clearBg('#90e0ef');
+        px(124, 12, 10, 10, '#ffb703');
+        px(0, 62, PW, 33, '#52b788');
+        px(18, 24, 58, 38, '#bc4749'); // 紅磚郵電所
+        px(26, 36, 22, 14, '#fefae0'); // 窗口
+        drawPixelPerson({ x: 37, y: 50, coat: '#4f6d4e', pose: 'desk', frame: t }); // 林默蓋綠色郵戳
+        drawPixelPerson({ x: 64, y: 62, hair: '#adb5bd', coat: '#6c584c', frame: t }); // 老農
+        drawPixelPerson({ x: 108, y: 62, coat: '#6d597a', holding: 'cup', frame: t }); // 母親菜圃澆水
+      }
+    }
+
+    pctx.restore();
+  }
+
+  // 覆寫 renderEndingCinemaCanvas，將 160x95 像素畫布放大至 640x380 並加上電影壓條與標題
+  renderEndingCinemaCanvas = function() {
+    const canvas = document.getElementById('ending-cinema-canvas');
+    if (!canvas || !state.endingAnim.active) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const key = state.endingAnim.key || 'winter_survivor';
+    const actTicks = (key === 'family_perished' || key === 'silent_watchman') ? 480 : 400;
+
+    state.endingAnim.tick++;
+    if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 2) {
+      state.endingAnim.act++;
+      state.endingAnim.staticBurst = 14;
+      if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+    }
+
+    const t = state.endingAnim.tick;
+    const act = state.endingAnim.act;
+    const data = (typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA[key]) || {};
+
+    renderPixelAct(key, act, t);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(offCanvas, 0, 0, w, h);
+
+    // 細微復古 CRT 掃描線與上下電影黑邊壓條
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    for (let sy = 0; sy < h; sy += 4) {
+      ctx.fillRect(0, sy, w, 1);
+    }
+    ctx.fillStyle = '#050806';
+    ctx.fillRect(0, 0, w, 26);
+    ctx.fillRect(0, h - 28, w, 28);
+
+    const roman = ['ACT I', 'ACT II', 'ACT III'][act] || 'ACT I';
+    ctx.fillStyle = data.stampColor || '#66ff99';
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillText(`${roman} // PIXEL ARCHIVE — ${data.docCode || '#NA-404-771'}`, 14, 17);
+    ctx.fillStyle = '#e8e2d0';
+    ctx.fillText(data.title || '', 14, h - 10);
+
+    // 換幕瞬間雜訊閃爍
+    if (state.endingAnim.staticBurst > 0) {
+      state.endingAnim.staticBurst--;
+      ctx.fillStyle = `rgba(255, 255, 255, ${state.endingAnim.staticBurst * 0.035})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  };
+})();
