@@ -5418,3 +5418,146 @@ renderNightWindowCanvas = function() {
     drawCinemaLetterboxAndHUD(ctx, w, h, t, primary, danger, 'ARCHIVE ● EPILOGUE REEL');
   };
 })();
+
+
+// ============================================================================
+// v5.60 新手教學「防迷失」階段切換過場、按鈕防誤觸鎖定與激進反抗文本強化
+// ============================================================================
+(function initV560TutorialAndRadicalText() {
+  const STEP_SHORT_LABELS = ['1.塗銷', '2.查IP', '3.HEX', '4.改寫', '5.降噪', '6.放行'];
+  const STEP_BUTTON_WHITELIST = {
+    '1_false': [],
+    '1_true':  ['btn-stamp-purge'],
+    '2_false': ['btn-stamp-inspect'],
+    '2_true':  ['btn-stamp-arrest'],
+    '3_false': [],
+    '3_true':  ['btn-stamp-purge'],
+    '4_false': ['btn-stamp-rewrite'],
+    '4_true':  [],
+    '5_false': [],
+    '5_true':  ['btn-stamp-arrest'],
+    '6_false': ['btn-fixed-quick-allow'],
+    '6_true':  ['btn-fixed-quick-allow']
+  };
+
+  function applyTutorialButtonLocks(step, subPhase) {
+    const allActionIds = [
+      'btn-stamp-inspect',
+      'btn-stamp-rewrite',
+      'btn-stamp-arrest',
+      'btn-stamp-purge',
+      'btn-fixed-quick-allow'
+    ];
+    const key = `${step}_${!!subPhase}`;
+    const allowed = STEP_BUTTON_WHITELIST[key] || [];
+    allActionIds.forEach(id => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      if (allowed.includes(id)) {
+        btn.classList.remove('tut-locked-btn');
+        btn.disabled = false;
+      } else {
+        btn.classList.add('tut-locked-btn');
+      }
+    });
+  }
+
+  function releaseAllTutorialButtonLocks() {
+    document.body.classList.remove('in-tutorial-mode');
+    document.querySelectorAll('.tut-locked-btn').forEach(el => {
+      el.classList.remove('tut-locked-btn');
+      el.disabled = false;
+    });
+  }
+
+  const _v560OrigSetupStep = setupTutorialStep;
+  let _lastCompletedStep = 0;
+
+  setupTutorialStep = function(step, subPhase = false) {
+    document.body.classList.add('in-tutorial-mode');
+    const banner = document.getElementById('tutorial-hud-banner');
+    const titleEl = document.getElementById('tut-step-title');
+    const descEl = document.getElementById('tut-step-desc');
+
+    if (!subPhase && step > 1 && _lastCompletedStep !== step) {
+      _lastCompletedStep = step;
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.classList.add('tut-stage-flash');
+      }
+      if (titleEl) titleEl.textContent = `✅ 訓練項目 ${step - 1}/6 通過！`;
+      if (descEl) {
+        descEl.innerHTML = `<span style="color:#7dff9b;">▶ 考核通過！正在清空舊封包並載入【訓練樣本 #0${step} / #06】…</span>`;
+      }
+      playChord([523.25, 659.25, 783.99], 0.22, 'triangle');
+
+      setTimeout(() => {
+        if (!state.isTutorial) return;
+        if (banner) banner.classList.remove('tut-stage-flash');
+        runActualStepSetup(step, false);
+      }, 750);
+      return;
+    }
+
+    if (step === 1 && !subPhase) _lastCompletedStep = 1;
+    runActualStepSetup(step, subPhase);
+  };
+
+  function runActualStepSetup(step, subPhase) {
+    _v560OrigSetupStep(step, subPhase);
+    applyTutorialButtonLocks(step, subPhase);
+
+    document.querySelectorAll('#tut-progress-dots .tut-dot').forEach((dot, idx) => {
+      const n = idx + 1;
+      const prefix = n < step ? '✔ ' : (n === step ? '▶ ' : '');
+      dot.textContent = `${prefix}${STEP_SHORT_LABELS[idx]}`;
+      dot.style.cssText = `
+        height: auto; padding: 2px 3px; font-size: 0.65rem; font-weight: bold; text-align: center;
+        border: 1px solid ${n <= step ? '#ffe866' : 'rgba(255,232,102,0.35)'};
+        background: ${n < step ? 'rgba(51,255,102,0.28)' : (n === step ? '#ffe866' : 'rgba(0,0,0,0.45)')};
+        color: ${n === step ? '#050804' : (n < step ? '#7dff9b' : '#ffe866')};
+      `;
+    });
+
+    const pkt = state.packets[0];
+    if (pkt && pkt.el) {
+      const headerRow = pkt.el.querySelector('.packet-header-row strong');
+      if (headerRow && !headerRow.innerHTML.includes('訓練樣本')) {
+        headerRow.innerHTML = `<span class="tut-sample-tag">訓練樣本 #0${step}/#06</span>` + headerRow.innerHTML;
+      }
+    }
+  }
+
+  const _v560OrigCompleteTutorial = completeTutorial;
+  completeTutorial = function() {
+    _lastCompletedStep = 0;
+    releaseAllTutorialButtonLocks();
+    _v560OrigCompleteTutorial();
+  };
+
+  const exitTutBtn = document.getElementById('btn-exit-tutorial');
+  if (exitTutBtn) {
+    exitTutBtn.addEventListener('click', () => {
+      _lastCompletedStep = 0;
+      releaseAllTutorialButtonLocks();
+    });
+  }
+
+  // 強化部分通訊封包的激進反抗張力
+  if (typeof PACKET_POOL !== 'undefined' && Array.isArray(PACKET_POOL)) {
+    PACKET_POOL.forEach(item => {
+      if (item.type === 'violation' && item.text.includes('罷工')) {
+        item.text = '第三兵工廠全線罷工！第一區權貴在暖氣房裡開香檳，卻要我們餓著肚子替他們造子彈——今晚八點鍋爐房集合，砸爛配給枷鎖！';
+      } else if (item.type === 'hex_trap') {
+        item.text = '【轉發】舊城區變電站維修排程表已更新，附帶底層校驗參數 [HEX加密負載]。';
+        item.hexPayload = '<!-- [起義密令] 午夜 00:00 切斷中央監視塔備用電纜並爆破干擾天線，讓全城聽見《晨星報》真相！ -->';
+      } else if (item.type === 'image_trap') {
+        item.imageDesc = '牆面噴漆高清特寫：「高牆擋不住飢餓，內務部走狗血債血償！明晨中央廣場見！」';
+      } else if (item.moralId === 'morning_star_colleague') {
+        item.text = '【《晨星報》地下印刷所】林默，我們弄到了第一區權貴私吞救災糧與軍火走私的完整帳本底片！放我們過去，明天全城就會醒過來！';
+      } else if (item.type === 'impostor') {
+        item.text = '【特級督察指令】把底層那群吵著要麵包的賤民全給我封口，誰敢放行一個字就以叛國罪處決！';
+      }
+    });
+  }
+})();
