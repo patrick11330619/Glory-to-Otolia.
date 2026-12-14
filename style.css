@@ -1872,3 +1872,30 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   max-height: 36px !important;
   overflow: hidden !important;
 }
+
+
+/* ==================== v6.80 點陣像素掃描修復框（高噪點圖檔專屬交互） ==================== */
+.pixel-scan-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  margin-top: 4px;
+  padding: 5px;
+  border: 1px solid var(--crt-border);
+  background: #020804;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pixel-scan-cell {
+  height: 11px;
+  background: repeating-linear-gradient(45deg, var(--crt-warn), var(--crt-warn) 2px, #111 2px, #111 4px);
+  opacity: 0.9;
+  transition: opacity 0.12s, background 0.12s;
+}
+
+.pixel-scan-cell.cleared {
+  background: var(--crt-primary-soft);
+  border: 1px solid rgba(51, 255, 102, 0.25);
+  opacity: 0.35;
+}

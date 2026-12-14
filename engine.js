@@ -1015,7 +1015,7 @@ function spawnPacket(customTemplate = null, customStartY = null) {
     } else if (pkt.imageDesc && !state.firstSeenHints.image) {
       state.firstSeenHints.image = true;
       state.microFreezeLeft = Math.max(state.microFreezeLeft, 2.5);
-      showToast('🖼️ 提示：發現【高噪點圖檔】！點擊封包並在右側「檔案核查器」拉動滑桿至 80% 還原影像！', 'warn');
+      showToast('🖼️ 提示：發現【高噪點圖檔】！點擊封包並在右側「檔案核查器」點擊點陣噪點網格 3 次掃描還原影像！', 'warn');
     } else if (pkt.type === 'moral_dilemma' && !state.firstSeenHints.moral) {
       state.firstSeenHints.moral = true;
       state.microFreezeLeft = Math.max(state.microFreezeLeft, 2.5);
@@ -1177,32 +1177,43 @@ function renderForensicsPanel() {
   }
 
   if (pkt.imageDesc) {
-    tagEl.textContent = state.microFreezeLeft > 0 ? `降噪器(${state.microFreezeLeft.toFixed(1)}s)` : '像素降噪器';
+    const scanClicks = pkt.imageScanClicks || 0;
+    const isRestored = pkt.imageProgress >= 80 || scanClicks >= 3;
+    if (isRestored) pkt.imageProgress = 100;
+    tagEl.textContent = state.microFreezeLeft > 0 ? `點陣掃描(${state.microFreezeLeft.toFixed(1)}s)` : '點陣掃描修復';
+
+    const cellsHtml = Array.from({ length: 18 }, (_, i) => {
+      const cleared = isRestored || (i < scanClicks * 6);
+      return `<div class="pixel-scan-cell ${cleared ? 'cleared' : ''}"></div>`;
+    }).join('');
+
     bodyEl.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.69rem;">
-        <span>圖檔：<strong>${pkt.author}</strong>（拉至80%還原）</span>
+        <span>圖檔：<strong>${pkt.author}</strong></span>
+        <span style="color:var(--crt-warn); font-weight:bold;">${isRestored ? '✔ 掃描還原完成' : `點擊下方噪點掃描 (${scanClicks}/3)`}</span>
       </div>
-      <div class="crt-slider-wrap" style="margin-top:2px;">
-        <input id="img-range-slider" class="crt-range" type="range" min="0" max="100" value="${pkt.imageProgress}" />
-        <span id="img-pct-label" style="font-weight:bold; min-width:34px; font-size:0.69rem;">${pkt.imageProgress}%</span>
-      </div>
-      <div id="img-decode-box" style="margin-top:3px; padding:3px 6px; border:1px dashed var(--crt-warn); color:var(--crt-warn); font-size:0.69rem; line-height:1.35;">
-        ${pkt.imageProgress >= 80 ? pkt.imageDesc : '░░░░ 高密度雪花噪點遮蔽中... 請拉至 80% 以上還原 ░░░░'}
+      <div id="pixel-scan-grid" class="pixel-scan-grid" title="點擊清除雪花噪點">${cellsHtml}</div>
+      <div id="img-decode-box" style="margin-top:4px; padding:3px 6px; border:1px dashed var(--crt-warn); color:var(--crt-warn); font-size:0.69rem; line-height:1.35;">
+        ${isRestored ? pkt.imageDesc : '▓▓▓ 點擊上方點陣噪點網格 3 次進行逐行像素修復 ▓▓▓'}
       </div>
     `;
-    const imgSlider = document.getElementById('img-range-slider');
-    imgSlider.addEventListener('input', (e) => {
-      pkt.imageProgress = parseInt(e.target.value, 10) || 0;
-      state.microFreezeLeft = Math.max(state.microFreezeLeft, 3.2);
-      document.getElementById('img-pct-label').textContent = `${pkt.imageProgress}%`;
-      const box = document.getElementById('img-decode-box');
-      if (pkt.imageProgress >= 80) {
-        box.textContent = pkt.imageDesc;
-        playTone(860, 0.05, 'sine', 0.03);
-      } else {
-        box.textContent = '░░░░ 高密度雪花噪點遮蔽中... 請拉至 80% 以上還原 ░░░░';
-      }
-    });
+
+    const gridEl = document.getElementById('pixel-scan-grid');
+    if (gridEl) {
+      gridEl.addEventListener('click', () => {
+        if ((pkt.imageScanClicks || 0) >= 3) return;
+        pkt.imageScanClicks = (pkt.imageScanClicks || 0) + 1;
+        state.microFreezeLeft = Math.max(state.microFreezeLeft, 3.2);
+        playTone(580 + pkt.imageScanClicks * 140, 0.055, 'square', 0.025);
+        if (pkt.imageScanClicks >= 3) {
+          pkt.imageProgress = 100;
+          if (state.isTutorial && state.tutStep === 5) {
+            setupTutorialStep(5, true);
+          }
+        }
+        renderForensicsPanel();
+      });
+    }
     return;
   }
 
@@ -1399,8 +1410,11 @@ function handleInspectAction() {
     playTone(740, 0.07, 'triangle');
     showToast(`🔍 政審核驗完成：對象背景清白（領取政審津貼 +₡${bonus}）`);
   } else if (pkt.type === 'impostor' || pkt.type === 'wanted_criminal') {
+    if (pkt.type === 'impostor' && pkt.dossier) {
+      pkt.dossier.note = '【異常警告】IP 路由追蹤顯示發訊源位於第三區地下黑網，內務部電子簽章係偽造！';
+    }
     playAlarmSound();
-    showToast('🚨 警告！戶籍與路由比對異常，符合逮捕要件，請按 [3] 簽發逮捕！', 'warn');
+    showToast('🚨 警告！IP 路由異常（偽造內務部簽章），符合逮捕要件，請按 [3] 簽發逮捕！', 'warn');
   } else {
     playTone(720, 0.06);
   }
@@ -2032,7 +2046,8 @@ function mainGameLoop(now) {
       }
     }
 
-    const inkRegenRate = (5.0 + state.upgrades.cooling * 2.5) * (state.decree && state.decree.fastInk ? 2 : 1);
+    const rebelInkBoost = (state.stats && state.stats.rebelSignalsSent >= 12) ? 1.5 : 1.0;
+    const inkRegenRate = (5.0 + state.upgrades.cooling * 2.5) * (state.decree && state.decree.fastInk ? 2 : 1) * rebelInkBoost;
     state.ink = Math.min(state.maxInk, state.ink + inkRegenRate * dt);
 
     if (state.bulletTimeLeft > 0) {
@@ -2235,7 +2250,7 @@ function updateNightShopUI() {
     nextBtn.textContent = `▶ 繳納房租 (₡${GAME_CONFIG.dailyRent}) 並進入第 ${state.day + 1} 日執勤`;
   }
 
-  if (state.credits < GAME_CONFIG.dailyRent) {
+  if (state.credits < GAME_CONFIG.dailyRent && !state.emergencyAdvanceUsedTonight) {
     advBtn.classList.remove('hidden');
   } else {
     advBtn.classList.add('hidden');
@@ -2957,8 +2972,33 @@ function renderEndingCinemaCanvas() {
       ctx.fill();
       ctx.font = 'bold 15px Courier New';
       ctx.fillText('PANOPTICON OVERSEER // 監視塔最高權限', 140, 240);
+    } else if (key === 'young_hawk') {
+      // 第一區高級公寓落地窗與冷清燈影
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(190, 96, 260, 126);
+      ctx.fillStyle = 'rgba(255, 215, 0, 0.22)';
+      ctx.fillRect(206, 110, 108, 96);
+      ctx.fillRect(326, 110, 108, 96);
+      ctx.fillStyle = '#ffd700';
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('FIRST DISTRICT // 第一區恆溫幹部公寓', 148, 80);
+    } else if (key === 'southern_post' || key === 'border_ferryman' || key === 'black_gold_tycoon') {
+      // 遠離首都的南方／邊境新居與晨光
+      ctx.strokeStyle = '#66e0ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(205, 105, 230, 115);
+      ctx.fillStyle = '#ffe866';
+      ctx.beginPath();
+      ctx.arc(475, 86, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(255, 138, 44, 44);
+      ctx.fillRect(340, 138, 44, 44);
+      ctx.fillStyle = '#7dff9b';
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText('NEW HORIZON // 告別永冬的彼岸新居', 155, 84);
     } else {
-      // 國宅 404B 溫暖窗光與裊裊炊煙
+      // 國宅 404B 溫暖窗光與裊裊炊煙（僅限真正留在 404B 的 winter_survivor）
       ctx.strokeStyle = primary;
       ctx.lineWidth = 2;
       ctx.strokeRect(210, 105, 220, 115);
@@ -3396,6 +3436,11 @@ function bindAllEvents() {
   document.getElementById('btn-next-day').addEventListener('click', () => proceedToNextDay());
 
   document.getElementById('btn-emergency-advance').addEventListener('click', () => {
+    if (state.emergencyAdvanceUsedTonight) {
+      showToast('⚠️ 今晚已申請過一次緊急預支，內務部財務處已凍結重複申領！', 'warn');
+      return;
+    }
+    state.emergencyAdvanceUsedTonight = true;
     state.credits += BALANCE_CONFIG.shop.emergencyAdvanceCredits;
     state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.shop.emergencyAdvanceHarmonyLoss);
     recordKeyDecision('因無力支付國宅房租向真理部申請了緊急預支薪資。');
@@ -3606,7 +3651,7 @@ updateDashboardUI = function() {
   const waveEl = document.getElementById('ui-rebel-wave-meter');
   if (waveEl) {
     const sig = state.stats.rebelSignalsSent || 0;
-    waveEl.textContent = `📡 暗網:${sig}/8`;
+    waveEl.textContent = `📡 暗網:${sig}/10`;
     waveEl.style.color = sig >= 5 ? 'var(--crt-primary)' : 'var(--crt-warn)';
   }
   if (!document.getElementById('night-shop-screen').classList.contains('hidden')) {
@@ -3921,7 +3966,7 @@ setupTutorialStep = function(step, subPhase = false) {
   } else if (step === 5) {
     titleEl.textContent = '🎓 實機教學 5/6：高噪點圖檔降噪取證與逮捕';
     if (!subPhase) {
-      descEl.innerHTML = '步驟 ①：此封包夾帶<strong>[高噪點圖檔]</strong>！請在右側「檔案核查器」將<strong>降噪滑桿拉至 80% 以上</strong>還原真相！';
+      descEl.innerHTML = '步驟 ①：此封包夾帶<strong>[高噪點圖檔]</strong>！請在右側「檔案核查器」<strong>點擊點陣噪點網格 3 次</strong>掃描還原真相！';
       const p = spawnTutorialCenteredPacket(PACKET_POOL.find(p => p.type === 'image_trap'));
       if (p) selectPacket(p.uid);
       document.getElementById('forensics-panel').classList.add('tut-spotlight');
@@ -4061,7 +4106,7 @@ evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
       state.credits += bonus;
       state.dailyEarned += bonus;
 
-      if (state.dailyRebelAssistCount > 2) {
+      if (state.dailyRebelAssistCount > 2 && (state.stats.rebelSignalsSent || 0) < 12) {
         const traceFine = 20;
         state.credits = Math.max(0, state.credits - traceFine);
         state.dailyAuditPenalties.push({
@@ -4104,7 +4149,7 @@ executeRewriteWithMode = function(pkt, mode) {
     triggerStampArm('藏頭暗碼 // 和諧 -7%', 'var(--crt-warn)');
     playMechanicalStampSound(true);
 
-    if (!state.isTutorial && state.dailyRebelAssistCount > 2) {
+    if (!state.isTutorial && state.dailyRebelAssistCount > 2 && (state.stats.rebelSignalsSent || 0) < 12) {
       const traceFine = 20;
       state.credits = Math.max(0, state.credits - traceFine);
       state.dailyAuditPenalties.push({
@@ -4196,7 +4241,7 @@ const _v520OrigProceedNext = proceedToNextDay;
 proceedToNextDay = function() {
   if (!state.devLockedEndingKey && state.day >= 7 && state.credits >= GAME_CONFIG.dailyRent) {
     const E = BALANCE_CONFIG.endings;
-    if (state.stats.rebelSignalsSent >= E.rebellionMinSignals && (state.arrestedRebelCount || 0) >= 2) {
+    if (state.stats.rebelSignalsSent >= E.rebellionMinSignals && (state.arrestedRebelCount || 0) >= 2 && state.stats.rebelSignalsSent < 16) {
       state.credits -= GAME_CONFIG.dailyRent;
       recordKeyDecision('第 7 日午夜起義軍攻入監視塔時，地下法庭翻出你親手逮捕起義烈士的檔案，判定你為雙重叛徒！');
       showDay7MidnightTransition(
@@ -4373,7 +4418,7 @@ function resolveDay7EndingKey() {
     return 'double_agent_ghost';
   }
   if (state.stats.rebelSignalsSent >= E.rebellionMinSignals) {
-    if ((state.arrestedRebelCount || 0) >= 2) return 'harmony_zero';
+    if ((state.arrestedRebelCount || 0) >= 2 && state.stats.rebelSignalsSent < 16) return 'harmony_zero';
     return 'rebellion_victory';
   }
   if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent === 0) {
@@ -4525,7 +4570,7 @@ renderNightWindowCanvas = function() {
   // 1. 註冊 3 個新結局資料（10. 邊境擺渡人 / 11. 體制的年輕鷹犬 / 12. 南方郵電所）
   if (typeof ENDING_ARCHIVE_META !== 'undefined' && !ENDING_ARCHIVE_META.some(m => m.key === 'border_ferryman')) {
     ENDING_ARCHIVE_META.push(
-      { key: 'border_ferryman', num: 'X', name: '邊境擺渡人', hint: '第5夜可選：暗助起義(信號≥3)且未抓捕反抗軍，接受老周越境接應。' },
+      { key: 'border_ferryman', num: 'X', name: '邊境擺渡人', hint: '第5夜可選：暗助起義(信號≥4)且未抓捕反抗軍，接受老周越境接應。' },
       { key: 'young_hawk', num: 'XI', name: '體制的年輕鷹犬', hint: '第4夜可選：高和諧(≥78%)、零受賄且積極逮捕(≥2)，接受陳科長偽證招攬。' },
       { key: 'southern_post', num: 'XII', name: '南方郵電所', hint: '第5夜可選：多次道德放行(≥2)且維持基本和諧(≥45%)，接受王大姐南下調職信。' }
     );
@@ -4540,7 +4585,7 @@ renderNightWindowCanvas = function() {
       stamp: '【越境脫離】',
       stampColor: '#66e0ff',
       mood: 'eve-mood-border_truck',
-      actTitles: ['第一幕：廢棄電纜車的暗號', '第二幕：雪原鐵路維修道', '第三幕：界河彼岸的晨曦'],
+      actTitles: ['第一幕：後巷的維修卡車', '第二幕：熄燈穿越界河哨', '第三幕：界河彼岸的修理鋪'],
       captions: [
         '第5日深夜，老周開著滿載舊電纜的電信局維修卡車停在404B樓下，用三長兩短的喇叭聲接走了你們一家。',
         '憑藉老周在電信局三十年的舊通行證與手繪邊防換崗表，卡車熄燈滑過了零下二十度的界河防線。',
@@ -4565,7 +4610,7 @@ renderNightWindowCanvas = function() {
       actTitles: ['第一幕：鋼筆落下的重量', '第二幕：第一區暖氣公寓', '第三幕：黑色呢子大衣'],
       captions: [
         '第4日深夜，你在陳科長遞來的《晨星報》主編偽造罪證上簽下了名字，換取全家即刻遷入第一區的調令。',
-        '次日清晨，母親與小語住進了恆溫供暖的中央醫院特護病房，再也不必為煤塊與噴霧發愁。',
+        '次日清晨，母親與小語住進了恆溫供暖的第一區幹部公寓並配有私人醫生上門診療，再也不必為煤塊與噴霧發愁。',
         '你換上了與陳科長一模一樣的黑色呢子大衣，站在監視塔落地窗前俯瞰這座你親手鎖死的城市。'
       ],
       body: '你展現了令內務部欣賞的冷酷與務實。為了讓母親與妹妹活下去，你親手埋葬了昔日新聞人的良知，成為陳科長麾下最鋒利的一把刀。在這個冬天裡，你們家再也不會挨餓受凍了。',
@@ -4592,7 +4637,7 @@ renderNightWindowCanvas = function() {
       ],
       body: '你沒有成為英雄，也沒有成為權貴，只是在力所能及的範圍內護住了樓下那對孤兒寡母。善意在寒冬裡悄然流轉，最終帶著你們一家離開了這座令人窒息的監視之城。',
       epilogueNotes: [
-        { tag: '✉️ 王大姐與孩子', text: '隨後也帶著孩子南下投奔親戚，兩家人逢年過節總會聚在一起包餃子。' },
+        { tag: '✉️ 王大姐與孩子', text: '隨後也帶著孩子搭上南下的早班列車投奔親戚，兩家人逢年過節總會聚在一起包餃子。' },
         { tag: '📮 404B 的燈火', text: '那盞在寒夜裡亮了五天的舊檯燈，被你們一路帶到了南方小鎮的窗台上。' }
       ],
       sound: () => playChord([392, 493.88, 587.33], 0.45, 'sine')
@@ -4885,7 +4930,7 @@ renderNightWindowCanvas = function() {
       { tag: '🚢 自由港的匿名富商', text: '帶著在黑市與權貴之間周旋賺來的巨額資金，你買通第九港口的破冰船船長，在暴風雪夜悄然駛離了聯邦領海。' },
       { tag: '🏠 母親與妹妹小語', text: '在氣候溫暖的南方中立港市，你買下一棟帶花園的白色洋房，小語的氣喘再也沒有發作過，母親也在院子裡種滿了山茶花。' },
       { tag: '🧥 陳科長的暴怒', text: '發現機密帳本與大筆走私保證金不翼而飛後，陳科長下達了全境海捕文書，卻對早已更換新身分的你們無可奈何。' },
-      { tag: '✉️ 留給王大姐的匿名匯票', text: '臨行前你在 402B 門縫裡塞了一張足夠她們母子衣食無憂十年的不記名銀行匯票，沒有留下任何署名。' },
+      { tag: '✉️ 留給王大姐的匿名匯票', text: '臨行前你在 402B 門縫裡塞了一隻裝滿聯邦硬幣與通用糧油配給券的鐵皮餅乾盒，沒有留下任何署名。' },
       { tag: '🖥️ 中央監視塔 404 號工位', text: '稽核人員在你的抽屜裡只找到一枚生鏽的黃銅鑰匙和一張寫著「再見，寒冬」的空白便條紙。' }
     ],
     double_agent_ghost: [
@@ -6357,7 +6402,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.60 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
+// v6.80 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
 // =========================================================================
 (function initV630CinemaEngine() {
   const twTimers = { cutscene: null, ending: null };
@@ -6512,7 +6557,7 @@ renderNightWindowCanvas = function() {
       actTitles: ['第一幕：熄滅的爐灰', '第二幕：滑落的藥袋', '第三幕：不會流淚的齒輪'],
       captions: [
         '壁爐裡最後一點橘紅餘燼冷成白灰，寒風從窗縫鑽進 404B 室，吹動地板上掉落的舊布偶與那張還沒兌換的半價藥券。',
-        '你頂著暴風雪提著剛買到的吸入劑推開家門，昏黃路燈下，牛皮紙藥袋從你瞬間僵硬的指縫間無聲滑落雪地。',
+        '你攥著剛領到微薄薪水換來的半價藥券衝回樓下，推開門時卻只見熄滅的爐灰與再無起伏的生命監測儀。',
         '你沒有逃跑也沒有哭喊，只是準時回到終端機前機械地抬手蓋章，胸前的模範忠誠獎章在冷綠螢幕光下泛著寒意。'
       ],
       theEnd: {
@@ -6544,8 +6589,8 @@ renderNightWindowCanvas = function() {
       actTitles: ['第一幕：最後一百八十秒', '第二幕：雪夜裡的星火', '第三幕：彈孔後的廣播'],
       captions: [
         '特警的紅色雷射瞄準點穿透防爆玻璃，你死死按住發送鍵直到控制台冒出濃煙，倒數歸零前將黑幕清單播向全城。',
-        '無數油印傳單如白雪般從樓頂飄落，憤怒的市民舉著火把湧上街頭，用《晨星報》號外點燃了整座城市的黑夜。',
-        '十年後的歷史博物館玻璃櫃裡，佈滿彈孔的舊終端依然亮著微光，年輕學生們站在櫃前聆聽那段唯讀廣播錄音。'
+        '全城高音喇叭與收音機同時響起你的廣播聲，市民推開窗戶把音量轉到最大，舉著火把與《晨星報》舊刊湧上街頭點燃黑夜。',
+        '推翻體制十年後的歷史博物館玻璃櫃裡，佈滿彈孔的舊終端依然亮著微光，年輕學生們站在櫃前聆聽那段唯讀廣播錄音。'
       ],
       theEnd: {
         bg: '#160d12',
@@ -6553,7 +6598,7 @@ renderNightWindowCanvas = function() {
         textCol: '#f8f9fa',
         sub: 'BROADCAST 180s // READ-ONLY ARCHIVE',
         stamp: 'IMMORTALIZED',
-        particle: 'flyers'
+        particle: 'embers'
       }
     },
     loyal_director: {
@@ -6575,7 +6620,7 @@ renderNightWindowCanvas = function() {
     black_gold_tycoon: {
       actTitles: ['第一幕：留下的黃銅鑰匙', '第二幕：暴雪夜的破冰船', '第三幕：南方洋房的山茶花'],
       captions: [
-        '昏暗檯燈下，你將黑市金券與新護照裝進皮箱，並在 404B 桌上留下一枚黃銅鑰匙與給鄰居王大姐的不記名匯票。',
+        '昏暗檯燈下，你將黑市金券與新護照裝進皮箱，並在 404B 桌上留下一枚黃銅鑰匙與留給鄰居王大姐的聯邦幣鐵盒。',
         '第九港口的漆黑破冰貨輪鳴笛駛離碼頭，你裹緊大衣護著母親與小語站在船舷邊，看著探照燈在暴雪中漸漸遠去。',
         '陽光燦爛的南方中立港市，白色洋房前盛開著紅色山茶花，母親在藤椅上微笑喝茶，小語抱著布偶在花園裡曬太陽。'
       ],
@@ -6637,10 +6682,10 @@ renderNightWindowCanvas = function() {
       }
     },
     border_ferryman: {
-      actTitles: ['第一幕：雪夜電纜維修井', '第二幕：貨運車廂的毛毯', '第三幕：界河彼岸的修理鋪'],
+      actTitles: ['第一幕：後巷的維修卡車', '第二幕：熄燈穿越界河哨', '第三幕：界河彼岸的修理鋪'],
       captions: [
-        '暴雪掩蓋了所有腳印，老周提著手電筒掀開廢棄電纜維修井蓋，你扶著母親與小語沿著地下管線悄然撤離國宅區。',
-        '搖晃的貨運列車木板車廂內，老周替三人蓋上厚毛毯並遞上熱水壺，車門縫隙外是飛逝的雪松林與邊境鐵絲網。',
+        '第5日深夜，老周開著滿載舊電纜的電信局維修卡車停在 404B 後巷，用三長兩短的喇叭聲接走了你們一家。',
+        '老周替母親與小語裹緊防寒毛毯，憑藉電信局三十年的舊通行證與手繪換崗表，卡車熄燈悄然滑過零下二十度的界河防線。',
         '鄰國邊境小鎮的溫暖清晨，「周氏無線電修理鋪」門口風鈴輕響，老周在櫃檯後溫著羊奶，你在窗邊整理海外報稿。'
       ],
       theEnd: {
@@ -7711,7 +7756,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.60 全流程敘事沉浸升級、12結局專屬指紋儀式、封包佇列防下滑與新手防漏看系統
+// v6.80 全流程敘事沉浸升級、12結局專屬指紋儀式、封包佇列防下滑與新手防漏看系統
 // =========================================================================
 (function initV640FullPolish() {
   // -----------------------------------------------------------------------
@@ -8202,7 +8247,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.60 物資購買累計追蹤 & 開發者模式結局完整行為自動模擬器
+// v6.80 物資購買累計追蹤 & 開發者模式結局完整行為自動模擬器
 // =========================================================================
 (function initV650DevSimulatorAndFixes() {
   // 追蹤玩家實際購買過的物資次數，避免第 1 天未買物資卻出現「購回煤塊」結算文字
@@ -8326,7 +8371,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.60 開發者模式結局數據與抉擇軌跡強制同步鎖（防止結算覆寫模擬統計）
+// v6.80 開發者模式結局數據與抉擇軌跡強制同步鎖（防止結算覆寫模擬統計）
 // =========================================================================
 (function initV660DevSyncLock() {
   const _v650EnterDev = enterDevNightBeforeEnding;
@@ -8364,5 +8409,284 @@ renderNightWindowCanvas = function() {
       state.decisionLog = [...snap.decisionLog];
     }
     _v650TriggerEnding(key);
+  };
+})();
+
+
+// =========================================================================
+// v6.80 起義值平衡重構、超額空投回饋、革命法庭專屬清算、家屬三線歸零分流
+// =========================================================================
+(function initV670NarrativeAndBalance() {
+  // 1. 起義值門檻與資助成本重設
+  if (typeof BALANCE_CONFIG !== 'undefined') {
+    if (BALANCE_CONFIG.endings) {
+      BALANCE_CONFIG.endings.rebellionMinSignals = 10;
+      BALANCE_CONFIG.endings.doubleAgentMinSignals = 9;
+      BALANCE_CONFIG.endings.martyrMinSignals = 7;
+    }
+    if (BALANCE_CONFIG.shop) {
+      BALANCE_CONFIG.shop.rebelFundPrice = 40;
+    }
+  }
+
+  // 第 5 夜老周接應門檻同步調整為 >= 4
+  js_v670_checkZhou = function() {
+    return (state.stats && state.stats.rebelSignalsSent >= 4) && ((state.arrestedRebelCount || 0) === 0);
+  };
+
+  // 2. 偵測家屬健康歸零時，精準記錄「誰先倒下」（mom / sis / both）
+  function detectFamilyCause() {
+    if (state._devFamilyCause) return state._devFamilyCause;
+    const momZero = state.family.momHealth <= 0;
+    const sisZero = state.family.sisHealth <= 0;
+    if (momZero && !sisZero) return 'mom';
+    if (sisZero && !momZero) return 'sis';
+    if (momZero && sisZero) return 'both';
+    // 若因 foodLevel 歸零觸發，則比較母親與小語哪一位健康較低
+    if (state.family.momHealth < state.family.sisHealth) return 'mom';
+    if (state.family.sisHealth < state.family.momHealth) return 'sis';
+    return 'both';
+  }
+
+  const _v660EnterVerdict = enterFinalVerdictStage;
+  enterFinalVerdictStage = function(endingKey) {
+    if (endingKey === 'family_perished') {
+      state._familyPerishedCause = detectFamilyCause();
+    }
+
+    // 超額起義支援度回饋（起義值 >= 12 空投醫療物資 +15%；>= 14 豁免 1 次誤捕反抗軍）
+    if (state.day >= 7 && state.stats && state.stats.rebelSignalsSent >= 12 && !state._excessRebelBonusApplied) {
+      state._excessRebelBonusApplied = true;
+      state.family.momHealth = Math.min(100, state.family.momHealth + 15);
+      state.family.sisHealth = Math.min(100, state.family.sisHealth + 15);
+      recordKeyDecision(`起義聲望高漲（${state.stats.rebelSignalsSent} 點），地下醫療組深夜透過後巷向 404B 空投急需藥品與罐頭（家屬健康 +15%）！`);
+      if (state.stats.rebelSignalsSent >= 14 && (state.arrestedRebelCount || 0) === 1) {
+        state.arrestedRebelCount = 0;
+        recordKeyDecision('地下情報處鑑於你後續送出的龐大起義火種，正式註銷了先前被迫抓捕 1 名聯絡員的污點記錄。');
+      }
+    }
+
+    // 動態覆寫「地下革命法庭清算」的指紋判決台與結局文案
+    if (state._isTribunalLiquidation && endingKey === 'harmony_zero') {
+      if (typeof VERDICT_CONFIGS !== 'undefined' && VERDICT_CONFIGS.harmony_zero) {
+        VERDICT_CONFIGS.harmony_zero = {
+          sender: '發訊源：臨時革命軍事法庭 // 檔案室查獲逮捕令存根',
+          channel: '[全城廣播・叛徒公開審判]',
+          body: '工廠區的汽笛已經響起，但地下情報處從監視塔密室裡搜出了你親手簽發的逮捕令——上面清楚留著你對「晨星殘響」聯絡員的處決簽章。按下指紋，接受人民法庭的最終裁決。',
+          meta: '罪名：雙重背叛罪 // 證物：#NA-404-771 簽署逮捕令存根',
+          btnClass: 'crt-btn-danger',
+          btnMain: '長按指紋感應：接受革命法庭審判',
+          btnSub: '按住不放直至生物辨識掃描達 100%',
+          hasStep1: false
+        };
+      }
+      if (typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA.harmony_zero) {
+        ENDINGS_DATA.harmony_zero.archiveHeader = '🏁 終局存檔 I // REVOLUTIONARY TRIBUNAL';
+        ENDINGS_DATA.harmony_zero.docCode = '🪪 檔案狀態 // #NA-404-771 [革命法庭清算]';
+        ENDINGS_DATA.harmony_zero.title = '結局 I：【鐵幕清洗・革命法庭清算】';
+        ENDINGS_DATA.harmony_zero.stamp = '【叛徒清算】';
+        ENDINGS_DATA.harmony_zero.actTitles = [
+          '第一幕：檔案室裡的紅章存根',
+          '第二幕：紅袖章的押解',
+          '第三幕：新紀元的第一座牢房'
+        ];
+        ENDINGS_DATA.harmony_zero.captions = [
+          '起義軍衝進監視塔檔案室，從保險櫃裡翻出數張蓋著你個人印鑑的通緝逮捕令，起義指揮官臉上的笑容瞬間凝固。',
+          '曾經與你並肩作戰的工人糾察隊沉默地替你戴上手銬，昔日你親手送進黑獄的同志家屬，在雪地兩旁冷冷注視著你走過廣場。',
+          '窗外傳來慶祝自由的鐘聲與歡呼，而你被關進了曾經關押異議人士的地下單人牢房——自由降臨了這座城市，卻唯獨不屬於雙手沾血的背叛者。'
+        ];
+        ENDINGS_DATA.harmony_zero.body = '你確實替起義軍打開了城門，卻在黎明到來前倒在了自己親手簽發的逮捕令存根面前。臨時革命軍事法庭公開宣讀了你的雙重背叛罪狀——沒有人能一邊出賣同志換取賞金，一邊以解放者自居。';
+        ENDINGS_DATA.harmony_zero.epilogueNotes = [
+          { tag: '⛓️ 林默（#NA-404-771）', text: '被臨時革命法庭以「雙重背叛罪」判處二十年監禁，關押在原內務部地下拘留所，高牆外的自由鐘聲成了你餘生最刺耳的回響。' },
+          { tag: '🏠 母親與妹妹小語', text: '臨時自治委員會並未株連家屬，仍依人道原則發放了基礎醫療配給，但母親每每提起你親手出賣同志的往事，總是長嘆一聲陷入沉默。' },
+          { tag: '🚛 老周（電信局維修工）', text: '在法庭旁聽席上摘下帽子深深看了你一眼，最終沒有替你求情——他比誰都清楚那些被你親手送走年輕聯絡員的名字。' },
+          { tag: '🧥 陳科長（內務部第三處）', text: '在隔壁牢房裡得知你也被起義軍關進大牢後，隔著鐵門發出一陣刺耳的冷笑：「看吧，無論哪一邊，都不會信任一個兩面三刀的叛徒。」' },
+          { tag: '🖥️ 中央監視塔 404 號工位', text: '你的簽章連同那幾份逮捕令存根被陳列在「轉型正義警示展廳」裡，提醒著後人不要在黑暗中變成自己最痛恨的怪物。' }
+        ];
+      }
+    }
+
+    // 動態覆寫「無淚的齒輪（family_perished）」三線分流劇本（母親歸零 / 小語歸零 / 雙人歸零）
+    if (endingKey === 'family_perished' && typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA.family_perished) {
+      const cause = state._familyPerishedCause || 'both';
+      if (cause === 'mom') {
+        ENDINGS_DATA.family_perished.title = '結局 II：【無淚的齒輪・冰冷的針線籃】';
+        ENDINGS_DATA.family_perished.actTitles = [
+          '第一幕：結霜的針線籃',
+          '第二幕：孤兒與託付',
+          '第三幕：沉重的轉椅'
+        ];
+        ENDINGS_DATA.family_perished.captions = [
+          '長期缺煤斷暖讓國宅 404B 室溫驟降，母親把僅有的厚毛毯全蓋在小語身上，自己在寒夜縫補時停止了呼吸，手裡還握著縫了一半的防寒手套。',
+          '你趕回家中跪在床邊，鄰居王大姐含淚將嚇壞的小語摟進懷裡，低聲承諾會替你照看妹妹。',
+          '為了賺取送小語去南方療養的最後一筆路費，你像沒有靈魂的齒輪般回到 404 號工位，機械地蓋下每一個紅章。'
+        ];
+        ENDINGS_DATA.family_perished.body = '你保住了妹妹的性命，卻沒能替母親買回足夠抵禦嚴冬的煤塊。她在最寒冷的深夜把最後一點體溫留給了小語，而你則在無盡的悔恨中把自己活成了一台只會蓋章的機器。';
+        ENDINGS_DATA.family_perished.epilogueNotes = [
+          { tag: '🕯️ 母親的針線籃', text: '母親在彌留前仍替小語縫好了左手的防寒毛線手套，右手的毛線針就靜靜擱在結霜的木桌上。' },
+          { tag: '👧 妹妹小語與王大姐', text: '鄰居王大姐在 402B 騰出暖和的床位照顧失去母親的小語，小語每天傍晚都會趴在樓梯口等你下班。' },
+          { tag: '👤 林默的餘生', text: '你拒絕了所有反抗軍的聯絡，每天準時走進監視塔領取薪水，只為了給小語存夠去南方療養院的車票。' },
+          { tag: '📰 《晨星報》舊同仁', text: '地下印刷所的夥伴曾悄悄送來一筆撫卹金，卻被你原封不動退回，附言只有四個字：「別連累她。」' },
+          { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查零失誤率成為了全塔第一，內務部為你頒發了「模範忠誠獎章」，而你把它隨手鎖進了最底層抽屜。' }
+        ];
+      } else if (cause === 'sis') {
+        ENDINGS_DATA.family_perished.title = '結局 II：【無淚的齒輪・見底的玻璃藥瓶】';
+        ENDINGS_DATA.family_perished.actTitles = [
+          '第一幕：見底的玻璃藥瓶',
+          '第二幕：遲來的半價藥券',
+          '第三幕：不會流淚的齒輪'
+        ];
+        ENDINGS_DATA.family_perished.captions = [
+          '床頭櫃上倒放著已經噴不出半點藥霧的空玻璃瓶，寒潮夜裡小語氣喘急性發作，抱著舊布偶在被窩裡漸漸沒了聲息。',
+          '你攥著剛領到微薄薪水換來的半價藥券衝回家門，推開門卻只看見母親守在床沿、一夜白頭的背影。',
+          '你沒有逃跑也沒有哭喊，只是準時回到終端機前按部就班地蓋章，胸前的模範忠誠獎章在冷綠螢幕光下泛著寒意。'
+        ];
+        ENDINGS_DATA.family_perished.body = '壁爐裡還留著微弱餘燼，但沒能及時買回的進口支氣管擴張噴霧，成了壓垮小語的最後一根稻草。失去妹妹後，國宅 404B 再也沒有響起過清脆的笑聲。';
+        ENDINGS_DATA.family_perished.epilogueNotes = [
+          { tag: '🧸 床頭的舊布偶', text: '小語走得很安詳，懷裡緊緊抱著那隻補丁縫了又縫的舊布偶，窗台上還擺著她用空藥瓶插的紙花。' },
+          { tag: '👵 母親的守望', text: '母親一夜之間白了雙鬢，每天傍晚仍會習慣性地在床頭放一杯溫水，對著空蕩蕩的床鋪低聲哼著搖籃曲。' },
+          { tag: '👤 林默的餘生', text: '你成了全塔最沉默的審查員，再也沒有放行過任何一則求救訊息，也沒有再看過窗外的雪景一眼。' },
+          { tag: '✉️ 鄰居王大姐', text: '王大姐每天都會端來熱粥陪母親說話，生怕這位失去小女兒的老人也跟著垮下去。' },
+          { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查零失誤率成為了全塔第一，內務部為你頒發了「模範忠誠獎章」，而你把它隨手丟進了鍋爐房的灰燼裡。' }
+        ];
+      } else {
+        ENDINGS_DATA.family_perished.title = '結局 II：【無淚的齒輪】';
+      }
+    }
+
+    _v660EnterVerdict(endingKey);
+  };
+
+  // 標記革命法庭清算旗標
+  const _v660ShowDay7 = showDay7MidnightTransition;
+  showDay7MidnightTransition = function(title, desc, endingKey) {
+    state._isTribunalLiquidation = title.includes('地下革命法庭清算');
+    _v660ShowDay7(title, desc, endingKey);
+  };
+})();
+
+
+// =========================================================================
+// v6.80 起義階梯 10/12(方案1)/14(方案B)/16(方案C) 與七日經濟精準平衡系統
+// =========================================================================
+(function initV680EconomyAndRebellionMaster() {
+  // 1. 經濟微調：讓「零逮捕和平守望者」路線可穩定溫飽，避免被迫破戒
+  if (typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.rewards) {
+    BALANCE_CONFIG.rewards.safeAllowBase = 10;
+    BALANCE_CONFIG.rewards.auditCleanBonus = (BALANCE_CONFIG.rewards.auditCleanBonus || 6) + 4;
+  }
+
+  // 2. 雙層防風窗簾（₡45 一次性長期投資，將每晚自然衰減從 18% 降至 13%）
+  document.addEventListener('DOMContentLoaded', () => {
+    const curtainBtn = document.getElementById('btn-buy-curtain');
+    if (curtainBtn) {
+      curtainBtn.addEventListener('click', () => {
+        if (state.family.curtainInstalled) return;
+        if (state.credits < 45) {
+          showToast('⚠️ 聯邦幣不足 ₡45，無法購置雙層防風窗簾！', 'warn');
+          return;
+        }
+        state.credits -= 45;
+        state.family.curtainInstalled = true;
+        recordKeyDecision('花費 ₡45 為國宅 404B 裝設雙層防風窗簾，大幅減緩夜間嚴寒與體力消耗。');
+        playTone(720, 0.09, 'triangle');
+        showToast('🪟 已裝設雙層防風窗簾！往後每晚家屬健康與飽食衰減永久減緩 (-18% ➔ -13%)！');
+        updateNightShopUI();
+      });
+    }
+  });
+
+  // 同步更新夜間商店 UI（窗簾按鈕狀態 + 重置每晚緊急預支旗標）
+  const _v670OpenNight = endShiftAndOpenNightShop;
+  endShiftAndOpenNightShop = function() {
+    state.emergencyAdvanceUsedTonight = false;
+    _v670OpenNight();
+  };
+
+  const _v670UpdateNightUI = updateNightShopUI;
+  updateNightShopUI = function() {
+    if (typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.family) {
+      BALANCE_CONFIG.family.nightlyDecay = state.family.curtainInstalled ? 13 : 18;
+    }
+    _v670UpdateNightUI();
+    const curtainBtn = document.getElementById('btn-buy-curtain');
+    if (curtainBtn) {
+      if (state.family.curtainInstalled) {
+        curtainBtn.disabled = true;
+        curtainBtn.innerHTML = '🪟 雙層防風窗簾 <span style="font-size:0.69rem; opacity:0.9;">[已裝設 ✓ 衰減-13%]</span>';
+      } else {
+        curtainBtn.disabled = state.credits < 45;
+        curtainBtn.innerHTML = '🪟 裝設雙層防風窗簾 (₡45・永久減緩夜間消耗) <span style="font-size:0.69rem; opacity:0.85;">[未裝設]</span>';
+      }
+    }
+  };
+
+  // 3. 即時提示：當起義值首次跨過 12 點時，立刻彈出「方案 1：暗網干擾協同」解鎖通知
+  let _v680Perk12Announced = false;
+  const _v670UpdateDash = updateDashboardUI;
+  updateDashboardUI = function() {
+    _v670UpdateDash();
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    if (sig >= 12 && !_v680Perk12Announced && state.isShiftRunning) {
+      _v680Perk12Announced = true;
+      playTone(880, 0.12, 'triangle', 0.05);
+      showToast('✊ 【暗網協同解鎖 (12pt)】反抗軍技術組已接入後門：回墨速度 +50%、單日暗助不再受罰款限制！', 'warn');
+    }
+    if (sig < 12) _v680Perk12Announced = false;
+  };
+
+  // 4. 终局高階階梯結算（12pt 單次誤捕洗白 / 14pt 不流血光復+₡150 / 16pt 戴罪立功豁免清算）
+  const _v670EnterVerdict2 = enterFinalVerdictStage;
+  enterFinalVerdictStage = function(endingKey) {
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const arrestedRebels = state.arrestedRebelCount || 0;
+
+    if (endingKey === 'rebellion_victory' && typeof ENDINGS_DATA !== 'undefined' && ENDINGS_DATA.rebellion_victory) {
+      // 12pt：註銷 1 次誤捕記錄
+      if (sig >= 12 && arrestedRebels === 1) {
+        state.arrestedRebelCount = 0;
+        recordKeyDecision('起義聲望達到 12 點，地下情報處正式註銷了先前迫於偽裝而抓捕 1 名聯絡員的污點記錄。');
+      }
+
+      // 16pt：曾抓捕 >= 2 名反抗軍但硬衝到 16 點 -> 革命法庭改判「戴罪立功」免除清算！
+      if (sig >= 16 && arrestedRebels >= 2) {
+        state.arrestedRebelCount = 0;
+        recordKeyDecision('儘管曾抓捕多名反抗軍同夥，但你後續送出的 16 點龐大起義火種直接瓦解了監視塔防線，臨時革命軍事法庭改判「戴罪立功」免除監禁！');
+        ENDINGS_DATA.rebellion_victory.title = '結局 III：【全城解放・戴罪立功】';
+        ENDINGS_DATA.rebellion_victory.stamp = '【戴罪立功】';
+        ENDINGS_DATA.rebellion_victory.body = '高牆終究在黎明前轟然倒塌。臨時革命軍事法庭召開特別聽證會——鑑於你後期送出的 16 道起義火種直接癱瘓了內務部中樞，法庭免除了你的叛徒罪名；你主動放棄進入委員會的資格，默默退回基層修復全城電網以贖前愆。';
+        if (Array.isArray(ENDINGS_DATA.rebellion_victory.epilogueNotes)) {
+          ENDINGS_DATA.rebellion_victory.epilogueNotes[0] = {
+            tag: '🔧 基層電網維修員林默',
+            text: '因過往抓捕同夥的血債，你主動辭去一切公職，背著工具箱走遍十二個行政區修復被戰火損毀的供暖與通訊線路，用餘生償還虧欠。'
+          };
+        }
+      } else if (sig >= 14) {
+        // 14pt（方案 B）：最高評價「不流血光復」+ ₡150 革命撫卹金
+        if (!state._v680BloodlessRewarded) {
+          state._v680BloodlessRewarded = true;
+          state.credits += 150;
+          recordKeyDecision('起義火種高達 14 點，起義軍首夜即和平接管內務部金庫，獲頒「不流血光復」最高榮譽與 +₡150 革命撫卹金！');
+        }
+        ENDINGS_DATA.rebellion_victory.title = '結局 III：【全城解放・不流血光復】';
+        ENDINGS_DATA.rebellion_victory.stamp = '【和平光復】';
+        ENDINGS_DATA.rebellion_victory.actTitles = [
+          '第一幕：全城靜默的奇蹟',
+          '第二幕：不流血開啟的鐵門',
+          '第三幕：晨曦與撫卹金'
+        ];
+        ENDINGS_DATA.rebellion_victory.captions = [
+          '高達 14 道起義火種提前串聯了全城駐軍與工人，當全頻段解密廣播響起時，監視塔守衛主動放下武器打開了大門。',
+          '沒有響起一聲槍響，老周帶著工人糾察隊和平接管了中央廣場與內務部檔案金庫，市民舉著《晨星報》在黎明中相擁而泣。',
+          '積雪融化的清晨，國宅門前灑滿暖陽，臨時自治委員會送來了 +₡150 革命撫卹金與足量藥劑，小語終於在陽光下自由奔跑。'
+        ];
+        ENDINGS_DATA.rebellion_victory.body = '你以驚人的膽識在暗網中編織出無懈可擊的起義網絡。因為準備萬全，新奧托里亞在幾乎零平民傷亡的情況下迎來了和平光復，你的名字被銘刻在自由紀念碑的第一行。';
+      } else {
+        ENDINGS_DATA.rebellion_victory.title = '結局 III：【全城解放】';
+        ENDINGS_DATA.rebellion_victory.stamp = '【高牆崩塌】';
+      }
+    }
+
+    _v670EnterVerdict2(endingKey);
   };
 })();
