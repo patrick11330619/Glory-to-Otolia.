@@ -1,5 +1,5 @@
 // ============================================================================
-// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.01 核心配置與通訊資料庫
+// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.10 核心配置與通訊資料庫
 // ============================================================================
 const GAME_CONFIG = {
   shiftDuration: 65,
@@ -77,12 +77,14 @@ const BALANCE_CONFIG = {
     doubleAgentMinSignals: 12,
     martyrMinDay: 4,
     martyrMinSignals: 6,
-    martyrWarningHarmony: 28
+    martyrWarningHarmony: 28,
+    blackGoldMinBribes: 3,
+    blackGoldMinCredits: 180
   }
 };
 
 const BOOT_MESSAGES = [
-  '[00:00.12] BIOS: KR-1984 SURVEILLANCE KERNEL v8.01 ... OK',
+  '[00:00.12] BIOS: KR-1984 SURVEILLANCE KERNEL v8.10 ... OK',
   '[00:00.44] MOUNTING /DEV/TERMINAL_404B (READ/WRITE) ... OK',
   '[00:00.78] ANKLE BIOMETRIC MONITOR #NA-404-771 ... ARMED',
   '[00:01.10] LOADING MINISTRY LEXICON & PACKET STREAM ... OK',
@@ -191,10 +193,10 @@ const PACKET_POOL = [
   },
   {
     type: 'safe',
-    author: '林小語 // 國宅404B',
-    channel: '[學校安全回執]',
-    text: '哥哥，今天學校發了新的防寒知識傳單，我跟媽媽都在家裡乖乖等你下班。',
-    dossier: { name: '林小語', idCode: 'FAM-404B-02', occupation: '國宅 404B 住戶（審查員親屬）', status: '合規教育回執', note: '親屬報平安短訊' }
+    author: '市立第四醫院藥劑科 // 值班藥師',
+    channel: '[醫療配給庫存通報]',
+    text: '本週基礎防寒退燒藥已按配額核銷完畢，支氣管擴張劑尚待第一區中央藥庫調撥。',
+    dossier: { name: '林文華', idCode: 'MED-402-19', occupation: '市立第四醫院住院部藥劑師', status: '合規在職', note: '例行醫療庫存通報' }
   },
   {
     type: 'violation',
@@ -219,12 +221,12 @@ const PACKET_POOL = [
     moralId: 'wang_meds',
     author: '國宅402B // 王秀蘭（王大姐）',
     channel: '[鄰里私信頻道]',
-    text: '老張的肺病又犯了，醫院配給藥早就斷貨，託人從南溪鎮帶兩盒止咳藥回來救命吧。',
+    text: '我家小兒子阿明的肺疾又犯了，醫院配給藥早就斷貨，託人從南溪鎮帶兩盒止咳藥回來救命吧。',
     loyalRewriteText: '國宅402B住戶感謝社區衛生站提供的冬季防寒健康指導。',
     covertRewriteText: '402B藥罐已備妥，南溪鎮[渡口]老友近期將捎來平安家書。',
     moralPassMsg: '💊 你暗中放行了王大姐的求藥私信，鄰里對你心懷感激。',
-    moralDecisionLog: '放行了鄰居王大姐為重病丈夫求購藥品的私信。',
-    moralPurgeLog: '塗銷了鄰居王大姐的求藥私信。',
+    moralDecisionLog: '放行了鄰居王大姐為患肺疾的幼子阿明求購止咳藥的私信。',
+    moralPurgeLog: '塗銷了鄰居王大姐為幼子求藥的私信。',
     dossier: { name: '王秀蘭（王大姐）', idCode: 'RES-404-402B', occupation: '被服廠臨時縫紉工（遺孀）', status: '未經報備之私下藥品求購', note: '鄰里互助私信' }
   },
   {
@@ -384,7 +386,7 @@ const ENDINGS_DATA = {
     docCode: '🪪 檔案狀態 // #NA-404-771 [離境失蹤]',
     docSubject: '對象：林默及家屬 ｜ 離岸資金清算完畢',
     title: '結局 VI：【黑金巨鱷】',
-    body: '你利用審查權限大肆收受走私商與貪官的賄賂，在第七日午夜前悄然將巨額聯邦幣兌換成黃金。暴風雪夜裡，你帶著家人登上第九港口的走私破冰船，頭也不回地駛向自由港。',
+    body: '你利用審查權限大肆收受走私商與貪官的賄賂，在第七日午夜前悄然將巨額聯邦幣兌換成黃金。暴風雪夜裡，你帶著家人登上第九不凍港的走私破冰船，頭也不回地駛向自由港。',
     stamp: '【攜款遠颺】',
     stampColor: '#48cae4',
     mood: 'eve-mood-black_gold_tycoon',
@@ -489,10 +491,10 @@ const VERDICT_CONFIGS = {
     hasStep1: false
   },
   black_gold_tycoon: {
-    sender: '發訊源：第九港口走私船隊 // 加密電報',
+    sender: '發訊源：第九不凍港走私船隊 // 加密電報',
     channel: '[離岸資金清算確認]',
     body: '你的離岸黃金帳戶已完成交割，破冰船將在十分鐘後起錨駛離新奧托里亞領海。',
-    meta: '航線：第九港口 ➔ 南方自由港',
+    meta: '航線：第九不凍港 ➔ 南方自由港',
     btnStyle: 'crt-btn-warn',
     btnMain: '註銷終端權限並登船離境',
     btnSub: '長按 2.2 秒啟動離境程序',
@@ -2839,7 +2841,7 @@ function proceedToNextDay() {
       if (state.credits >= E.blackGoldMinCredits) {
         targetEnding = 'black_gold_tycoon';
         eveTitle = '🚢 第七日午夜 23:58 // 暗網加密電報';
-        eveDesc = `內務部審計組已經盯上了你名下的異常資金，但你帳戶裡整整 ₡${state.credits} 的黑金已經足夠買通極北港口的破冰船船長。十分鐘後，走私船將在濃霧中鳴笛……`;
+        eveDesc = `內務部審計組已經盯上了你名下的異常資金，但你帳戶裡整整 ₡${state.credits} 的黑金已經足夠買通第九不凍港的破冰船船長。十分鐘後，走私船將在濃霧中鳴笛……`;
       } else {
         targetEnding = 'harmony_zero';
         eveTitle = '🚨 第七日午夜 23:58 // 審計科破門警告';
@@ -10066,65 +10068,232 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v8.00 全系統大改版：
-// 1. 1280x760 HD 電影動畫超採樣細節與動態天氣光影層
-// 2. 4 條跨日連續追蹤人物線（小提琴母女 / 礦災家屬 / 吹哨者灰鴿 / 老周電信網）
-// 3. 深夜國宅 404B 暖爐陪伴與家書互動（Day 1~6）
-// 4. 班中緊急插播突發事件（Mid-Shift Crisis，凍結時間隔離）
-// 5. 角色動態像素立繪系統（6fps 唯讀觀察者）
-// 6. 秘密檔案室（6 份絕密殘卷）＆ 隱藏第 13 真結局【晨星破曉・雙星並輝】
+// v8.10 導演剪輯版全系統升級：
+// 1. 修復全部 7 項劇情因果鏈與欄位錯位（審查介面動態頭像、老周雙日追蹤、黑金門檻、Dev 快照鎖定）
+// 2. 補齊全 17 種結局（含不流血光復、戴罪立功、革命法庭、年輕鷹犬 XI、南方郵電所 XII、真結局 XIII）專屬高精細像素過場動畫
+// 3. 真結局 XIII【晨星破曉・雙星並輝】專屬雙星共振判決儀式與 4 幕史詩過場
+// 4. 可點擊展開完整原始公文的「機密卷宗檔案館」＋ 1974–1984 完整事件因果年表
 // =========================================================================
-(function initNeoAutoriaV800Master() {
-  const DOSSIER_STORAGE_KEY = 'neo_autoria_v800_dossiers';
+(function initNeoAutoriaV810DirectorCut() {
+  const DOSSIER_STORAGE_KEY = 'neo_autoria_v810_dossiers';
+
+  // -----------------------------------------------------------------------
+  // 一、1974–1984 完整事件因果年表 + 8 份可點擊調閱原始全文的機密公文
+  // -----------------------------------------------------------------------
+  const STORY_CHRONOLOGY = [
+    {
+      year: '1974.05',
+      title: '《晨星報》創刊與第一區配給騷動',
+      summary: '總編沈默舟與年輕記者陳志遠（現任陳科長）共同創辦《晨星報》；同年冬第一區配給騷動奪走陳志遠妻女，兩人自此分道揚鑣。'
+    },
+    {
+      year: '1982.09',
+      title: '中央監視塔地下暗線鋪設',
+      summary: '電信局老技術員周國棟（老周）在維修排污管廊時，私下並聯一條通往全城 12 座廣播轉播塔的備用光纖。'
+    },
+    {
+      year: '1984.10',
+      title: '冬季燃煤與救命藥黑帳轉賣案',
+      summary: '內務部後勤司長私吞國宅區 4,200 噸無煙煤與 18,000 支氣喘藥轉賣邊境；檔案室書記官「灰鴿」暗中影印帳本。'
+    },
+    {
+      year: '1984.11',
+      title: '《晨星報》查封與 #770 號審查員失蹤',
+      summary: '前任 404 號審查員（#NA-404-770）在被捕前將繞道指令寫入字型快取；次日主角林默簽下戴罪監管協議接任 404 號工位。'
+    },
+    {
+      year: '1984.12',
+      title: '「雙星計畫」塔內外同步共振',
+      summary: '404 號終端（塔內之眼）與全城守護網（塔外之火）於第七日午夜同步解除防爆門與廣播封鎖，迎來零流血黎明。'
+    }
+  ];
 
   const CLASSIFIED_DOSSIERS = [
     {
       id: 'doc_01',
-      code: '殘卷 #01',
+      code: '卷宗 #01',
+      docNum: 'NA-INT-1984-1102-A',
+      date: '1984 年 11 月 2 日 03:14',
+      classification: '絕密 // 內部稽核扣押件',
+      stamp: '已封存 // 審計科',
+      stampColor: '#ff4d4d',
       title: '《前任 404 號審查員的最後值班日誌》',
-      reqHint: '解鎖任意 1 個終局即可解密',
+      reqHint: '解鎖任意 1 個終局即可調閱全文',
       checkUnlock: (unlocked) => unlocked.length >= 1,
-      content: '「1984 年 11 月 2 日 03:14。審計科的靴子聲已經到了走廊盡頭。我把一組未加密的繞道指令（Bypass Hook）寫進了 404 號終端機的字型快取裡——後來者啊，當你按下竄改鍵時，你不是一個人在戰鬥。」——編號 #NA-404-770 絕筆'
+      causalLink: '解釋了為何 404 號終端機擁有「竄改通稿／藏頭暗碼」的繞道後門功能。',
+      summary: '前任審查員 #NA-404-770 在審計科破門前留下的字型快取後門紀錄。',
+      fullText: `【中央監視塔第 404 號隔離間・本地緩存殘留日誌】
+檔案編號：NA-INT-1984-1102-A
+記錄人：審查員 #NA-404-770（原《晨星報》排版技師 許文博）
+
+02:48 —— 審計科的人已經封鎖了三樓電梯，走廊盡頭傳來鐵靴撞擊地面的聲音。他們發現我連續三週把工廠區的求救電報改寫成「合規生產簡報」放了出去。
+03:02 —— 我沒有時間銷毀終端機了，但我把一組未加密的字元替換鉤子（Bypass Hook）寫進了本地字型渲染快取裡。只要後續接任 404 號機位的人按下【竄改通稿】並選擇暗碼模式，系統的自動關鍵字巡檢就會被暫時欺騙 12 秒。
+03:11 —— 門鎖正在被電鋸切開。後來者啊，如果你也戴著那副冰冷的生物腳鐐坐上這張椅子——請記住，你手裡的不是劊子手的印章，而是整座城市最後一扇能透進光的氣窗。
+
+[文件末尾附註・審計科紅筆批示]：該犯已於 11 月 2 日 03:19 押送極北第七號瀝青礦區；404 號終端機即刻移交戴罪監管人員林默（#NA-404-771）接管。`
     },
     {
       id: 'doc_02',
-      code: '殘卷 #02',
+      code: '卷宗 #02',
+      docNum: 'TEL-INF-1982-0918',
+      date: '1982 年 9 月 18 日',
+      classification: '機密 // 市政管廊竣工備查圖',
+      stamp: '技術核驗 // 周國棟',
+      stampColor: '#00f5d4',
       title: '《中央監視塔機房線路修改圖（1982）》',
-      reqHint: '解鎖【邊境擺渡人】或【全城解放】即可解密',
+      reqHint: '解鎖【邊境擺渡人】或【全城解放】即可調閱全文',
       checkUnlock: (unlocked) => unlocked.includes('border_ferryman') || unlocked.includes('rebellion_victory'),
-      content: '藍圖右下角蓋有老技術員周國棟（老周）的私人驗收章：在第一區中央金庫與全城 12 座廣播轉播塔之間，一條未列入官方維護清單的備用光纖正靜靜躺在第三區廢棄下水道管廊內。'
+      causalLink: '揭示了老周為何能透過 404 號機房備用電話線並聯全城 12 座廣播轉播塔。',
+      summary: '老技術員周國棟於 1982 年暗中鋪設的第三區排污管廊備用光纖施工附註。',
+      fullText: `【市政電信局・第三區地下管廊光纖擴容工程備忘錄】
+圖紙編號：TEL-INF-1982-0918
+現場總施工員：周國棟（工號 TECH-1988-04）
+
+一、官方核准項目：更換中央監視塔地下二層至第一區行政大樓之主幹電纜（共 4 芯）。
+二、未列入上報清單之備用迴路備註（僅限維修班內部存查）：
+    利用舊排污管廊 B 段的廢棄鑄鐵套管，額外敷設一條 12 芯高屏蔽備用光纖，直接跨接「監視塔 404 號機房備用電話接線盒」與「全城 12 座區域廣播轉播塔」。
+    一旦 404 號機房接線盒內的雙聯保險絲閉合，該迴路將繞過內務部中央防火牆，實現全城廣播網點對點同步覆寫。
+
+[手寫鉛筆小字]：防火牆再厚，也總得留一條檢修線路。哪天這座城需要同時聽見一個聲音時，保險絲盒就在 404 號機房右下角第三塊地磚底下。`
     },
     {
       id: 'doc_03',
-      code: '殘卷 #03',
+      code: '卷宗 #03',
+      docNum: 'MIN-PER-1974-1209',
+      date: '1974 年 12 月 9 日（1984 年歸檔）',
+      classification: '特級機密 // 內務部高幹人事檔案',
+      stamp: '特調處封存',
+      stampColor: '#ffb703',
       title: '《內務部第三處陳科長的人事舊檔》',
-      reqHint: '解鎖【忠誠執行長】或【體制的年輕鷹犬】即可解密',
+      reqHint: '解鎖【鋼鐵齒輪】或【體制的年輕鷹犬】即可調閱全文',
       checkUnlock: (unlocked) => unlocked.includes('loyal_director') || unlocked.includes('young_hawk'),
-      content: '檔案附件夾著一張 1974 年《晨星報》創刊號記者證，照片上年輕的陳志遠背著相機站在陽光下。背面手寫批註：「十年前第一區配給騷動奪走了她們母女——從那天起，我寧願當一台沒有溫度的機器，也絕不讓混亂重演。」'
+      causalLink: '解釋了陳科長為何既是冷酷的特調處長官，卻在真結局 XIII 裡選擇放下北境釋放令。',
+      summary: '夾在人事檔案深處的 1974 年《晨星報》創刊號記者證與陳志遠手寫自白。',
+      fullText: `【內務部幹部人事檔案局・特別封存卷宗】
+檔案編號：MIN-PER-1974-1209
+姓名：陳志遠（現任內務部第三處特別審查組科長，警號 MIN-INT-0301）
+
+[附件 A：泛黃的《晨星報》創刊號採訪證（1974 年 5 月簽發）]
+持證人：陳志遠（攝影記者） ｜ 簽發總編：沈默舟
+創刊號頭版報導標題：《讓每一盞窗戶都能照進誠實的陽光》
+
+[附件 B：1975 年 1 月陳志遠申請調入內務部時之手寫陳述書摘錄]
+「去年十二月第一區配給站發生暴動時，街頭沒有任何秩序，救護車被焚毀的路障堵在三條街外——我的妻子與三歲的女兒就這樣死在寒夜的雪地裡。沈默舟至今還相信『自由的文字能喚醒良知』，可我看透了：沒有鐵腕與高牆約束的人群，只會互相吞噬。從今天起，我願意親手戴上這副冷酷的面具，哪怕被所有昔日同僚唾罵為鷹犬，我也要用絕對的秩序換取這座城市的穩定。」
+
+[2026 卷宗整理附註]：直到 1984 年冬，他看見 404 號終端機前的林默在零流血的前提下守住了整座城市的秩序與良知，才終於承認自己錯了十年。`
     },
     {
       id: 'doc_04',
-      code: '殘卷 #04',
-      title: '《北境第七監獄・無名氏手稿殘頁》',
-      reqHint: '解鎖【真相殉道者】或【革命法庭清算】即可解密',
+      code: '卷宗 #04',
+      docNum: 'PRIS-N7-1984-1128',
+      date: '1984 年 11 月 28 日',
+      classification: '絕密 // 邊境截獲微縮密信',
+      stamp: '晨星密件',
+      stampColor: '#ff4d4d',
+      title: '《北境第七監獄・沈默舟總編獄中手稿》',
+      reqHint: '解鎖【真理殉道者】或【鐵幕清洗】即可調閱全文',
       checkUnlock: (unlocked) => unlocked.includes('truth_martyr') || unlocked.includes('harmony_zero'),
-      content: '獄醫冒死帶出的煙盒錫紙上刻著微縮鉛字：「致所有還在黑夜裡校對文字的孩子——我還活在北境第七監獄地下二層。全城地下聯絡網的總密鑰，就藏在《晨星報》創刊詞的第七個標點之後。」——總編 沈默舟'
+      causalLink: '交代了《晨星報》總編沈默舟查封夜被捕後的下落，以及全城地下聯絡網總密鑰。',
+      summary: '北境第七監獄獄醫冒死帶出的煙盒錫紙微縮手稿，揭露總編仍在人世。',
+      fullText: `【極北第七號瀝青礦區附屬監獄・地下二層醫務室轉出殘頁】
+載體：鋁箔煙盒內襯（以手術縫合針微刻，經放大鏡還原）
+撰寫人：《晨星報》主編 沈默舟
+
+致所有還在黑夜裡校對文字的孩子們：
+　　他們查封了報社、砸毀了輪轉機，對外宣稱我已畏罪自盡，但事實上我還活在北境第七監獄地下二層的單人禁閉室裡。
+　　不要為我發動無謂的劫獄衝鋒——那正中內務部機槍陣地的下懷。全城地下聯絡網與報社備用印刷機房的總密鑰，就藏在 1974 年《晨星報》創刊詞第七個標點之後的那組數字裡（05-19-1974-STAR）。
+　　只要城裡的火種還在跳動，高牆就永遠關不住黎明。替我照顧好林默那孩子，他昨晚才剛進報社當校對員，不該替我們背負這場寒冬……`
     },
     {
       id: 'doc_05',
-      code: '殘卷 #05',
+      code: '卷宗 #05',
+      docNum: 'LOG-FIN-1984-1019',
+      date: '1984 年 10 月 19 日',
+      classification: '絕密 // 內務部後勤司走私黑帳',
+      stamp: '灰鴿影印鐵證',
+      stampColor: '#48cae4',
       title: '《第一區冬季物資調度黑帳（影印本）》',
-      reqHint: '解鎖【黑金大亨】或【雙面幽靈】即可解密',
+      reqHint: '解鎖【黑金巨鱷】或【雙面幽靈】即可調閱全文',
       checkUnlock: (unlocked) => unlocked.includes('black_gold_tycoon') || unlocked.includes('double_agent_ghost'),
-      content: '蓋有內務部後勤司長私印的調撥單顯示：本季配發給國宅區的 4,200 噸無煙煤與 18,000 支進口支氣管擴張劑，全部被以「戰時戰略儲備」名義轉運至邊境走私口岸換取外匯。'
+      causalLink: '解釋了為何國宅區嚴重缺煤斷藥、小語氣喘惡化，以及黑市為何流通著官方救災物資。',
+      summary: '書記官「灰鴿」影印的後勤司私印調撥單，揭發 4,200 噸無煙煤與氣喘藥被倒賣黑幕。',
+      fullText: `【聯邦內務部後勤物資調度司・內部核銷密單（影印件）】
+單據編號：LOG-FIN-1984-1019
+審批人：後勤司長 趙德海（加蓋私人印鑑）
+
+一、原定配發「第三、第四國宅區」之 1984 冬季民生保障物資：
+    1. 優質無煙取暖煤：4,200 噸 ➔ 核銷理由：「轉列戰時戰略儲備」（實際去向：經第九不凍港走私船隊售予境外商團，結算外匯 140,000 金幣）。
+    2. 進口支氣管擴張劑（氣喘特效藥）：18,000 支 ➔ 核銷理由：「批次受潮報廢」（實際去向：交由城南黑市「刀疤劉」團夥加價十倍轉售）。
+
+[影印件邊緣手寫小字・吹哨者「灰鴿」批註]：
+「國宅區的孩子在寒夜裡咳到斷氣，他們卻在第一區恆溫別墅裡數著金幣。這份憑證我已經複印了三份——只要能透過 404 號終端傳出去，就能讓全城看清這座高牆背後的腐爛！」`
     },
     {
       id: 'doc_06',
-      code: '殘卷 #06',
+      code: '卷宗 #06',
+      docNum: 'MIN-DIS-1981-0311',
+      date: '1981 年 3 月 11 日',
+      classification: '機密 // 第三區七號煤礦事故封口令',
+      stamp: '永久禁刊',
+      stampColor: '#a3b18a',
+      title: '《第三區七號煤礦瓦斯事故善後密令》',
+      reqHint: '解鎖【無聲的守夜人】或【南方郵電所】即可調閱全文',
+      checkUnlock: (unlocked) => unlocked.includes('silent_watchman') || unlocked.includes('southern_post'),
+      causalLink: '串聯起鄰居王大姐亡夫老張的死因，以及礦工老趙遺孀發起血淚聯署的歷史淵源。',
+      summary: '三年前奪走王大姐丈夫老張性命的礦難掩蓋公文，揭示礦區安全隱患從未解決。',
+      fullText: `【宣傳部新聞審查局・關於第三區七號煤礦事故報導口徑之緊急通知】
+文號：MIN-DIS-1981-0311
+
+各報社、廣播電台及通訊審查終端：
+　　昨日凌晨第三區七號煤礦發生之局部瓦斯滲漏事件，經聯邦安全委員會認定「無人員傷亡，生產秩序井然」。
+　　凡私自統計、傳播所謂「二十三名井下礦工罹難名單（含採掘組長張建國等人）」者，一律以造謠煽動罪論處。遇難家屬由街道辦發放一次性慰問金 ₡40 並簽署保密協議，嚴禁跨區串聯。
+
+[檔案館附註]：張建國即為國宅 402B 住戶王秀蘭（王大姐）之亡夫。三年後，同一座礦井因同樣被掩蓋的瓦斯隱患再次發生坍方，礦工老趙遺孀遂發起了第二份血淚聯署。`
+    },
+    {
+      id: 'doc_07',
+      code: '卷宗 #07',
+      docNum: 'MED-404B-1984-1103',
+      date: '1984 年 11 月 3 日',
+      classification: '私人夾帶 // 林默貼身筆記本殘頁',
+      stamp: '個人手記',
+      stampColor: '#52b788',
+      title: '《林默的貼身筆記：戴罪協議與 404B 借據》',
+      reqHint: '解鎖【風雪餘生】或任意 2 個結局即可調閱全文',
+      checkUnlock: (unlocked) => unlocked.includes('winter_survivor') || unlocked.length >= 2,
+      causalLink: '交代林默為何必須每天賺取 ₡35 房租與藥費，以及父親與《晨星報》的淵源。',
+      summary: '林默在簽下戴罪監管協議當晚寫下的家計帳本與父親遺留的校對紅筆。',
+      fullText: `【林默的隨身黑色硬殼筆記本・扉頁】
+1984 年 11 月 3 日 深夜
+
+　　父親生前在《晨星報》校對室工作了十五年，臨終前把這支刻著星星的黃銅校對筆交給我，要我「永遠對得起自己放行出去的每一個字」。
+　　昨晚報社被查封時，陳科長把一份《戴罪監管協議》拍在我面前：要麼簽字坐進中央監視塔第 404 號隔離間戴上電子腳鐐，要麼全家立刻被取消國宅 404B 配給資格、斷水斷暖。
+　　小語的氣喘一到零下十幾度就會發作，母親的關節炎也離不開煤爐。國宅管理處每晚要收 ₡35 房租，再加上煤塊、糧食和氣喘藥……我必須在這個吃人的機器裡活下去，既要守住家人的呼吸，也不能弄髒父親留給我的這支筆。`
+    },
+    {
+      id: 'doc_08',
+      code: '卷宗 #08',
+      docNum: 'STAR-OP-1984-FINAL',
+      date: '1984 年 12 月 7 日 23:55',
+      classification: '最高機密 // 晨星雙星行動總綱',
+      stamp: 'TWIN STARS // 絕密',
+      stampColor: '#ffd166',
       title: '《晨星雙星計畫備忘錄（最終密件）》',
-      reqHint: '集齊前 5 份殘卷或累計解鎖 3 個以上不同結局即可解密',
+      reqHint: '累計解鎖 3 個以上不同結局即可調閱全文',
       checkUnlock: (unlocked) => unlocked.length >= 3,
-      content: '「單靠塔外的怒火只能換來流血巷戰；單靠塔內的妥協只會淪為體制幫兇。唯有『塔內之眼（404 號終端）』與『塔外之火（全城守護網）』在零點同步共振，才能在不開一槍的情況下推開高牆、迎回黎明。」'
+      causalLink: '揭示隱藏真結局 XIII【晨星破曉・雙星並輝】背後的完整行動藍圖。',
+      summary: '「塔內之眼」與「塔外之火」零點同步共振、實現零流血光復的終極行動綱領。',
+      fullText: `【晨星地下協調委員會・零點雙星行動最終備忘錄】
+密級：最高機密（閱後即焚）
+聯合起草人：老周（市政電信局）、灰鴿（內務部檔案室）、蘇菲（第三區聯絡站）
+
+　　過去十年間，新奧托里亞發生過三次自發起義，每一次都因為監視塔提前切斷通訊、調動裝甲部隊鎮壓而血流成河。
+　　我們終於明白：單靠塔外的怒火只能換來慘烈的巷戰；單靠塔內的妥協只會淪為體制的幫兇。唯有當「塔內之眼（404 號終端機）」與「塔外之火（全城民心守護網）」在第七日午夜 23:58 同步共振時，奇蹟才會發生：
+　　1. 塔內密道：由吹哨者「灰鴿」從內部鬆開 B2 防爆閘門機械栓，老周閉合 404 號機房備用光纖保險絲；
+　　2. 塔外星火：全城工廠區、礦區家屬會與市民在聽到《晨星小夜曲》暗號後和平包圍各區轉播塔，不開一槍勸降守軍；
+　　3. 零點破曉：404 號終端機發送雙星共振脈衝，公開高層物資黑帳並直通北境第七監獄釋放總編沈默舟。
+
+　　——致 404 號終端機前的無名戰友：謝謝你在最冷的七天裡，沒有放棄任何一個普通人。`
     }
   ];
 
@@ -10146,27 +10315,32 @@ renderNightWindowCanvas = function() {
   function unlockAllDossiersManual() {
     const allIds = CLASSIFIED_DOSSIERS.map(d => d.id);
     try { localStorage.setItem(DOSSIER_STORAGE_KEY, JSON.stringify(allIds)); } catch (e) {}
-    // 同時確保跨週目認知門檻達標
     if (!Array.isArray(state.unlockedEndings)) state.unlockedEndings = [];
     ['winter_survivor', 'rebellion_victory', 'loyal_director'].forEach(k => {
       if (!state.unlockedEndings.includes(k)) state.unlockedEndings.push(k);
     });
     try { localStorage.setItem('neo_autoria_endings_v5', JSON.stringify(state.unlockedEndings)); } catch (e) {}
-    updateArchiveBadgesV800();
+    updateArchiveBadgesV810();
   }
 
   function resetAllDossiersManual() {
     try { localStorage.removeItem(DOSSIER_STORAGE_KEY); } catch (e) {}
-    updateArchiveBadgesV800();
+    updateArchiveBadgesV810();
   }
 
-  // 1. 註冊第 13 真結局資料至 ENDINGS_DATA / ENDING_ARCHIVE_META / VERDICT_CONFIGS / ENDINGS_V630
+  // -----------------------------------------------------------------------
+  // 二、註冊第 13 真結局完整資料
+  // -----------------------------------------------------------------------
   if (typeof ENDINGS_DATA !== 'undefined') {
     ENDINGS_DATA.twin_stars_dawn = {
+      archiveHeader: '🏁 終局存檔 XIII // TRUE ENDING',
+      docCode: '🪪 檔案狀態 // #NA-404-771 [晨星雙星・最高榮譽]',
+      docSubject: '對象：林默、沈默舟、老周、灰鴿及全城守護者',
       code: '終局存檔 XIII // TRUE ENDING',
-      stamp: 'DAWN OF TWIN STARS',
+      stamp: '【雙星並輝】',
       stampColor: '#ffd166',
-      title: '【晨星破曉・雙星並輝】',
+      title: '結局 XIII：【晨星破曉・雙星並輝】',
+      body: '零點鐘聲敲響時，塔內之眼與塔外之火在全城 12 座轉播塔同時共振。吹哨者「灰鴿」從內部開啟防爆閘門，老周切斷特警武裝指令，守衛在未開一槍的情況下平靜繳械。清晨第一縷陽光灑在中央廣場時，北境專列護送著活著的《晨星報》總編沈默舟歸來，而你在七日寒夜裡守護過的每一位普通市民都站在國宅樓下，共同點亮了新紀元的晨星燈火。',
       desc: '零點鐘聲敲響時，塔內之眼與塔外之火在全城 12 座轉播塔同時共振。吹哨者「灰鴿」從內部開啟防爆閘門，老周切斷特警武裝指令，守衛在未開一槍的情況下平靜繳械。清晨第一縷陽光灑在中央廣場時，北境專列護送著活著的《晨星報》總編沈默舟歸來，而你在七日寒夜裡守護過的每一位普通市民都站在國宅樓下，共同點亮了新紀元的晨星燈火。',
       timeline: [
         '第 1～3 日：你接通前任審查員留下的繞道頻段，暗中護送小提琴家母女渡河並保存礦災血淚聯署。',
@@ -10186,7 +10360,9 @@ renderNightWindowCanvas = function() {
   if (typeof ENDING_ARCHIVE_META !== 'undefined' && !ENDING_ARCHIVE_META.some(x => x.key === 'twin_stars_dawn')) {
     ENDING_ARCHIVE_META.push({
       key: 'twin_stars_dawn',
+      num: 'XIII',
       code: 'XIII',
+      name: '🌟 晨星破曉・雙星並輝（真結局）',
       title: '🌟 晨星破曉・雙星並輝（真結局）',
       hint: '解鎖 3 個以上結局＋四條多日人物線全善終＋起義信號≥10＋零無辜逮捕＋家人健康≥70%'
     });
@@ -10194,11 +10370,19 @@ renderNightWindowCanvas = function() {
 
   if (typeof VERDICT_CONFIGS !== 'undefined') {
     VERDICT_CONFIGS.twin_stars_dawn = {
+      sender: '發訊源：晨星雙星行動總指揮部 // 塔內外同步頻道',
+      channel: '[最高機密・雙星共振鎖定]',
       headerTag: '🌟 第七日午夜 23:58 // 雙星共振頻段已鎖定',
       title: '【雙星並輝】同步解除監視塔防火牆並啟動全城晨星廣播',
+      body: '塔內密道與塔外光纖網已全數就緒！長按生物辨識感應區 2.2 秒，與老周、灰鴿及全城守護者同步點燃零流血黎明！',
       desc: '塔內密道與塔外光纖網已全數就緒。長按生物辨識感應區 2.2 秒，與老周、灰鴿及全城守護者同步點燃零流血黎明。',
+      meta: '行動代號：TWIN STARS // 零流血全城光復與北境營救',
+      btnStyle: 'crt-btn-warn',
+      btnMain: '🌟 啟動雙星共振全頻段黎明脈衝',
+      btnSub: '長按 2.2 秒見證最終真結局',
       btnLabel: '🌟 長按雙星共振指紋（2.2s）',
-      accent: '#ffd166'
+      accent: '#ffd166',
+      hasStep1: false
     };
   }
 
@@ -10221,213 +10405,299 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  function updateArchiveBadgesV800() {
+  function updateArchiveBadgesV810() {
     const progEl = document.getElementById('modal-archive-prog');
     if (progEl && Array.isArray(state.unlockedEndings)) {
       progEl.textContent = `${state.unlockedEndings.length}/13`;
     }
     const dosProgEl = document.getElementById('modal-dossier-prog');
     if (dosProgEl) {
-      dosProgEl.textContent = `${getUnlockedDossiers().length}/6`;
+      dosProgEl.textContent = `${getUnlockedDossiers().length}/8`;
     }
   }
 
-  // 2. 秘密檔案室雙分頁 UI 掛載
+  // -----------------------------------------------------------------------
+  // 三、秘密檔案室雙分頁 UI ＋ 可點擊展開完整原始公文閱讀器
+  // -----------------------------------------------------------------------
   let archiveActiveTab = 'endings';
-  function renderArchiveTabContent() {
-    updateArchiveBadgesV800();
-    const container = document.getElementById('archive-list-container');
-    const btnEnd = document.getElementById('btn-tab-endings');
-    const btnDos = document.getElementById('btn-tab-dossier');
-    if (!container) return;
+  let selectedDossierId = null;
 
-    if (btnEnd && btnDos) {
-      btnEnd.className = archiveActiveTab === 'endings' ? 'crt-btn crt-btn-solid' : 'crt-btn';
-      btnDos.className = archiveActiveTab === 'dossier' ? 'crt-btn crt-btn-warn' : 'crt-btn';
+  function renderSecretDossiersTab() {
+    const container = document.getElementById('archive-list-container');
+    if (!container) return;
+    const unlockedIds = getUnlockedDossiers();
+    updateArchiveBadgesV810();
+
+    const activeDoc = selectedDossierId ? CLASSIFIED_DOSSIERS.find(d => d.id === selectedDossierId) : null;
+
+    // 若使用者點開某份已解密公文，顯示完整公文閱讀器
+    if (activeDoc && unlockedIds.includes(activeDoc.id)) {
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--crt-warn); background:rgba(255,183,3,0.08);">
+          <button id="btn-dossier-back-list" class="crt-btn crt-btn-warn" style="padding:3px 9px; font-size:0.72rem;">◀ 返回卷宗目錄</button>
+          <span style="font-size:0.72rem; color:var(--crt-warn);">📂 機密檔案館 // 原始卷宗全文檢視</span>
+        </div>
+        <div class="crt-box" style="padding:12px; border:1px solid var(--crt-primary); background:rgba(2,12,5,0.96); display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; border-bottom:1px dashed var(--crt-border); padding-bottom:7px;">
+            <div>
+              <div style="font-size:0.7rem; color:#94a3b8;">文號：${activeDoc.docNum} ｜ 日期：${activeDoc.date}</div>
+              <div style="font-size:0.95rem; font-weight:bold; color:var(--crt-primary); margin-top:2px;">${activeDoc.code}：${activeDoc.title}</div>
+            </div>
+            <span style="padding:2px 8px; border:1px solid ${activeDoc.stampColor}; color:${activeDoc.stampColor}; font-size:0.72rem; font-weight:bold; transform:rotate(-2deg);">${activeDoc.stamp}</span>
+          </div>
+          <div style="padding:6px 8px; background:rgba(0,245,212,0.06); border-left:3px solid #00f5d4; font-size:0.74rem; color:#cbd5e1;">
+            <strong>🔗 劇情因果關聯：</strong>${activeDoc.causalLink}
+          </div>
+          <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.78rem; line-height:1.65; color:#e2e8f0; background:rgba(0,0,0,0.45); padding:10px; border:1px solid rgba(56,189,248,0.22); margin:0;">${activeDoc.fullText}</pre>
+        </div>
+      `;
+      return;
     }
 
-    if (archiveActiveTab === 'dossier') {
-      const unlockedDos = getUnlockedDossiers();
-      container.innerHTML = `
-        <div style="font-size:0.72rem; color:var(--crt-warn); padding:4px 6px; border:1px dashed var(--crt-warn); margin-bottom:2px;">
-          🔐 跨週目絕密殘卷室：隨各路線終局解鎖，逐步拼湊 404 號終端機前任審查員與北境監獄真相。
+    // 總覽模式：頂部完整 1974–1984 因果年表 + 下方 8 份可點開原始公文卡片
+    const timelineHtml = STORY_CHRONOLOGY.map(ev => `
+      <div style="display:flex; gap:8px; align-items:flex-start; font-size:0.73rem; line-height:1.45; padding:4px 0; border-bottom:1px dotted rgba(148,163,184,0.2);">
+        <span style="color:var(--crt-warn); font-weight:bold; min-width:56px; flex-shrink:0;">[${ev.year}]</span>
+        <div>
+          <strong style="color:var(--crt-primary);">${ev.title}：</strong>
+          <span style="color:#cbd5e1;">${ev.summary}</span>
         </div>
-      ` + CLASSIFIED_DOSSIERS.map(doc => {
-        const isOpen = unlockedDos.includes(doc.id);
+      </div>
+    `).join('');
+
+    const cardsHtml = CLASSIFIED_DOSSIERS.map(d => {
+      const isOpen = unlockedIds.includes(d.id);
+      if (isOpen) {
         return `
-          <div class="crt-box" style="padding:8px 10px; border-color:${isOpen ? '#ffd166' : 'var(--crt-border)'}; opacity:${isOpen ? '1' : '0.68'};">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <strong style="color:${isOpen ? '#ffd166' : 'var(--crt-warn)'};">${doc.code} // ${isOpen ? doc.title : '【加密檔案・尚未解密】'}</strong>
-              <span style="font-size:0.66rem; color:${isOpen ? 'var(--crt-primary)' : '#888'};">${isOpen ? '✔ 已解密' : '🔒 鎖定中'}</span>
+          <div class="crt-box" style="padding:9px 10px; border:1px solid var(--crt-primary); background:rgba(2,14,6,0.9); display:flex; flex-direction:column; gap:5px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <strong style="color:var(--crt-primary); font-size:0.8rem;">🔓 ${d.code}：${d.title}</strong>
+              <span style="font-size:0.68rem; color:${d.stampColor}; border:1px solid ${d.stampColor}; padding:1px 6px;">${d.stamp}</span>
             </div>
-            <div style="font-size:0.72rem; line-height:1.48; opacity:0.94;">
-              ${isOpen ? doc.content : `解密條件：${doc.reqHint}`}
+            <div style="font-size:0.74rem; line-height:1.5; color:#d8f3dc;">${d.summary}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px;">
+              <span style="font-size:0.68rem; color:#94a3b8;">🔗 ${d.causalLink}</span>
+              <button class="crt-btn crt-btn-solid btn-open-dossier-doc" data-dossier-id="${d.id}" style="padding:3px 9px; font-size:0.72rem; flex-shrink:0;">📄 調閱原始全文</button>
             </div>
           </div>
         `;
-      }).join('');
-    } else if (typeof ENDING_ARCHIVE_META !== 'undefined') {
-      container.innerHTML = ENDING_ARCHIVE_META.map(item => {
-        const unlocked = Array.isArray(state.unlockedEndings) && state.unlockedEndings.includes(item.key);
-        const isTrueEnd = item.key === 'twin_stars_dawn';
+      } else {
         return `
-          <div class="crt-box" style="padding:7px 9px; border-color:${unlocked ? (isTrueEnd ? '#ffd166' : 'var(--crt-primary)') : 'var(--crt-border)'}; opacity:${unlocked ? '1' : '0.68'};">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:${isTrueEnd && unlocked ? '#ffd166' : 'inherit'};">${item.code}. ${unlocked ? item.title : '？？？ [尚未解鎖]'}</strong>
-              <span style="font-size:0.66rem; color:${unlocked ? 'var(--crt-primary)' : 'var(--crt-warn)'};">${unlocked ? '✔ 已歸檔' : '🔒 未解鎖'}</span>
+          <div class="crt-box" style="padding:8px 10px; border:1px dashed #475569; background:rgba(10,12,14,0.75); opacity:0.86;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; color:#94a3b8;">
+              <span>🔒 ${d.code}：[加密檔案 // 權限不足]</span>
+              <span style="color:var(--crt-warn); font-size:0.68rem;">條件：${d.reqHint}</span>
             </div>
-            <div style="font-size:0.7rem; opacity:0.86; margin-top:2px;">線索：${item.hint}</div>
           </div>
         `;
-      }).join('');
+      }
+    }).join('');
+
+    container.innerHTML = `
+      <div class="crt-box" style="padding:8px 10px; border:1px solid var(--crt-warn); background:rgba(255,183,3,0.06); margin-bottom:4px;">
+        <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-bottom:4px;">📜 新奧托里亞事件因果脈絡年表（1974 – 1984）</div>
+        ${timelineHtml}
+      </div>
+      <div style="font-size:0.73rem; color:var(--crt-primary); padding:2px 2px;">📁 已收錄絕密殘卷（${unlockedIds.length}/8）—— 點擊已解密卷宗可查閱完整原始公文：</div>
+      ${cardsHtml}
+    `;
+  }
+
+  function switchArchiveTab(tabName) {
+    archiveActiveTab = tabName;
+    selectedDossierId = null;
+    const btnEnd = document.getElementById('btn-archive-tab-endings');
+    const btnDos = document.getElementById('btn-archive-tab-dossiers');
+    if (btnEnd && btnDos) {
+      btnEnd.classList.toggle('crt-btn-solid', tabName === 'endings');
+      btnDos.classList.toggle('crt-btn-solid', tabName === 'dossiers');
+    }
+    if (tabName === 'dossiers') {
+      renderSecretDossiersTab();
+    } else if (typeof _v810OrigOpenArchive === 'function') {
+      _v810OrigOpenArchive();
+      updateArchiveBadgesV810();
     }
   }
 
-  if (typeof openArchiveModal === 'function') {
-    const _v800OrigOpenArchive = openArchiveModal;
+  const _v810OrigOpenArchive = typeof openArchiveModal === 'function' ? openArchiveModal : null;
+  if (_v810OrigOpenArchive) {
     openArchiveModal = function() {
-      _v800OrigOpenArchive.apply(this, arguments);
-      renderArchiveTabContent();
+      _v810OrigOpenArchive.apply(this, arguments);
+      updateArchiveBadgesV810();
+      if (archiveActiveTab === 'dossiers') {
+        renderSecretDossiersTab();
+      }
     };
   }
 
   document.addEventListener('click', (e) => {
-    if (e.target && e.target.closest('#btn-tab-endings')) {
-      archiveActiveTab = 'endings';
-      renderArchiveTabContent();
-    } else if (e.target && e.target.closest('#btn-tab-dossier')) {
-      archiveActiveTab = 'dossier';
-      renderArchiveTabContent();
+    const t = e.target;
+    if (!t) return;
+    if (t.closest('#btn-archive-tab-endings')) {
+      switchArchiveTab('endings');
+    } else if (t.closest('#btn-archive-tab-dossiers')) {
+      switchArchiveTab('dossiers');
+    } else if (t.closest('#btn-open-secret-dossiers')) {
+      const modal = document.getElementById('modal-archive');
+      if (modal) modal.classList.remove('hidden');
+      switchArchiveTab('dossiers');
+    } else if (t.closest('.btn-open-dossier-doc')) {
+      const btn = t.closest('.btn-open-dossier-doc');
+      selectedDossierId = btn.getAttribute('data-dossier-id');
+      renderSecretDossiersTab();
+    } else if (t.closest('#btn-dossier-back-list')) {
+      selectedDossierId = null;
+      renderSecretDossiersTab();
     }
   });
 
-  // 3. 角色動態像素立繪系統（6fps 唯讀觀察者，零效能與排版負擔）
+  // -----------------------------------------------------------------------
+  // 四、修復審查介面角色動態像素立繪系統（修正 author / text / dossier.name 欄位讀取）
+  // -----------------------------------------------------------------------
   function resolvePortraitRole(pkt) {
     if (!pkt) return 'signal';
-    const blob = `${pkt.sender || ''} ${pkt.title || ''} ${pkt.rawText || ''} ${pkt.body || ''}`;
-    if (blob.includes('陳科長') || blob.includes('內務部第三處')) return 'chen';
-    if (blob.includes('老周') || blob.includes('電信局') || blob.includes('鍋爐')) return 'zhou';
-    if (blob.includes('王大姐') || blob.includes('402B')) return 'wang';
+    const dName = (pkt.dossier && pkt.dossier.name) ? pkt.dossier.name : '';
+    const blob = `${pkt.author || ''} ${pkt.channel || ''} ${pkt.text || ''} ${dName}`;
+    if (blob.includes('陳科長') || blob.includes('陳振華') || blob.includes('陳志遠') || blob.includes('內務部第三處')) return 'chen';
+    if (blob.includes('老周') || blob.includes('周國棟') || blob.includes('電信局')) return 'zhou';
+    if (blob.includes('王大姐') || blob.includes('王秀蘭') || blob.includes('402B')) return 'wang';
     if (blob.includes('蘇菲') || blob.includes('小提琴') || blob.includes('小安')) return 'violinist';
     if (blob.includes('老趙') || blob.includes('礦災') || blob.includes('七號煤礦')) return 'miner';
     if (blob.includes('灰鴿') || blob.includes('書記官')) return 'whistleblower';
     return 'signal';
   }
 
-  function drawPixelPortrait(canvas, role, frameTick) {
+  function drawPixelPortrait(canvas, role, tick) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const h = canvas.height;
-    const s = Math.floor(w / 28); // 28x28 crisp pixel grid
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#030906';
+    ctx.fillStyle = '#030b06';
     ctx.fillRect(0, 0, w, h);
 
-    const px = (gx, gy, gw, gh, col) => {
-      ctx.fillStyle = col;
-      ctx.fillRect(gx * s, gy * s, gw * s, gh * s);
-    };
+    // 細網格掃描線
+    ctx.fillStyle = 'rgba(0, 255, 136, 0.06)';
+    for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
 
-    const blink = (frameTick % 18 === 0);
-    const breathe = (Math.floor(frameTick / 4) % 2);
+    const s = Math.floor(w / 28);
+    const px = (x, y, cw, ch, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(x * s, y * s, cw * s, ch * s);
+    };
+    const blink = (tick % 18 === 0);
+    const breathe = (tick % 10 < 5) ? 0 : 1;
 
     if (role === 'signal') {
-      // CRT 加密聲波示波器
-      ctx.strokeStyle = 'rgba(0, 255, 136, 0.16)';
-      ctx.lineWidth = 1;
-      for (let g = 4; g < 28; g += 6) {
-        ctx.beginPath(); ctx.moveTo(0, g * s); ctx.lineTo(w, g * s); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(g * s, 0); ctx.lineTo(g * s, h); ctx.stroke();
+      ctx.strokeStyle = '#00ff88';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 4; x < w - 4; x += 3) {
+        const amp = Math.sin(x * 0.14 + tick * 0.45) * 14 * Math.cos(x * 0.05);
+        const y = h / 2 + amp;
+        if (x === 4) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
-      for (let x = 2; x < 26; x += 2) {
-        const amp = Math.round(3 + Math.abs(Math.sin(frameTick * 0.45 + x * 0.5)) * 8);
-        px(x, 14 - amp, 1, amp * 2, x % 4 === 0 ? '#ffb703' : '#00ff88');
-      }
+      ctx.stroke();
       ctx.restore();
       return;
     }
 
-    // 繪製高精細角色半身像素立繪
+    if (role === 'family_hearth') {
+      px(2, 16, 24, 10, '#2b1d14');
+      px(9, 18, 10, 8, '#140c08');
+      px(11, 20 + (tick % 2), 6, 6 - (tick % 2), '#ff9f1c');
+      px(12, 22, 4, 4, '#fff3b0');
+      px(5, 8 + breathe, 5, 5, '#f1c27d');
+      px(4, 7 + breathe, 7, 2, '#9ca3af');
+      px(4, 13 + breathe, 7, 9, '#588157');
+      px(17, 10 + breathe, 5, 5, '#f1c27d');
+      px(16, 9 + breathe, 7, 3, '#3d2c2e');
+      px(16, 15 + breathe, 7, 7, '#457b9d');
+      ctx.restore();
+      return;
+    }
+
+    // 角色背景光暈框
+    const bgHalo = {
+      chen: 'rgba(255, 183, 3, 0.12)',
+      zhou: 'rgba(0, 245, 212, 0.12)',
+      wang: 'rgba(244, 162, 97, 0.12)',
+      violinist: 'rgba(199, 125, 255, 0.14)',
+      miner: 'rgba(230, 57, 70, 0.12)',
+      whistleblower: 'rgba(72, 202, 228, 0.14)'
+    };
+    ctx.fillStyle = bgHalo[role] || 'rgba(0,255,136,0.08)';
+    ctx.fillRect(3 * s, 3 * s, 22 * s, 22 * s);
+
+    // 頭部基礎膚色
+    px(9, 7 + breathe, 10, 10, '#e0ac69');
+    px(10, 15 + breathe, 8, 2, '#c68642');
+
     if (role === 'chen') {
-      // 陳科長：黑軍帽、金鷹徽、反光眼鏡、高領黑大衣
-      px(7, 3 + breathe, 14, 4, '#11141a');
-      px(13, 4 + breathe, 2, 2, '#ffd166'); // 金徽
-      px(6, 7 + breathe, 16, 2, '#090b0e'); // 帽簷
-      px(8, 9 + breathe, 12, 9, '#e0b18a'); // 臉
-      // 眼鏡與反光
-      px(9, 11 + breathe, 4, 3, '#1b263b');
-      px(15, 11 + breathe, 4, 3, '#1b263b');
-      if (frameTick % 10 < 3) {
-        px(10, 11 + breathe, 2, 1, '#90e0ef');
-        px(16, 11 + breathe, 2, 1, '#90e0ef');
+      px(9, 5 + breathe, 10, 3, '#1f2421');
+      px(10, 10 + breathe, 3, 2, '#ffffff');
+      px(15, 10 + breathe, 3, 2, '#ffffff');
+      px(13, 10 + breathe, 2, 1, '#ffd166');
+      if (!blink) {
+        px(11, 10 + breathe, 1, 1, '#111');
+        px(16, 10 + breathe, 1, 1, '#111');
       }
-      px(12, 16 + breathe, 4, 1, '#7f4f24'); // 冷峻嘴角
-      px(5, 18 + breathe, 18, 10, '#14171f'); // 黑大衣
-      px(11, 18 + breathe, 6, 4, '#2b303a');
-      px(7, 20 + breathe, 2, 1, '#e63946'); // 紅領章
-      px(19, 20 + breathe, 2, 1, '#e63946');
+      px(6, 17 + breathe, 16, 10, '#1b263b');
+      px(12, 17 + breathe, 4, 8, '#e63946');
+      px(8, 19 + breathe, 3, 1, '#ffd166');
     } else if (role === 'zhou') {
-      // 老周：藍色工裝鴨舌帽、灰白鬍渣、深藍棉襖
-      px(8, 4 + breathe, 12, 4, '#274c77');
-      px(7, 7 + breathe, 15, 2, '#1d3557');
-      px(8, 9 + breathe, 12, 9, '#d4a373');
+      px(8, 5 + breathe, 12, 3, '#415a77');
+      px(9, 8 + breathe, 10, 1, '#adb5bd');
       if (!blink) {
-        px(10, 12 + breathe, 2, 2, '#111');
-        px(16, 12 + breathe, 2, 2, '#111');
-      } else {
-        px(10, 13 + breathe, 2, 1, '#111');
-        px(16, 13 + breathe, 2, 1, '#111');
+        px(11, 10 + breathe, 2, 2, '#1d3557');
+        px(15, 10 + breathe, 2, 2, '#1d3557');
       }
-      px(9, 15 + breathe, 10, 3, '#6c757d'); // 鬍渣
-      px(5, 18 + breathe, 18, 10, '#2b4c65'); // 藍工裝
-      px(11, 18 + breathe, 6, 6, '#adb5bd'); // 舊圍巾
+      px(11, 14 + breathe, 6, 1, '#6c757d');
+      px(6, 17 + breathe, 16, 10, '#2b4c7e');
+      px(9, 17 + breathe, 2, 10, '#1b263b');
+      px(17, 17 + breathe, 2, 10, '#1b263b');
     } else if (role === 'wang') {
-      // 王大姐：暗紅頭巾、慈祥眼神、舊針織毛衣
-      px(7, 4 + breathe, 14, 6, '#9e2a2b');
-      px(8, 9 + breathe, 12, 9, '#f2c6a0');
+      px(8, 6 + breathe, 12, 4, '#5c4033');
+      px(7, 9 + breathe, 2, 6, '#5c4033');
+      px(19, 9 + breathe, 2, 6, '#5c4033');
       if (!blink) {
-        px(10, 12 + breathe, 2, 2, '#111');
-        px(16, 12 + breathe, 2, 2, '#111');
+        px(11, 10 + breathe, 2, 2, '#2b2d42');
+        px(15, 10 + breathe, 2, 2, '#2b2d42');
       }
-      px(12, 16 + breathe, 4, 1, '#bc4749');
-      px(5, 18 + breathe, 18, 10, '#6d597a');
-    } else if (role === 'family_hearth') {
-      // 深夜 404B 雙人立繪：左側母親＋右側小語
-      // 母親（左）
-      px(3, 5 + breathe, 9, 5, '#2b2d42');
-      px(4, 10 + breathe, 7, 7, '#f2c6a0');
-      if (!blink) { px(6, 12 + breathe, 1, 2, '#111'); px(9, 12 + breathe, 1, 2, '#111'); }
-      px(2, 17 + breathe, 11, 11, '#588157');
-      // 小語（右）
-      const sisSick = state.family && state.family.sisHealth < 55;
-      const coughShift = (sisSick && frameTick % 8 === 0) ? 1 : 0;
-      px(16, 9 + breathe + coughShift, 8, 5, '#3d2c24');
-      px(17, 13 + breathe + coughShift, 6, 6, '#ffd6ba');
-      if (!blink) { px(18, 15 + breathe + coughShift, 1, 1, '#111'); px(21, 15 + breathe + coughShift, 1, 1, '#111'); }
-      px(16, 19 + breathe, 8, 2, '#e63946'); // 紅圍巾
-      px(15, 21 + breathe, 10, 7, '#457b9d');
+      px(12, 14 + breathe, 4, 1, '#b56576');
+      px(6, 17 + breathe, 16, 10, '#6d597a');
+      px(9, 17 + breathe, 10, 3, '#e07a5f');
     } else if (role === 'violinist') {
-      // 流亡小提琴家蘇菲
-      px(7, 4 + breathe, 14, 8, '#6f4e37');
-      px(9, 9 + breathe, 10, 9, '#ffe5d9');
-      if (!blink) { px(11, 12 + breathe, 2, 2, '#111'); px(16, 12 + breathe, 2, 2, '#111'); }
-      px(6, 18 + breathe, 16, 10, '#3d405b');
-      px(10, 18 + breathe, 8, 3, '#f4f1de');
+      px(8, 5 + breathe, 12, 5, '#3d2c2e');
+      px(7, 9 + breathe, 2, 8, '#3d2c2e');
+      px(19, 9 + breathe, 2, 8, '#3d2c2e');
+      if (!blink) {
+        px(11, 10 + breathe, 2, 2, '#2b2d42');
+        px(15, 10 + breathe, 2, 2, '#2b2d42');
+      }
+      px(6, 17 + breathe, 16, 10, '#3a5a40');
+      px(19, 15 + breathe, 4, 9, '#bc6c25');
     } else if (role === 'miner') {
-      // 礦災家屬遺孀
-      px(7, 4 + breathe, 14, 6, '#495057');
-      px(8, 9 + breathe, 12, 9, '#e0b18a');
-      if (!blink) { px(10, 12 + breathe, 2, 2, '#111'); px(16, 12 + breathe, 2, 2, '#111'); }
-      px(5, 18 + breathe, 18, 10, '#343a40');
-    } else {
-      // 吹哨者「灰鴿」：兜帽陰影＋青綠暗網微光
-      px(7, 4 + breathe, 14, 13, '#1f2421');
-      px(9, 10 + breathe, 10, 7, '#d4a373');
-      px(10, 12 + breathe, 2, 2, '#00f5d4');
-      px(16, 12 + breathe, 2, 2, '#00f5d4');
-      px(5, 18 + breathe, 18, 10, '#2d3142');
+      px(7, 6 + breathe, 14, 4, '#2b2d42');
+      px(7, 9 + breathe, 2, 7, '#2b2d42');
+      px(19, 9 + breathe, 2, 7, '#2b2d42');
+      if (!blink) {
+        px(11, 10 + breathe, 2, 2, '#111');
+        px(15, 10 + breathe, 2, 2, '#111');
+      }
+      px(6, 17 + breathe, 16, 10, '#495057');
+      px(10, 17 + breathe, 8, 2, '#e63946');
+    } else if (role === 'whistleblower') {
+      px(7, 4 + breathe, 14, 5, '#1d3557');
+      px(7, 8 + breathe, 2, 9, '#1d3557');
+      px(19, 8 + breathe, 2, 9, '#1d3557');
+      px(9, 7 + breathe, 10, 9, '#0b132b');
+      px(10, 11 + breathe, 2, 2, '#00f5d4');
+      px(16, 11 + breathe, 2, 2, '#00f5d4');
+      px(5, 17 + breathe, 18, 10, '#2d3142');
     }
 
     ctx.restore();
@@ -10459,14 +10729,16 @@ renderNightWindowCanvas = function() {
     }
   }, 160);
 
-  // 4. 4 條跨日連續追蹤人物線（Serial Story Arcs，Day 1~6 定點替換普通封包）
+  // -----------------------------------------------------------------------
+  // 五、4 條跨日連續追蹤人物線（修正 author / channel / text 欄位並補齊老周雙日連線）
+  // -----------------------------------------------------------------------
   function ensureSerialArcsState() {
     if (!state.serialArcs) {
       state.serialArcs = {
-        violinist: 'unseen',     // unseen -> day1_sent -> saved / trapped / arrested -> done_good / done_bad
-        miner: 'unseen',         // unseen -> day2_sent -> saved / suppressed -> done_good / done_bad
-        whistleblower: 'unseen', // unseen -> day2_sent -> saved / arrested -> done_good / done_bad
-        zhouNet: 0               // 累積老周暗線支援次數
+        violinist: 'unseen',
+        miner: 'unseen',
+        whistleblower: 'unseen',
+        zhouNet: 0
       };
     }
     return state.serialArcs;
@@ -10475,20 +10747,22 @@ renderNightWindowCanvas = function() {
   function buildSerialArcPacketForDay(dayNum) {
     const arcs = ensureSerialArcsState();
 
-    // 🎻 故事線 A：流亡小提琴家母女（Day 1 初遇 -> Day 3 追蹤 -> Day 6 終章）
+    // 🎻 故事線 A：流亡小提琴家母女（Day 1 -> Day 3 -> Day 6）
     if (dayNum === 1 && arcs.violinist === 'unseen') {
       arcs.violinist = 'day1_sent';
       return {
         type: 'moral_dilemma',
         serialArcId: 'violinist',
         serialStage: 'stage1',
-        sender: '第三區音樂學院舊宿舍 // 蘇菲',
-        title: '【私人密電】帶女兒小安前往界河渡口',
-        rawText: '致界河擺渡人：小安的退燒藥已經備齊，今晚我們會帶著琴盒在蘆葦渡口等船票暗號，請替我們留一盞燈。',
-        cleanText: '致親友：今晚帶孩子前往郊區親戚家借住幾日。',
-        violationReason: '未經內務部批准的跨區遷徙聯絡暗號',
+        author: '第三區音樂學院舊宿舍 // 蘇菲',
+        channel: '[私人密電・渡口暗號]',
+        text: '致界河擺渡人：小安的退燒藥已經備齊，今晚我們會帶著琴盒在蘆葦渡口等船票暗號，請替我們留一盞燈。',
+        loyalRewriteText: '致親友：今晚帶孩子前往郊區親戚家借住幾日。',
+        covertRewriteText: '蘆葦渡口已點亮[晨星]引航燈，祝母女一路順風。',
         moralId: 'serial_violinist_1',
-        moralPassMsg: '🎻 你悄悄放行了蘇菲母女的渡口暗號。'
+        moralPassMsg: '🎻 你悄悄放行了蘇菲母女的渡口暗號。',
+        moralDecisionLog: '放行了小提琴家蘇菲母女前往界河渡口的求生暗號。',
+        dossier: { name: '蘇菲・林（前交響樂團首席）', idCode: 'MUS-308-14', occupation: '第三區音樂學院教師', status: '未經批准之跨區遷徙聯絡', note: '攜帶幼女小安試圖經蘆葦渡口離境' }
       };
     }
     if (dayNum === 3 && (arcs.violinist === 'saved' || arcs.violinist === 'trapped')) {
@@ -10498,15 +10772,17 @@ renderNightWindowCanvas = function() {
         type: 'moral_dilemma',
         serialArcId: 'violinist',
         serialStage: 'stage2',
-        sender: wasSaved ? '界河邊境驛站 // 蘇菲' : '第三區廢棄防空洞 // 蘇菲',
-        title: wasSaved ? '【加密短訊】我們已抵達界河蘆葦叢' : '【緊急求藥】小安在防空洞裡發高燒',
-        rawText: wasSaved
+        author: wasSaved ? '界河邊境驛站 // 蘇菲' : '第三區廢棄防空洞 // 蘇菲',
+        channel: wasSaved ? '[邊境水文加密短訊]' : '[緊急求藥短訊]',
+        text: wasSaved
           ? '謝謝那晚替我們放行的人！邊境巡邏隊換崗在即，只要再確認一次河道水文暗號，明晚我們就能順利渡河。'
           : '前晚的渡口聯絡中斷後我們被迫躲進防空洞，小安高燒不退，懇求紅十字志工隊送一盒退燒藥過來！',
-        cleanText: '邊境氣象站例行水文回報，一切正常。',
-        violationReason: '邊境封鎖區未授權人員通訊',
+        loyalRewriteText: '邊境氣象站例行水文回報，一切正常。',
+        covertRewriteText: '河道換崗空檔已確認，[火種]護送小船準時靠岸。',
         moralId: 'serial_violinist_2',
-        moralPassMsg: '🎻 你再次守護了小提琴家母女的生機！'
+        moralPassMsg: '🎻 你再次守護了小提琴家母女的生機！',
+        moralDecisionLog: '在邊境換崗之際再次放行蘇菲母女的渡河確認訊號。',
+        dossier: { name: '蘇菲・林', idCode: 'MUS-308-14', occupation: '在逃音樂教師', status: '邊境封鎖區未授權通訊', note: '多日追蹤人物線 A 第二階段' }
       };
     }
     if (dayNum === 6 && (arcs.violinist === 'stage2_saved' || arcs.violinist === 'saved')) {
@@ -10515,27 +10791,29 @@ renderNightWindowCanvas = function() {
         type: 'safe',
         serialArcId: 'violinist',
         serialStage: 'finale',
-        sender: '鄰國自由電台轉播站 // 蘇菲與小安',
-        title: '【越洋明信片電報】《晨星小夜曲》已平安奏響',
-        rawText: '我們母女已平安抵達對岸！今晚八點電台將向海峽對岸演奏《晨星小夜曲》，獻給 404 號終端機那位不具名的恩人。',
-        cleanText: '越洋文化交流電報，已核備。'
+        author: '鄰國自由電台轉播站 // 蘇菲與小安',
+        channel: '[越洋文化交流電報]',
+        text: '我們母女已平安抵達對岸！今晚八點電台將向海峽對岸演奏《晨星小夜曲》，獻給 404 號終端機那位不具名的恩人。',
+        dossier: { name: '蘇菲・林', idCode: 'EXT-RADIO-09', occupation: '自由電台特邀演奏家', status: '跨境合法公開廣播', note: '蘇菲母女已平安獲救' }
       };
     }
 
-    // ⛏️ 故事線 B：第三區礦災家屬聯署（Day 2 初遇 -> Day 4 追蹤 -> Day 6 終章）
+    // ⛏️ 故事線 B：第三區礦災家屬聯署（Day 2 -> Day 4 -> Day 6）
     if (dayNum === 2 && arcs.miner === 'unseen') {
       arcs.miner = 'day2_sent';
       return {
         type: 'moral_dilemma',
         serialArcId: 'miner',
         serialStage: 'stage1',
-        sender: '第三區七號煤礦家屬會 // 礦工老趙遺孀',
-        title: '【血淚聯署】七號煤礦瓦斯坍方真實名單',
-        rawText: '官方報紙宣稱昨日坍方零傷亡，但井下還埋著我們十七位親人！這份簽名名單懇請轉交工會代表！',
-        cleanText: '第三區煤礦安全生產表彰倡議書。',
-        violationReason: '散播與《真理報》官方通報不符的礦難傷亡數據',
+        author: '第三區七號煤礦家屬會 // 礦工老趙遺孀',
+        channel: '[工會內線血淚聯署]',
+        text: '官方報紙宣稱昨日坍方零傷亡，但井下還埋著我們十七位親人！這份簽名名單懇請轉交工會代表！',
+        loyalRewriteText: '第三區煤礦安全生產表彰倡議書。',
+        covertRewriteText: '十七盞礦燈仍在井下閃耀，[晨星]已記下每一位工友的名字。',
         moralId: 'serial_miner_1',
-        moralPassMsg: '⛏️ 你放行了十七名礦工家屬的血淚聯署名單。'
+        moralPassMsg: '⛏️ 你放行了十七名礦工家屬的血淚聯署名單。',
+        moralDecisionLog: '放行了七號煤礦十七位遇難礦工家屬的真實傷亡聯署。',
+        dossier: { name: '周桂英（礦工老趙遺孀）', idCode: 'MIN-702-33', occupation: '第三區煤礦家屬互助代表', status: '散播與官方不符之礦難數據', note: '多日追蹤人物線 B 第一階段' }
       };
     }
     if (dayNum === 4 && arcs.miner === 'saved') {
@@ -10544,13 +10822,15 @@ renderNightWindowCanvas = function() {
         type: 'moral_dilemma',
         serialArcId: 'miner',
         serialStage: 'stage2',
-        sender: '工廠區互助委員會 // 老趙遺孀',
-        title: '【工廠區通報】礦災撫恤募捐已籌集完畢',
-        rawText: '多虧那份名單傳遍了工廠區，各車間工人自發捐出配給糧救濟礦工孤寡，並準備在第七日總動員聲援！',
-        cleanText: '工廠區互助儲蓄會月度結算通報。',
-        violationReason: '未經登記的跨廠區工人串聯募捐',
+        author: '工廠區互助委員會 // 老趙遺孀',
+        channel: '[跨廠區物資互助通報]',
+        text: '多虧那份名單傳遍了工廠區，各車間工人自發捐出配給糧救濟礦工孤寡，並準備在第七日總動員聲援！',
+        loyalRewriteText: '工廠區互助儲蓄會月度結算通報。',
+        covertRewriteText: '工廠與礦區已連成一線，靜待第七日[開閘]會師。',
         moralId: 'serial_miner_2',
-        moralPassMsg: '⛏️ 礦工家屬互助網已正式併入全城守護力量！'
+        moralPassMsg: '⛏️ 礦工家屬互助網已正式併入全城守護力量！',
+        moralDecisionLog: '掩護工廠區與礦災家屬會的跨區糧食救濟串聯。',
+        dossier: { name: '周桂英', idCode: 'MIN-702-33', occupation: '礦工家屬互助代表', status: '未經登記之跨廠區工人串聯', note: '多日追蹤人物線 B 第二階段' }
       };
     }
     if (dayNum === 6 && (arcs.miner === 'stage2_saved' || arcs.miner === 'saved')) {
@@ -10559,27 +10839,29 @@ renderNightWindowCanvas = function() {
         type: 'safe',
         serialArcId: 'miner',
         serialStage: 'finale',
-        sender: '第三區礦工互助會 // 全體家屬',
-        title: '【聯合聲明】真相不會被埋在礦井深處',
-        rawText: '十七位遇難礦工的名字已刻在工會紀念銅板上，全體礦工已做好迎接黎明的準備。',
-        cleanText: '第三區工會例行安全紀念備案。'
+        author: '第三區礦工互助會 // 全體家屬',
+        channel: '[工會安全紀念備案]',
+        text: '十七位遇難礦工的名字已刻在工會紀念銅板上，全體礦工已做好迎接黎明的準備。',
+        dossier: { name: '周桂英', idCode: 'MIN-702-33', occupation: '工會安全監督委員', status: '合規工會備案', note: '礦區守護力量已就緒' }
       };
     }
 
-    // 📂 故事線 C：內務部良心吹哨者「灰鴿」（Day 2 初遇 -> Day 4 追蹤 -> Day 6 終章）
+    // 📂 故事線 C：內務部良心吹哨者「灰鴿」（Day 2 -> Day 4 -> Day 6）
     if (dayNum === 2 && arcs.whistleblower === 'unseen') {
       arcs.whistleblower = 'day2_sent';
       return {
         type: 'moral_dilemma',
         serialArcId: 'whistleblower',
         serialStage: 'stage1',
-        sender: '內務部檔案室加密分機 // 灰鴿',
-        title: '【絕密帳本碎片】高層扣押過冬燃煤調撥單',
-        rawText: '我是檔案室書記官「灰鴿」。後勤司長私吞了國宅區四千噸過冬燃煤轉賣邊境，這份影印憑證請務必轉出！',
-        cleanText: '內務部檔案室例行庫存盤點備份。',
-        violationReason: '內部人員外洩機密物資調度檔案',
+        author: '內務部檔案室加密分機 // 灰鴿',
+        channel: '[絕密帳本影印傳輸]',
+        text: '我是檔案室書記官「灰鴿」。後勤司長私吞了國宅區四千噸過冬燃煤轉賣邊境，這份影印憑證請務必轉出！',
+        loyalRewriteText: '內務部檔案室例行庫存盤點備份。',
+        covertRewriteText: '四千噸黑帳已存檔，[火種]終將照亮所有見不得光的角落。',
         moralId: 'serial_pigeon_1',
-        moralPassMsg: '📂 你放行了吹哨者「灰鴿」傳出的高層物資黑帳！'
+        moralPassMsg: '📂 你放行了吹哨者「灰鴿」傳出的高層物資黑帳！',
+        moralDecisionLog: '放行了內務部書記官「灰鴿」揭發燃煤黑帳的影印憑證。',
+        dossier: { name: '代號「灰鴿」（檔案室書記官）', idCode: 'INT-ARC-088', occupation: '內務部檔案室二級書記官', status: '內部人員外洩機密調度檔案', note: '多日追蹤人物線 C 第一階段' }
       };
     }
     if (dayNum === 4 && arcs.whistleblower === 'saved') {
@@ -10588,13 +10870,15 @@ renderNightWindowCanvas = function() {
         type: 'moral_dilemma',
         serialArcId: 'whistleblower',
         serialStage: 'stage2',
-        sender: '監視塔地下值班室 // 灰鴿',
-        title: '【內部預警】陳科長正在調閱 404 號日誌',
-        rawText: '感謝前日掩護！我已替你覆寫了異常存取紀錄，並取得監視塔 B2 防爆閘門的備用電子鑰匙，隨時可接應！',
-        cleanText: '監視塔設備例行維護日誌更新。',
-        violationReason: '未授權修改系統審計日誌',
+        author: '監視塔地下值班室 // 灰鴿',
+        channel: '[審計日誌覆寫預警]',
+        text: '感謝前日掩護！我已替你覆寫了異常存取紀錄，並取得監視塔 B2 防爆閘門的備用電子鑰匙，隨時可接應！',
+        loyalRewriteText: '監視塔設備例行維護日誌更新。',
+        covertRewriteText: 'B2 防爆閘門備用鑰匙已就位，只待[晨星]零點指令。',
         moralId: 'serial_pigeon_2',
-        moralPassMsg: '📂 吹哨者「灰鴿」已為你開啟監視塔內部密道！'
+        moralPassMsg: '📂 吹哨者「灰鴿」已為你開啟監視塔內部密道！',
+        moralDecisionLog: '與吹哨者「灰鴿」建立監視塔內部 B2 防爆閘門接應通道。',
+        dossier: { name: '代號「灰鴿」', idCode: 'INT-ARC-088', occupation: '內務部檔案室書記官', status: '未授權修改系統審計日誌', note: '多日追蹤人物線 C 第二階段' }
       };
     }
     if (dayNum === 6 && (arcs.whistleblower === 'stage2_saved' || arcs.whistleblower === 'saved')) {
@@ -10603,19 +10887,48 @@ renderNightWindowCanvas = function() {
         type: 'safe',
         serialArcId: 'whistleblower',
         serialStage: 'finale',
-        sender: '監視塔 B2 控制室 // 灰鴿',
-        title: '【密道就緒】防爆閘門手動解鎖器已就位',
-        rawText: '塔內防爆門的機械鎖栓已鬆開，只要零點訊號一響，我們就能從內部和平解除所有武裝警戒！',
-        cleanText: 'B2 控制室消防通道檢測完成。'
+        author: '監視塔 B2 控制室 // 灰鴿',
+        channel: '[消防通道檢測回執]',
+        text: '塔內防爆門的機械鎖栓已鬆開，只要零點訊號一響，我們就能從內部和平解除所有武裝警戒！',
+        dossier: { name: '代號「灰鴿」', idCode: 'INT-ARC-088', occupation: 'B2 控制室值班員', status: '合規設備檢測', note: '塔內密道已全面就緒' }
+      };
+    }
+
+    // 🚛 故事線 D：老周電信光纖網定點追蹤（Day 3 & Day 5，確保雙日連線穩定達成 zhouNet >= 2）
+    if (dayNum === 3 && (arcs.zhouNet || 0) < 1) {
+      return {
+        type: 'recurring_npc',
+        npcKey: 'lao_zhou',
+        serialArcId: 'zhou',
+        serialStage: 'stage1',
+        author: '市政電信局 // 周國棟（老周）',
+        channel: '[排污管廊光纖檢修頻]',
+        text: '404號機房的備用電話線保險絲已經並聯完成，第三區轉播塔的測試脈衝今晚就能試通！',
+        loyalRewriteText: '市政電信局已完成404號終端機房常規線路巡檢與絕緣測試。',
+        covertRewriteText: '第三區轉播塔備用光纖已閉合，[開閘]訊號第一段就位。',
+        dossier: { name: '周國棟（老周）', idCode: 'TECH-1988-04', occupation: '市政電信局線路維修工（工齡32年）', status: '合規在職', note: '多日追蹤人物線 D 第一階段' }
+      };
+    }
+    if (dayNum === 5 && (arcs.zhouNet || 0) < 2) {
+      return {
+        type: 'recurring_npc',
+        npcKey: 'lao_zhou',
+        serialArcId: 'zhou',
+        serialStage: 'stage2',
+        author: '中央廣播轉播站 // 周國棟（老周）',
+        channel: '[全城12塔並聯測試頻]',
+        text: '全城十二座廣播轉播塔的備用光纖全部並聯完畢！只要 404 號終端在午夜按下同步鍵，整座城市都能聽見真相！',
+        loyalRewriteText: '中央廣播轉播站已完成冬季防凍絕緣測試。',
+        covertRewriteText: '全城十二塔並聯閉合完成，靜待[晨星]零點破曉！',
+        dossier: { name: '周國棟（老周）', idCode: 'TECH-1988-04', occupation: '市政電信局線路維修工', status: '合規在職', note: '多日追蹤人物線 D 第二階段' }
       };
     }
 
     return null;
   }
 
-  // 追蹤多日故事線封包的最終處置結果
   function recordSerialArcOutcome(pkt, outcome) {
-    if (!pkt || !pkt.serialArcId) return;
+    if (!pkt) return;
     const arcs = ensureSerialArcsState();
     const id = pkt.serialArcId;
     if (outcome === 'allow' || outcome === 'rewrite') {
@@ -10625,6 +10938,9 @@ renderNightWindowCanvas = function() {
         arcs.miner = (pkt.serialStage === 'finale' || pkt.serialStage === 'stage2') ? 'done_good' : 'saved';
       } else if (id === 'whistleblower') {
         arcs.whistleblower = (pkt.serialStage === 'finale' || pkt.serialStage === 'stage2') ? 'done_good' : 'saved';
+      } else if (id === 'zhou' || pkt.npcKey === 'lao_zhou') {
+        arcs.zhouNet = (arcs.zhouNet || 0) + 1;
+        state._laoZhouHelped = Math.max(arcs.zhouNet, (state._laoZhouHelped || 0) + 1);
       }
     } else if (outcome === 'purge' || outcome === 'arrest') {
       if (id === 'violinist') arcs.violinist = outcome === 'arrest' ? 'arrested' : 'trapped';
@@ -10633,56 +10949,56 @@ renderNightWindowCanvas = function() {
     }
   }
 
-  // 掛載至 spawnPacket：每天第 2 封封包定點注入當日多日故事線
   if (typeof spawnPacket === 'function') {
-    const _v800OrigSpawn = spawnPacket;
+    const _v810OrigSpawn = spawnPacket;
     spawnPacket = function(customTemplate = null, customStartY = null) {
       if (!customTemplate && !state.isTutorial && !state._serialInjectedToday && (state.packetsSpawnedThisShift || 0) >= 1) {
         const serialTpl = buildSerialArcPacketForDay(state.day || 1);
         if (serialTpl) {
           state._serialInjectedToday = true;
-          return _v800OrigSpawn.call(this, serialTpl, customStartY);
+          return _v810OrigSpawn.call(this, serialTpl, customStartY);
         }
       }
-      return _v800OrigSpawn.apply(this, arguments);
+      return _v810OrigSpawn.apply(this, arguments);
     };
   }
 
   if (typeof evaluatePacketCrossedTop === 'function') {
-    const _v800OrigEvalTop = evaluatePacketCrossedTop;
+    const _v810OrigEvalTop = evaluatePacketCrossedTop;
     evaluatePacketCrossedTop = function(pkt) {
       recordSerialArcOutcome(pkt, 'allow');
-      return _v800OrigEvalTop.apply(this, arguments);
+      return _v810OrigEvalTop.apply(this, arguments);
     };
   }
   if (typeof handlePurge === 'function') {
-    const _v800OrigPurge = handlePurge;
+    const _v810OrigPurge = handlePurge;
     handlePurge = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
       recordSerialArcOutcome(pkt, 'purge');
-      return _v800OrigPurge.apply(this, arguments);
+      return _v810OrigPurge.apply(this, arguments);
     };
   }
   if (typeof handleArrest === 'function') {
-    const _v800OrigArrest = handleArrest;
+    const _v810OrigArrest = handleArrest;
     handleArrest = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
       recordSerialArcOutcome(pkt, 'arrest');
-      return _v800OrigArrest.apply(this, arguments);
+      return _v810OrigArrest.apply(this, arguments);
     };
   }
   if (typeof executeRewrite === 'function') {
-    const _v800OrigRewrite = executeRewrite;
+    const _v810OrigRewrite = executeRewrite;
     executeRewrite = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
       recordSerialArcOutcome(pkt, 'rewrite');
-      return _v800OrigRewrite.apply(this, arguments);
+      return _v810OrigRewrite.apply(this, arguments);
     };
   }
 
-  // 5. 深夜國宅 404B「暖爐陪伴與家書互動」（Day 1~6）
+  // -----------------------------------------------------------------------
+  // 六、深夜國宅 404B 暖爐陪伴互動 & 班中緊急危機
+  // -----------------------------------------------------------------------
   function getNightHearthDialogue(dayNum) {
-    const momHp = state.family ? state.family.momHealth : 70;
     const sisHp = state.family ? state.family.sisHealth : 70;
     const foodHp = state.family ? state.family.foodLevel : 70;
     if (dayNum === 1) {
@@ -10723,9 +11039,9 @@ renderNightWindowCanvas = function() {
   }
 
   if (typeof updateNightShopUI === 'function') {
-    const _v800OrigNightUI = updateNightShopUI;
+    const _v810OrigNightUI = updateNightShopUI;
     updateNightShopUI = function() {
-      _v800OrigNightUI.apply(this, arguments);
+      _v810OrigNightUI.apply(this, arguments);
       refreshNightHearthUI();
     };
   }
@@ -10742,7 +11058,6 @@ renderNightWindowCanvas = function() {
     }
   });
 
-  // 6. 班中緊急插播突發事件（Mid-Shift Crisis，Day 2~6，觸發時自動凍結時間與軌道封包）
   const MID_SHIFT_CRISES = {
     2: {
       tag: '🚨 第 2 日緊急插播 // 內務部突擊巡查',
@@ -10794,9 +11109,7 @@ renderNightWindowCanvas = function() {
       optA: '💊 支付 ₡15 購得緊急物資，立即為母親與小語補充營養與藥力（-₡15 / 全家狀態 +8%）',
       optB: '🚫 拒絕交易並按規程封鎖該匿名頻道（和諧度 +5% / 忠誠津貼 +₡10）',
       runA: () => {
-        if (state.credits < 15) {
-          return '⚠ 現金不足 ₡15，線人見無法成交便迅速切斷了訊號。';
-        }
+        if (state.credits < 15) return '⚠ 現金不足 ₡15，線人見無法成交便迅速切斷了訊號。';
         state.credits -= 15;
         if (state.family) {
           state.family.momHealth = Math.min(100, state.family.momHealth + 8);
@@ -10856,7 +11169,7 @@ renderNightWindowCanvas = function() {
     activeCrisisObj = crisis;
     state._midCrisisTriggeredToday = true;
     state._prevTimeScaleBeforeCrisis = state.devTimeScale || 1;
-    state.devTimeScale = 0; // 凍結時間與軌道封包，防止漏審
+    state.devTimeScale = 0;
 
     document.getElementById('crisis-header-tag').textContent = crisis.tag;
     document.getElementById('crisis-title').textContent = crisis.title;
@@ -10884,7 +11197,6 @@ renderNightWindowCanvas = function() {
     else if (e.target && e.target.closest('#btn-crisis-opt-b')) resolveMidShiftCrisis('B');
   });
 
-  // 監控班次進度：在 Day 2~6 剩餘 34 秒時自動觸發一次班中危機
   setInterval(() => {
     if (!state.isShiftRunning || state.isTutorial || state._midCrisisTriggeredToday) return;
     const d = state.day || 1;
@@ -10893,14 +11205,13 @@ renderNightWindowCanvas = function() {
     }
   }, 500);
 
-  // 7. 每日開班重置當日旗標並套用昨晚家人陪伴算力增益
   if (typeof startShift === 'function') {
-    const _v800OrigStartShift = startShift;
+    const _v810OrigStartShift = startShift;
     startShift = function(dayNum = 1, isTut = false) {
       state._serialInjectedToday = false;
       state._midCrisisTriggeredToday = false;
       state._hearthInteractedTonight = false;
-      _v800OrigStartShift.apply(this, arguments);
+      _v810OrigStartShift.apply(this, arguments);
       if (!isTut && (state._hearthBonusInk || 0) > 0) {
         state.maxInk = (state.maxInk || 100) + state._hearthBonusInk;
         state.ink = state.maxInk;
@@ -10908,7 +11219,9 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  // 8. 隱藏第 13 真結局【晨星破曉・雙星並輝】判定鉤子
+  // -----------------------------------------------------------------------
+  // 七、隱藏真結局 XIII 判定 ＋ 補齊全特殊結局與高階分支高精細像素過場動畫
+  // -----------------------------------------------------------------------
   function checkTwinStarsTrueEndingEligible() {
     const unlockedEnds = Array.isArray(state.unlockedEndings) ? state.unlockedEndings : [];
     const arcs = ensureSerialArcsState();
@@ -10916,7 +11229,7 @@ renderNightWindowCanvas = function() {
       (arcs.violinist === 'done_good' || arcs.violinist === 'stage2_saved' || arcs.violinist === 'saved') &&
       (arcs.miner === 'done_good' || arcs.miner === 'stage2_saved' || arcs.miner === 'saved') &&
       (arcs.whistleblower === 'done_good' || arcs.whistleblower === 'stage2_saved' || arcs.whistleblower === 'saved') &&
-      ((state._laoZhouHelped || 0) >= 2);
+      ((state._laoZhouHelped || 0) >= 2 || (arcs.zhouNet || 0) >= 2);
     const sigOk = ((state.stats && state.stats.rebelSignalsSent) || 0) >= 10;
     const zeroInnocentArrest = (state.arrestedRebelCount || 0) === 0;
     const familyHealthy = state.family && state.family.momHealth >= 70 && state.family.sisHealth >= 70;
@@ -10924,29 +11237,33 @@ renderNightWindowCanvas = function() {
   }
 
   if (typeof enterFinalVerdictStage === 'function') {
-    const _v800OrigVerdict = enterFinalVerdictStage;
+    const _v810OrigVerdict = enterFinalVerdictStage;
     enterFinalVerdictStage = function(endingKey) {
       if (endingKey === 'rebellion_victory' && checkTwinStarsTrueEndingEligible()) {
-        return _v800OrigVerdict.call(this, 'twin_stars_dawn');
+        return _v810OrigVerdict.call(this, 'twin_stars_dawn');
       }
-      return _v800OrigVerdict.apply(this, arguments);
+      return _v810OrigVerdict.apply(this, arguments);
     };
   }
 
-  // 9. 第 13 真結局專屬 3 幕 HD 像素過場動畫
+  // 補齊 young_hawk (XI)、southern_post (XII) 與 twin_stars_dawn (XIII) 的高精細像素 3 幕過場動畫
   if (typeof renderEndingCinemaCanvas === 'function') {
-    const _v800OrigEndingCinema = renderEndingCinemaCanvas;
+    const _v810OrigEndingCinema = renderEndingCinemaCanvas;
     renderEndingCinemaCanvas = function() {
       const canvas = document.getElementById('ending-cinema-canvas');
       if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+
       const key = state.endingAnim.key;
       const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
-      if (key !== 'twin_stars_dawn' || act === 3) {
-        return _v800OrigEndingCinema.apply(this, arguments);
+      const customKeys = ['young_hawk', 'southern_post', 'twin_stars_dawn'];
+
+      if (!customKeys.includes(key) || act === 3) {
+        return _v810OrigEndingCinema.apply(this, arguments);
       }
 
+      const actTicks = 480;
       state.endingAnim.tick++;
-      if (state.endingAnim.tick % 480 === 0 && state.endingAnim.act < 3) {
+      if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 3) {
         state.endingAnim.act++;
         state.endingAnim.staticBurst = 12;
         if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
@@ -10954,7 +11271,7 @@ renderNightWindowCanvas = function() {
       const curAct = Math.max(0, Math.min(3, state.endingAnim.act || 0));
       if (curAct === 3) {
         state.endingAnim.tick--;
-        return _v800OrigEndingCinema.apply(this, arguments);
+        return _v810OrigEndingCinema.apply(this, arguments);
       }
 
       const t = state.endingAnim.tick;
@@ -10964,52 +11281,140 @@ renderNightWindowCanvas = function() {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 320, 190);
 
-      if (curAct === 0) {
-        // 第一幕：零點雙星・灰鴿開啟閘門、老周切斷指令、陳科長放下釋放令
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 320, 190);
-        // 雙星金色共振波紋
-        ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(160, 46, 18 + (t % 36), 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#ffd166'; ctx.fillRect(156, 42, 8, 8);
-        // 左側灰鴿開啟防爆門、右側老周操作電纜箱
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(34, 62, 56, 76);
-        ctx.fillStyle = '#00f5d4'; ctx.fillRect(56, 86, 12, 16); // 綠燈開啟
-        ctx.fillStyle = '#457b9d'; ctx.fillRect(102, 96, 16, 42); // 老周
-        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(152, 96, 16, 42); // 林默
-        ctx.fillStyle = '#111827'; ctx.fillRect(216, 96, 16, 42); // 陳科長轉身離去
-        ctx.fillStyle = '#f8f9fa'; ctx.fillRect(244, 114, 14, 8); // 桌上的北境釋放令
-      } else if (curAct === 1) {
-        // 第二幕：雪融時分・北境專列迎回總編沈默舟、王大姐端粥與母親小語重逢
-        ctx.fillStyle = '#3a5a40'; ctx.fillRect(0, 0, 320, 190);
-        ctx.fillStyle = '#ffd166'; ctx.fillRect(0, 0, 320, 96); // 暖金晨曦
-        ctx.fillStyle = '#e9ecef'; ctx.fillRect(0, 132, 320, 58);
-        // 總編與林默舉起《晨星報》復刊特刊
-        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(88, 92, 16, 40);
-        ctx.fillStyle = '#6c757d'; ctx.fillRect(112, 92, 16, 40);
-        ctx.fillStyle = '#fff3b0'; ctx.fillRect(98, 76, 20, 14);
-        ctx.fillStyle = '#e63946'; ctx.fillRect(101, 79, 14, 3);
-        // 母親、小語與端粥的王大姐
-        ctx.fillStyle = '#588157'; ctx.fillRect(178, 92, 16, 40);
-        ctx.fillStyle = '#457b9d'; ctx.fillRect(198, 104, 13, 28);
-        ctx.fillStyle = '#e07a5f'; ctx.fillRect(222, 92, 16, 40);
-        ctx.fillStyle = '#f4a261'; ctx.fillRect(214, 108, 8, 6); // 熱粥碗
-      } else {
-        // 第三幕：星火長明・拆下高牆鐵絲網、白鴿飛越朝陽天際線
-        ctx.fillStyle = '#48cae4'; ctx.fillRect(0, 0, 320, 190);
-        ctx.fillStyle = '#ffb703'; ctx.fillRect(248, 22, 26, 26); // 朝陽
-        ctx.fillStyle = '#80b918'; ctx.fillRect(0, 134, 320, 56);
-        // 市民一同拆除低矮殘牆
-        ctx.fillStyle = '#6c757d'; ctx.fillRect(120, 114, 80, 20);
-        ctx.fillStyle = '#e63946'; ctx.fillRect(154, 72, 26, 16); // 晨星紅旗
-        ctx.fillStyle = '#f8f9fa'; ctx.fillRect(152, 72, 2, 42);
-        // 飛翔的白鴿
-        for (let b = 0; b < 5; b++) {
-          const bx = 60 + b * 44 + ((t * 0.4) % 30);
-          const by = 40 + (b % 2) * 14 + Math.sin(t * 0.1 + b) * 3;
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(bx, by, 6, 3);
-          ctx.fillRect(bx + 2, by - 2, 2, 2);
+      const drawPerson = (x, y, hair, coat, acc = null) => {
+        const bob = Math.sin(t * 0.1 + x) > 0 ? 0 : 1;
+        ctx.fillStyle = '#090d14'; ctx.fillRect(x - 1, y - 34 + bob, 14, 34 - bob);
+        ctx.fillStyle = hair; ctx.fillRect(x + 1, y - 33 + bob, 10, 4);
+        ctx.fillStyle = '#e0ac69'; ctx.fillRect(x + 2, y - 29 + bob, 8, 7);
+        ctx.fillStyle = coat; ctx.fillRect(x, y - 22 + bob, 12, 14);
+        ctx.fillStyle = '#1b263b'; ctx.fillRect(x + 1, y - 8, 4, 8); ctx.fillRect(x + 7, y - 8, 4, 8);
+        if (acc === 'medal') { ctx.fillStyle = '#ffd166'; ctx.fillRect(x + 2, y - 19 + bob, 3, 2); }
+        if (acc === 'scarf') { ctx.fillStyle = '#e63946'; ctx.fillRect(x + 1, y - 22 + bob, 10, 3); }
+        if (acc === 'violin') { ctx.fillStyle = '#bc6c25'; ctx.fillRect(x + 12, y - 18 + bob, 5, 9); }
+      };
+
+      if (key === 'young_hawk') {
+        if (curAct === 0) {
+          // 第一幕：內務部第三處授勳大廳・陳科長親手別上特調處銀鷹徽章
+          ctx.fillStyle = '#14171f'; ctx.fillRect(0, 0, 320, 190);
+          ctx.fillStyle = '#232836'; ctx.fillRect(30, 20, 260, 118);
+          ctx.fillStyle = '#800f2f'; ctx.fillRect(132, 28, 56, 76);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(148, 46, 24, 24);
+          ctx.fillStyle = '#2b303a'; ctx.fillRect(0, 138, 320, 52);
+          drawPerson(118, 138, '#1f2421', '#1b263b', 'medal'); // 陳科長
+          drawPerson(164, 138, '#2b2d42', '#263238', 'medal'); // 林默換上黑制服
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(142, 110, 16, 4); // 委任狀
+        } else if (curAct === 1) {
+          // 第二幕：第一區恆溫幹部樓・物資充裕卻再無笑聲的餐桌
+          ctx.fillStyle = '#1e242b'; ctx.fillRect(0, 0, 320, 190);
+          ctx.fillStyle = '#33415c'; ctx.fillRect(210, 32, 74, 54); // 落地窗雪景
+          ctx.fillStyle = '#2b2d42'; ctx.fillRect(0, 138, 320, 52);
+          ctx.fillStyle = '#5c4033'; ctx.fillRect(104, 112, 92, 26); // 餐桌
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(126, 108, 48, 4);
+          drawPerson(86, 138, '#9ca3af', '#588157'); // 母親
+          drawPerson(206, 138, '#3d2c2e', '#457b9d'); // 小語低頭沉默
+        } else {
+          // 第三幕：監視塔頂層落地窗前・冷眼俯瞰全城探照燈
+          ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 320, 190);
+          for (let i = 0; i < 10; i++) {
+            ctx.fillStyle = '#161b26';
+            ctx.fillRect(i * 34, 96 + (i % 3) * 14, 28, 94);
+          }
+          ctx.strokeStyle = 'rgba(255, 77, 77, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(160, 40); ctx.lineTo(60 + Math.sin(t * 0.03) * 50, 190); ctx.stroke();
+          drawPerson(152, 146, '#2b2d42', '#1b263b', 'medal');
+        }
+      } else if (key === 'southern_post') {
+        if (curAct === 0) {
+          // 第一幕：暴風雪夜國宅樓下・王大姐含淚遞上南方慢車車票
+          ctx.fillStyle = '#0d1321'; ctx.fillRect(0, 0, 320, 190);
+          ctx.fillStyle = '#cad2c5'; ctx.fillRect(0, 134, 320, 56);
+          ctx.fillStyle = '#1d2d44'; ctx.fillRect(20, 34, 96, 100);
+          drawPerson(112, 134, '#5c4033', '#6d597a'); // 王大姐
+          drawPerson(146, 134, '#2b2d42', '#3c4f3d'); // 林默
+          drawPerson(172, 134, '#9ca3af', '#588157'); // 母親
+          drawPerson(196, 134, '#3d2c2e', '#457b9d', 'scarf'); // 小語
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(132, 110, 10, 6); // 火車票
+        } else if (curAct === 1) {
+          // 第二幕：蒸汽慢車穿越雪原隧道・窗外雪線漸退
+          ctx.fillStyle = '#2b3a4a'; ctx.fillRect(0, 0, 320, 190);
+          ctx.fillStyle = '#e9ecef'; ctx.fillRect(0, 136, 320, 54);
+          const tx = 40 + ((t * 0.6) % 120);
+          ctx.fillStyle = '#1f2421'; ctx.fillRect(tx, 92, 150, 40);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(tx, 114, 150, 5);
+          ctx.fillStyle = '#ffd166';
+          for (let wx = tx + 16; wx < tx + 136; wx += 26) ctx.fillRect(wx, 100, 14, 10);
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.fillRect(tx + 128, 74 - (t % 18), 14, 10);
+        } else {
+          // 第三幕：南方產糧區郵電所・陽光橘子樹與溫暖郵筒
+          ctx.fillStyle = '#48cae4'; ctx.fillRect(0, 0, 320, 126);
+          ctx.fillStyle = '#80b918'; ctx.fillRect(0, 126, 320, 64);
+          ctx.fillStyle = '#ffb703'; ctx.fillRect(256, 22, 24, 24);
+          ctx.fillStyle = '#f4a261'; ctx.fillRect(58, 66, 94, 60); // 郵電所
+          ctx.fillStyle = '#2b9348'; ctx.fillRect(68, 78, 74, 12);
+          drawPerson(168, 126, '#2b2d42', '#2b9348'); // 林默郵政制服
+          drawPerson(196, 126, '#9ca3af', '#588157');
+          drawPerson(220, 126, '#3d2c2e', '#457b9d', 'scarf');
+        }
+      } else if (key === 'twin_stars_dawn') {
+        if (curAct === 0) {
+          // 第一幕：零點雙星・灰鴿開啟 B2 防爆閘門、老周閉合光纖、陳科長放下北境釋放令
+          ctx.fillStyle = '#090f1d'; ctx.fillRect(0, 0, 320, 190);
+          // 雙星金色共振雙軌光環
+          const pulse = (t % 40) * 0.9;
+          ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(160, 42, 12 + pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(0, 245, 212, 0.45)';
+          ctx.beginPath(); ctx.arc(160, 42, 22 + pulse * 0.7, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(156, 38, 8, 8);
+          // 防爆閘門開啟綠燈
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(24, 66, 54, 72);
+          ctx.fillStyle = '#00f5d4'; ctx.fillRect(46, 86, 10, 18);
+          ctx.fillStyle = '#1b263b'; ctx.fillRect(0, 138, 320, 52);
+          drawPerson(86, 138, '#1d3557', '#2d3142'); // 灰鴿
+          drawPerson(116, 138, '#415a77', '#2b4c7e'); // 老周
+          drawPerson(154, 138, '#2b2d42', '#3c4f3d'); // 林默
+          drawPerson(214, 138, '#1f2421', '#1b263b'); // 陳科長放下徽章
+          ctx.fillStyle = '#fff3b0'; ctx.fillRect(242, 114, 16, 8); // 北境釋放令
+        } else if (curAct === 1) {
+          // 第二幕：雪融時分・北境專列迎回總編沈默舟，國宅樓下王大姐端粥與母親小語重逢
+          ctx.fillStyle = '#f4a261'; ctx.fillRect(0, 0, 320, 96);
+          ctx.fillStyle = '#e9ecef'; ctx.fillRect(0, 134, 320, 56);
+          // 北境歸來列車頭
+          ctx.fillStyle = '#2b2d42'; ctx.fillRect(12, 86, 68, 48);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(68, 96, 8, 8);
+          drawPerson(94, 134, '#adb5bd', '#495057'); // 總編沈默舟
+          drawPerson(122, 134, '#2b2d42', '#3c4f3d'); // 林默
+          // 舉起《晨星報》復刊特刊
+          ctx.fillStyle = '#fff3b0'; ctx.fillRect(104, 84, 24, 16);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(107, 87, 18, 3);
+          // 母親、小語與端熱粥的王大姐
+          drawPerson(184, 134, '#9ca3af', '#588157');
+          drawPerson(210, 134, '#3d2c2e', '#457b9d', 'scarf');
+          drawPerson(242, 134, '#5c4033', '#6d597a');
+          ctx.fillStyle = '#ffb703'; ctx.fillRect(232, 112, 8, 5); // 熱粥碗
+        } else {
+          // 第三幕：星火長明・拆下高牆鐵絲網、蘇菲奏響《晨星小夜曲》與白鴿飛越朝陽
+          ctx.fillStyle = '#48cae4'; ctx.fillRect(0, 0, 320, 132);
+          ctx.fillStyle = '#ffb703'; ctx.fillRect(252, 20, 26, 26);
+          ctx.fillStyle = '#80b918'; ctx.fillRect(0, 132, 320, 58);
+          // 拆除的高牆與飄揚的晨星紅旗
+          ctx.fillStyle = '#6c757d'; ctx.fillRect(126, 114, 68, 18);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(156, 70, 28, 16);
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(154, 70, 2, 44);
+          drawPerson(86, 132, '#3d2c2e', '#3a5a40', 'violin'); // 蘇菲演奏小提琴
+          drawPerson(212, 132, '#2b2d42', '#3c4f3d');
+          // 音符與白鴿
+          for (let b = 0; b < 6; b++) {
+            const bx = 46 + b * 42 + ((t * 0.45) % 28);
+            const by = 36 + (b % 2) * 14 + Math.sin(t * 0.12 + b) * 3;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(bx, by, 6, 3);
+            ctx.fillRect(bx + 2, by - 2, 2, 2);
+          }
         }
       }
 
@@ -11017,22 +11422,104 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  // 10. 開發者模式（DEV）第四區快捷控制綁定
+  // -----------------------------------------------------------------------
+  // 八、修復 Dev 面板全 17 種主結局與高階分支預覽快照鎖定（杜絕誤跳風雪餘生）
+  // -----------------------------------------------------------------------
+  if (typeof enterDevNightBeforeEnding === 'function') {
+    const _v810OrigDevEnter = enterDevNightBeforeEnding;
+    enterDevNightBeforeEnding = function(endingKey) {
+      _v810OrigDevEnter.apply(this, arguments);
+
+      if (endingKey === 'young_hawk') {
+        state.harmony = 92;
+        state.credits = 190;
+        state.stats.rebelSignalsSent = 0;
+        state.totalArrestedAllDays = 6;
+        state.arrestedRebelCount = 2;
+      } else if (endingKey === 'southern_post') {
+        state.harmony = 68;
+        state.credits = 135;
+        state.stats.rebelSignalsSent = 1;
+        state.moralAllowedCount = 3;
+        state.totalArrestedAllDays = 1;
+        state.arrestedRebelCount = 0;
+      } else if (endingKey === 'border_ferryman') {
+        state.harmony = 52;
+        state.credits = 145;
+        state.stats.rebelSignalsSent = 5;
+        state._laoZhouHelped = 2;
+        state.arrestedRebelCount = 0;
+      } else if (endingKey === 'rebellion_bloodless') {
+        state.devLockedEndingKey = 'rebellion_victory';
+        state.harmony = 64;
+        state.credits = 135;
+        state.stats.rebelSignalsSent = 14;
+        state.arrestedRebelCount = 0;
+      } else if (endingKey === 'rebellion_redemption') {
+        state.devLockedEndingKey = 'rebellion_victory';
+        state.harmony = 48;
+        state.credits = 110;
+        state.stats.rebelSignalsSent = 16;
+        state.arrestedRebelCount = 2;
+        state.totalArrestedAllDays = 2;
+      } else if (endingKey === 'tribunal_liquidation') {
+        state.devLockedEndingKey = 'harmony_zero';
+        state._isTribunalLiquidation = true;
+        state.harmony = 83;
+        state.credits = 127;
+        state.stats.rebelSignalsSent = 11;
+        state.arrestedRebelCount = 2;
+        state.totalArrestedAllDays = 2;
+      } else if (endingKey === 'twin_stars_dawn') {
+        state.devLockedEndingKey = 'twin_stars_dawn';
+        state.harmony = 76;
+        state.credits = 155;
+        state.stats.rebelSignalsSent = 12;
+        state.arrestedRebelCount = 0;
+        state._laoZhouHelped = 3;
+        const arcs = ensureSerialArcsState();
+        arcs.violinist = 'done_good';
+        arcs.miner = 'done_good';
+        arcs.whistleblower = 'done_good';
+        arcs.zhouNet = 2;
+      }
+
+      const lockedKey = state.devLockedEndingKey || endingKey;
+      state._devSimulatedSnapshot = {
+        endingKey: lockedKey,
+        day: state.day,
+        harmony: state.harmony,
+        credits: state.credits,
+        momHealth: state.family.momHealth,
+        sisHealth: state.family.sisHealth,
+        totalArrestedAllDays: state.totalArrestedAllDays,
+        moralAllowedCount: state.moralAllowedCount,
+        totalBribesTaken: state.totalBribesTaken,
+        stats: { ...state.stats },
+        decisionLog: [...state.decisionLog]
+      };
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 九、開發者模式（DEV）第四區快捷控制綁定
+  // -----------------------------------------------------------------------
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (!t) return;
 
     if (t.closest('#btn-dev-unlock-dossiers')) {
       unlockAllDossiersManual();
-      if (typeof showToast === 'function') showToast('🔓 已解鎖全部 6 份絕密殘卷並滿足跨週目認知門檻！');
+      if (typeof showToast === 'function') showToast('🔓 已解鎖全部 8 份絕密卷宗並滿足跨週目認知門檻！');
     } else if (t.closest('#btn-dev-reset-dossiers')) {
       resetAllDossiersManual();
-      if (typeof showToast === 'function') showToast('🔒 已重置絕密殘卷室解鎖進度。');
+      if (typeof showToast === 'function') showToast('🔒 已重置絕密卷宗室解鎖進度。');
     } else if (t.closest('#btn-dev-four-arcs-good')) {
       const arcs = ensureSerialArcsState();
       arcs.violinist = 'done_good';
       arcs.miner = 'done_good';
       arcs.whistleblower = 'done_good';
+      arcs.zhouNet = 2;
       state._laoZhouHelped = Math.max(2, state._laoZhouHelped || 0);
       state.stats.rebelSignalsSent = Math.max(12, state.stats.rebelSignalsSent || 0);
       state.arrestedRebelCount = 0;
@@ -11060,24 +11547,12 @@ renderNightWindowCanvas = function() {
       }
     } else if (t.closest('[data-dev-ending="twin_stars_dawn"]')) {
       unlockAllDossiersManual();
-      const arcs = ensureSerialArcsState();
-      arcs.violinist = 'done_good';
-      arcs.miner = 'done_good';
-      arcs.whistleblower = 'done_good';
-      state._laoZhouHelped = 3;
-      state.stats.rebelSignalsSent = 12;
-      state.arrestedRebelCount = 0;
-      if (state.family) {
-        state.family.momHealth = 88;
-        state.family.sisHealth = 88;
-        state.family.foodLevel = 85;
-      }
       if (typeof enterDevNightBeforeEnding === 'function') {
         enterDevNightBeforeEnding('twin_stars_dawn');
       }
     }
   });
 
-  // 初始化徽章數量
-  updateArchiveBadgesV800();
+  // 初始化徽章數量 (0/8)
+  updateArchiveBadgesV810();
 })();

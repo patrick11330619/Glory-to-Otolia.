@@ -1874,7 +1874,7 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 }
 
 
-/* ==================== v8.01 點陣像素掃描修復框（高噪點圖檔專屬交互） ==================== */
+/* ==================== v8.10 點陣像素掃描修復框（高噪點圖檔專屬交互） ==================== */
 .pixel-scan-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
