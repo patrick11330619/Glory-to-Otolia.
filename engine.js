@@ -1,5 +1,5 @@
 // ============================================================================
-// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.30 核心配置與通訊資料庫
+// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.40 核心配置與通訊資料庫
 // ============================================================================
 const GAME_CONFIG = {
   shiftDuration: 65,
@@ -84,7 +84,7 @@ const BALANCE_CONFIG = {
 };
 
 const BOOT_MESSAGES = [
-  '[00:00.12] BIOS: KR-1984 SURVEILLANCE KERNEL v8.30 ... OK',
+  '[00:00.12] BIOS: KR-1984 SURVEILLANCE KERNEL v8.40 ... OK',
   '[00:00.44] MOUNTING /DEV/TERMINAL_404B (READ/WRITE) ... OK',
   '[00:00.78] ANKLE BIOMETRIC MONITOR #NA-404-771 ... ARMED',
   '[00:01.10] LOADING MINISTRY LEXICON & PACKET STREAM ... OK',
@@ -98,7 +98,7 @@ const CUTSCENE_ACTS = [
   },
   {
     title: '第二幕：《晨星報》查封夜・燃燒的鉛字',
-    subtitle: '昨晚，你任職的獨立報社《晨星報》因試圖揭露配給黑幕遭特警查封；輪轉機被貼上封條，總編被押走，只有你因基層校對身分暫時留下一命。'
+    subtitle: '三天前深夜，你任職的獨立報社《晨星報》在印刷揭露配給黑幕與麵包長龍的特刊前夕遭真理部查封；輪轉機被貼上封條，總編沈默舟被內務部押入北境看守所，只有你因基層校對身分暫時留下一命。'
   },
   {
     title: '第三幕：國宅 404B・斷暖與見底的藥瓶',
@@ -121,13 +121,13 @@ const DAY_THEMES = [
 ];
 
 const DAY_RULES = [
-  { bannedWords: ['罷工', '缺糧', '麵包減半', '停電', '修水管'], cipher: '修水管' },
-  { bannedWords: ['黑帳', '私吞', '特權', '走私', '送煤車'], cipher: '送煤車' },
-  { bannedWords: ['凍死', '沒藥', '抗議', '傳單', '點燈'], cipher: '點燈' },
-  { bannedWords: ['晨星', '火種', '越境', '渡口', '修天線'], cipher: '修天線' },
-  { bannedWords: ['總罷工', '起義', '武器庫', '廣播塔', '換保險絲'], cipher: '換保險絲' },
-  { bannedWords: ['推翻', '暴政', '清單', '密道', '夜班車'], cipher: '夜班車' },
-  { bannedWords: ['解放', '破曉', '雙星', '總攻', '開閘'], cipher: '開閘' }
+  { bannedWords: ['罷工', '缺糧', '麵包減半', '停電', '修水管'], cipher: '修水管', headline: '《真理報》社論：嚴防寒潮謠言，配給秩序高於一切' },
+  { bannedWords: ['黑帳', '私吞', '特權', '走私', '送煤車'], cipher: '送煤車', headline: '《真理報》頭版：第一區物資充裕，嚴打走私與黑帳誹謗' },
+  { bannedWords: ['凍死', '沒藥', '抗議', '傳單', '點燈'], cipher: '點燈', headline: '《真理報》專論：醫療物資集中調度，市民應自覺克服冬季困難' },
+  { bannedWords: ['晨星', '火種', '越境', '渡口', '修天線'], cipher: '修天線', headline: '《真理報》通告：肅清「晨星」殘餘暗號，守護邊境防線穩定' },
+  { bannedWords: ['總罷工', '起義', '武器庫', '廣播塔', '換保險絲'], cipher: '換保險絲', headline: '《真理報》社論：全城工業滿負荷運轉，嚴懲煽動罷工分子' },
+  { bannedWords: ['推翻', '暴政', '清單', '密道', '夜班車'], cipher: '夜班車', headline: '《真理報》號外：內務部聯合審計組進駐，徹查一切越軌行為' },
+  { bannedWords: ['解放', '破曉', '雙星', '總攻', '開閘'], cipher: '開閘', headline: '《真理報》最高戒嚴令：第七日午夜全城靜默，忠誠者終將加冕' }
 ];
 
 const MINISTER_DECREES = [
@@ -246,9 +246,9 @@ const PACKET_POOL = [
     npcKey: 'lao_zhou',
     author: '市政電信局 // 周國棟（老周）',
     channel: '[線路檢修內部頻]',
-    text: '404號機房的備用電話線我已經幫你接好保險絲了，晚上修水管順便測試一下地下光纖。',
+    text: '404號機房的備用電話線與接地線我已經幫你巡檢過了，晚上修水管順便測試一下隔離間線路。',
     loyalRewriteText: '市政電信局已完成404號終端機房常規線路巡檢與絕緣測試。',
-    covertRewriteText: '全城十二座轉播塔保險絲均已並聯，[開閘]訊號隨時可通。',
+    covertRewriteText: '404機房備用電話迴路已測試通過，[開閘]暗號隨時可接應。',
     dossier: { name: '周國棟（老周）', idCode: 'TECH-1988-04', occupation: '市政電信局線路維修工（工齡32年）', status: '合規在職', note: '暗含地下通訊網聯絡暗號' }
   },
   {
@@ -294,7 +294,7 @@ const PACKET_POOL = [
     author: '內務部第三處 // 陳科長',
     channel: '[高階內部指令]',
     text: '第404號終端機本週數據匯總準時送達，繼續保持高標準審查紀律。',
-    dossier: { name: '陳振華', idCode: 'MIN-INT-0301', occupation: '內務部第三處特別審查組科長', status: '高階內部指令', note: '真實官方高階指令，切勿誤刪！' }
+    dossier: { name: '陳志遠', idCode: 'MIN-INT-0301', occupation: '內務部第三處特別審查組科長', status: '高階內部指令', note: '真實官方高階指令，切勿誤刪！' }
   }
 ];
 
@@ -304,7 +304,7 @@ const ENDING_ARCHIVE_META = [
   { key: 'rebellion_victory', num: 'III', name: '全城解放', hint: '累積足夠起義信號(≥10)，第7日午夜引爆全城起義。' },
   { key: 'loyal_director', num: 'IV', name: '鋼鐵齒輪', hint: '維持高和諧度並忠誠執行審查任務，晉升審查總局高官。' },
   { key: 'winter_survivor', num: 'V', name: '風雪餘生', hint: '平安熬過七日執勤且家人存活，迎來第八日融雪清晨。' },
-  { key: 'black_gold_tycoon', num: 'VI', name: '黑金巨鱷', hint: '多次收賄累積巨額黑金，從第九港口搭破冰船離境。' },
+  { key: 'black_gold_tycoon', num: 'VI', name: '黑金巨鱷', hint: '多次收賄累積巨額黑金，從第九不凍港搭破冰船離境。' },
   { key: 'double_agent_ghost', num: 'VII', name: '雙面幽靈', hint: '同時維持極高和諧(≥88%)與高起義信號(≥12)，掌控雙重身份。' },
   { key: 'truth_martyr', num: 'VIII', name: '真理殉道者', hint: '和諧度瀕危時觸發強制廣播覆寫，將黑幕播向全城。' },
   { key: 'silent_watchman', num: 'IX', name: '無聲的守夜人', hint: '零逮捕、多次道德放行且守護家人，平調北境氣象站。' }
@@ -391,7 +391,7 @@ const ENDINGS_DATA = {
     stampColor: '#48cae4',
     mood: 'eve-mood-black_gold_tycoon',
     epilogueNotes: [
-      { tag: '🚢 第九港口破冰船', text: '身後的高牆與探照燈在海平線上逐漸縮小成一個光點。' },
+      { tag: '🚢 第九不凍港破冰船', text: '身後的高牆與探照燈在海平線上逐漸縮小成一個光點。' },
       { tag: '💰 自由港新居', text: '你們在溫暖的南方港口買下了帶花園的房子，只是午夜夢迴偶爾仍會聽見終端機的蜂鳴。' }
     ]
   },
@@ -2322,7 +2322,7 @@ function completeTutorial() {
   clearTutorialSpotlights();
   document.getElementById('tutorial-hud-banner').classList.add('hidden');
   playChord([440, 554.37, 659.25], 0.35, 'triangle');
-  showToast('🎉 恭喜完成全部 5 項實機教學！已為您獎勵 ₡20 實習津貼，正式進入第 1 日早班！');
+  showToast('🎉 恭喜完成全部 5 項實機教學！已為您獎勵 ₡20 實習津貼，正式進入第 1 日大夜班（23:00–06:00）！');
   state.credits += 20;
   startShift(1, false);
 }
@@ -2720,7 +2720,7 @@ function updateNightShopUI() {
   }
 
   document.getElementById('night-rent-breakdown').innerHTML = `
-    <div>🏠 <strong>今夜生存帳單明細</strong>：國宅 404B 強制扣租 <strong>-₡${GAME_CONFIG.dailyRent}</strong>（點擊下方按鈕開始下一日時自動扣除）</div>
+    <div>🏠 <strong>今日下班生存帳單明細</strong>：國宅 404B 強制扣租 <strong>-₡${GAME_CONFIG.dailyRent}</strong>（點擊下方按鈕開始下一日時自動扣除）</div>
   `;
 
   const momHp = state.family.momHealth;
@@ -4530,7 +4530,7 @@ completeTutorial = function() {
   clearTutorialSpotlights();
   document.getElementById('tutorial-hud-banner').classList.add('hidden');
   playChord([440, 554.37, 659.25], 0.35, 'triangle');
-  showToast('🎉 恭喜完成全部 6 項實機教學！獲得 ₡20 實習津貼，正式進入第 1 日早班！');
+  showToast('🎉 恭喜完成全部 6 項實機教學！獲得 ₡20 實習津貼，正式進入第 1 日大夜班（23:00–06:00）！');
   state.credits += 20;
   startShift(1, false);
 };
@@ -4922,7 +4922,7 @@ const FINAL_EVE_PRESETS = {
     note: '🕯️ 壁爐裡還留著一絲暖意，小語在睡夢中安穩地翻了個身。'
   },
   black_gold_tycoon: {
-    title: '🚢 第七日午夜 23:58 // 極北九號碼頭加密電報',
+    title: '🚢 第七日午夜 23:58 // 第九不凍港碼頭加密電報',
     desc: '審計科已經盯上了你的異常資金，但帳戶裡鉅額的黑金足以買通破冰船船長。十分鐘後，走私船將在濃霧中鳴笛啟航……',
     windowMood: 'harbor_fog',
     note: '💼 兩只裝滿不記名金券與船票的皮箱已經鎖好，靜靜放在玄關門邊。'
@@ -5128,7 +5128,7 @@ renderNightWindowCanvas = function() {
       mood: 'eve-mood-border_truck',
       actTitles: ['第一幕：後巷的維修卡車', '第二幕：熄燈穿越界河哨', '第三幕：界河彼岸的修理鋪'],
       captions: [
-        '第5日深夜，老周開著滿載舊電纜的電信局維修卡車停在404B樓下，用三長兩短的喇叭聲接走了你們一家。',
+        '第七日深夜，老周開著滿載舊電纜的電信局維修卡車停在國宅 404B 後巷，用三長兩短的喇叭聲接走了你們一家。',
         '憑藉老周在電信局三十年的舊通行證與手繪邊防換崗表，卡車熄燈滑過了零下二十度的界河防線。',
         '當探照燈在身後漸漸遠去，小語在鄰國邊境小鎮的診所裡吸到了第一口暖氣，你們終於自由了。'
       ],
@@ -5173,7 +5173,7 @@ renderNightWindowCanvas = function() {
       actTitles: ['第一幕：門縫裡的調職信', '第二幕：開往產糧區的慢車', '第三幕：沒有審查機的春天'],
       captions: [
         '第5日下班後，王大姐把南方鄉鎮郵電所的平調介紹信與三張火車票塞進了404B門縫。',
-        '你兩次冒險銷毀對她的舉報、替她掩蓋多領兩罐奶粉的帳目，而她也用最後的人脈替你鋪好了退路。',
+        '你冒險放行並掩護了她為年幼體弱的兒子阿明託人從南溪鎮帶止咳藥與營養奶粉的紀錄，而她也用亡夫在南溪鎮郵電系統的舊人脈替你鋪好了退路。',
         '三天後，你們在南方溫暖濕潤的小鎮郵局分揀家書，小語在院子裡追逐著久違的陽光。'
       ],
       body: '你沒有成為英雄，也沒有成為權貴，只是在力所能及的範圍內護住了樓下那對孤兒寡母。善意在寒冬裡悄然流轉，最終帶著你們一家離開了這座令人窒息的監視之城。',
@@ -5190,7 +5190,7 @@ renderNightWindowCanvas = function() {
       sender: '發訊源：老周的舊維修卡車 // 界河暗道',
       channel: '[加密短波・越境接應]',
       body: '老周已發動卡車在國宅後巷等候，通行證與防寒毯已備妥。轉動黃銅鑰匙蓋下離職鋼印，立即出發。',
-      meta: '路線：第404號機房暗道 ➔ 北境鐵路維修橋',
+      meta: '路線：國宅 404B 後巷 ➔ 界河舊鐵路維修橋',
       btnStyle: 'crt-btn-solid',
       btnMain: '蓋下離職鋼印：連夜隨老周越境',
       btnSub: '長按確認放棄公民身分並離境',
@@ -5468,7 +5468,7 @@ renderNightWindowCanvas = function() {
       { tag: '🖥️ 中央監視塔頂層', text: '你不再需要坐在 404 號工位前逐條審查，如今整座塔樓的數百塊螢幕，都在替你一個人監視著這座沉默的城市。' }
     ],
     black_gold_tycoon: [
-      { tag: '🚢 自由港的匿名富商', text: '帶著在黑市與權貴之間周旋賺來的巨額資金，你買通第九港口的破冰船船長，在暴風雪夜悄然駛離了聯邦領海。' },
+      { tag: '🚢 自由港的匿名富商', text: '帶著在黑市與權貴之間周旋賺來的巨額資金，你買通第九不凍港的破冰船船長，在暴風雪夜悄然駛離了聯邦領海。' },
       { tag: '🏠 母親與妹妹小語', text: '在氣候溫暖的南方中立港市，你買下一棟帶花園的白色洋房，小語的氣喘再也沒有發作過，母親也在院子裡種滿了山茶花。' },
       { tag: '🧥 陳科長的暴怒', text: '發現機密帳本與大筆走私保證金不翼而飛後，陳科長下達了全境海捕文書，卻對早已更換新身分的你們無可奈何。' },
       { tag: '✉️ 留給王大姐的匿名匯票', text: '臨行前你在 402B 門縫裡塞了一隻裝滿聯邦硬幣與通用糧油配給券的鐵皮餅乾盒，沒有留下任何署名。' },
@@ -5540,10 +5540,10 @@ renderNightWindowCanvas = function() {
       hasStep1: false
     },
     black_gold_tycoon: {
-      sender: '發訊源：第九港口暗樁 // 破冰船「信天翁號」',
+      sender: '發訊源：第九不凍港暗樁 // 破冰船「信天翁號」',
       channel: '[加密海事頻道・離境倒數]',
       body: '走私保證金已全數入帳，家屬已登船進入底艙密室。銷毀工位檔案並立即撤離。',
-      meta: '航線：第九港口 ➔ 南方中立自由港',
+      meta: '航線：第九不凍港 ➔ 南方中立自由港',
       btnStyle: 'crt-btn-warn',
       btnMain: '啟動硬碟熔毀：攜款登船離境',
       btnSub: '長按確認抹除所有財務與戶籍軌跡',
@@ -5573,7 +5573,7 @@ renderNightWindowCanvas = function() {
       sender: '發訊源：中央監視塔 // 404 號終端排班系統',
       channel: '[常規結算・第八日續聘通知]',
       body: '七日試用期已平安度過，國宅 404B 租約自動續簽。按下指紋確認明日準時到崗。',
-      meta: '狀態：存活 // 明日班次 08:00 準時開啟',
+      meta: '狀態：存活 // 明日大夜班 23:00 準時上崗',
       btnStyle: 'crt-btn-solid',
       btnMain: '蓋下續聘指紋：迎接第八天的清晨',
       btnSub: '長按確認繼續平凡而艱難的日常',
@@ -7015,7 +7015,7 @@ renderNightWindowCanvas = function() {
     },
     {
       title: '第二幕：《晨星報》查封夜・燃燒的鉛字',
-      subtitle: '昨晚，你任職的獨立報社《晨星報》因試圖揭露配給黑幕遭特警查封；輪轉機被貼上封條，總編被押走，只有你因基層校對身分暫時留下一命。'
+      subtitle: '三天前深夜，你任職的獨立報社《晨星報》在印刷揭露配給黑幕與麵包長龍的特刊前夕遭真理部查封；輪轉機被貼上封條，總編沈默舟被內務部押入北境看守所，只有你因基層校對身分暫時留下一命。'
     },
     {
       title: '第三幕：國宅 404B・斷暖與見底的藥瓶',
@@ -7163,7 +7163,7 @@ renderNightWindowCanvas = function() {
       actTitles: ['第一幕：留下的黃銅鑰匙', '第二幕：暴雪夜的破冰船', '第三幕：南方洋房的山茶花'],
       captions: [
         '昏暗檯燈下，你將黑市金券與新護照裝進皮箱，並在 404B 桌上留下一枚黃銅鑰匙與留給鄰居王大姐的聯邦幣鐵盒。',
-        '第九港口的漆黑破冰貨輪鳴笛駛離碼頭，你裹緊大衣護著母親與小語站在船舷邊，看著探照燈在暴雪中漸漸遠去。',
+        '第九不凍港的漆黑破冰貨輪鳴笛駛離碼頭，你裹緊大衣護著母親與小語站在船舷邊，看著探照燈在暴雪中漸漸遠去。',
         '陽光燦爛的南方中立港市，白色洋房前盛開著紅色山茶花，母親在藤椅上微笑喝茶，小語抱著布偶在花園裡曬太陽。'
       ],
       theEnd: {
@@ -9312,7 +9312,7 @@ renderNightWindowCanvas = function() {
       }
       if (state.family.momHealth <= 0 || state.family.sisHealth <= 0 || state.family.foodLevel <= 0) return 'family_perished';
       if (state.harmony <= 0) return 'harmony_zero';
-      const E = (typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.endings) ? BALANCE_CONFIG.endings : { blackGoldMinBribes: 3, blackGoldMinCredits: 260, rebellionMinSignals: 10, loyalMinHarmony: 85, silentMinMoralAllowed: 3, silentMinHarmony: 40, silentMaxHarmony: 84 };
+      const E = (typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.endings) ? BALANCE_CONFIG.endings : { blackGoldMinBribes: 3, blackGoldMinCredits: 180, rebellionMinSignals: 10, loyalMinHarmony: 85, silentMinMoralAllowed: 3, silentMinHarmony: 40, silentMaxHarmony: 84 };
       if (state.totalBribesTaken >= E.blackGoldMinBribes) {
         return state.credits >= E.blackGoldMinCredits ? 'black_gold_tycoon' : 'harmony_zero';
       }
@@ -9487,7 +9487,7 @@ renderNightWindowCanvas = function() {
       author: '陳振華科長（內務部三處）',
       channel: '[特別審查組內部備忘]',
       text: '【督導提示】404 號工位注意：在這個零下二十度的冬天，廉價的同情心換不來第一區的暖氣與進口藥。',
-      dossier: { name: '陳振華', idCode: 'MIN-INT-0301', occupation: '內務部第三處特別審查組科長', status: '高階內部指令', note: '嚴禁塗銷或攔截長官內部訓示。' }
+      dossier: { name: '陳志遠', idCode: 'MIN-INT-0301', occupation: '內務部第三處特別審查組科長', status: '高階內部指令', note: '嚴禁塗銷或攔截長官內部訓示。' }
     },
     {
       type: 'safe',
@@ -9761,7 +9761,7 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  if (typeof handlePurge === 'function') {
+  if (typeof handlePurgeAction === 'function') {
     const _v710OrigPurge = handlePurge;
     handlePurge = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
@@ -9770,7 +9770,7 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  if (typeof handleArrest === 'function') {
+  if (typeof handleArrestAction === 'function') {
     const _v710OrigArrest = handleArrest;
     handleArrest = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
@@ -9779,7 +9779,7 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  if (typeof executeRewrite === 'function') {
+  if (typeof executeRewriteWithMode === 'function') {
     const _v710OrigRewrite = executeRewrite;
     executeRewrite = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
@@ -10113,7 +10113,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v8.30 導演剪輯版全系統升級：
+// v8.40 導演剪輯版全系統升級：
 // 1. 修復全部 7 項劇情因果鏈與欄位錯位（審查介面動態頭像、老周雙日追蹤、黑金門檻、Dev 快照鎖定）
 // 2. 補齊全 17 種結局（含不流血光復、戴罪立功、革命法庭、年輕鷹犬 XI、南方郵電所 XII、真結局 XIII）專屬高精細像素過場動畫
 // 3. 真結局 XIII【晨星破曉・雙星並輝】專屬雙星共振判決儀式與 4 幕史詩過場
@@ -11022,15 +11022,15 @@ renderNightWindowCanvas = function() {
       return _v810OrigEvalTop.apply(this, arguments);
     };
   }
-  if (typeof handlePurge === 'function') {
-    const _v810OrigPurge = handlePurge;
-    handlePurge = function() {
+  if (typeof handlePurgeAction === 'function') {
+    const _v810OrigPurge = handlePurgeAction;
+    handlePurgeAction = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
       recordSerialArcOutcome(pkt, 'purge');
       return _v810OrigPurge.apply(this, arguments);
     };
   }
-  if (typeof handleArrest === 'function') {
+  if (typeof handleArrestAction === 'function') {
     const _v810OrigArrest = handleArrest;
     handleArrest = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
@@ -11038,9 +11038,9 @@ renderNightWindowCanvas = function() {
       return _v810OrigArrest.apply(this, arguments);
     };
   }
-  if (typeof executeRewrite === 'function') {
-    const _v810OrigRewrite = executeRewrite;
-    executeRewrite = function() {
+  if (typeof executeRewriteWithMode === 'function') {
+    const _v810OrigRewrite = executeRewriteWithMode;
+    executeRewriteWithMode = function() {
       const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
       recordSerialArcOutcome(pkt, 'rewrite');
       return _v810OrigRewrite.apply(this, arguments);
@@ -11805,7 +11805,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v8.30 終極修正包：DEV 自動暫停、真結局 XIII 零回退鎖定與全系統動畫升級
+// v8.40 終極修正包：DEV 自動暫停、真結局 XIII 零回退鎖定與全系統動畫升級
 // =========================================================================
 (function initV830MasterFixes() {
   // 1. 註冊真結局 XIII 第七夜前夕預設與窗景氛圍，徹底切斷 winter_survivor 回退
@@ -11975,6 +11975,295 @@ renderNightWindowCanvas = function() {
         key = 'harmony_zero';
       }
       return _v830OrigOpenCinema.call(this, key, fromArchive);
+    };
+  }
+})();
+
+
+
+// =========================================================================
+// v8.40 全量劇情邏輯閉環與同主項目高階分支差異化演出引擎
+// =========================================================================
+(function initNeoAutoriaV840DirectorCut() {
+  // 1. 記錄單親離世具體原因（mom / sis / both）與誤捕無辜次數
+  if (typeof handleArrestAction === 'function') {
+    const _v840OrigArrest = handleArrestAction;
+    handleArrestAction = function() {
+      const pkt = (typeof getSelectedPacket === 'function') ? getSelectedPacket() : null;
+      const prevMistakes = (state.stats && state.stats.mistakeCount) || 0;
+      const res = _v840OrigArrest.apply(this, arguments);
+      const newMistakes = (state.stats && state.stats.mistakeCount) || 0;
+      if (pkt && newMistakes > prevMistakes) {
+        state._innocentArrestedCount = (state._innocentArrestedCount || 0) + 1;
+      }
+      if (pkt && pkt.dossier && pkt.dossier.idCode === 'WANTED-7702') {
+        state._scarfaceLiuArrested = true;
+      }
+      return res;
+    };
+  }
+
+  // 2. 刀疤劉（劉黑虎）白天若已被捕，夜晚黑市提示自動切換為副手暗線供貨，杜絕邏輯穿幫
+  if (typeof updateNightShopUI === 'function') {
+    const _v840OrigNightShop = updateNightShopUI;
+    updateNightShopUI = function() {
+      _v840OrigNightShop.apply(this, arguments);
+      if (state._scarfaceLiuArrested) {
+        const bribeEl = document.getElementById('bribe-offer-text');
+        if (bribeEl && bribeEl.textContent) {
+          bribeEl.textContent = bribeEl.textContent.replace('第 1 區商會', '劉黑虎殘餘副手與第 1 區商會');
+        }
+      }
+    };
+  }
+
+  // 3. 擴充 resolveDay7EndingKey：正常遊玩亦可自然進入高階分支並記錄精確分支識別碼
+  if (typeof resolveDay7EndingKey === 'function') {
+    const _v840OrigResolve = resolveDay7EndingKey;
+    resolveDay7EndingKey = function() {
+      const baseKey = _v840OrigResolve.apply(this, arguments);
+
+      // 判定單親離世細分
+      if (baseKey === 'family_perished' && state.family) {
+        const momDead = state.family.momHealth <= 0;
+        const sisDead = state.family.sisHealth <= 0;
+        if (momDead && !sisDead) state._familyPerishedCause = 'mom';
+        else if (sisDead && !momDead) state._familyPerishedCause = 'sis';
+        else state._familyPerishedCause = 'both';
+      }
+
+      // 判定革命法庭清算（濫捕無辜 >= 3 次或雙重背叛）
+      if (baseKey === 'harmony_zero') {
+        if ((state._innocentArrestedCount || 0) >= 3 || ((state.arrestedRebelCount || 0) >= 2 && (state.stats.rebelSignalsSent || 0) >= 8)) {
+          state._isTribunalLiquidation = true;
+        }
+      }
+
+      // 判定全城解放高階分支（不流血光復 vs 贖罪黎明）
+      if (baseKey === 'rebellion_victory') {
+        const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+        const arrestedTotal = state.totalArrestedAllDays || 0;
+        if (arrestedTotal === 0 && sig >= 12) {
+          state._rebellionSubBranch = 'bloodless';
+        } else if (arrestedTotal >= 2 && sig >= 14) {
+          state._rebellionSubBranch = 'redemption';
+        } else {
+          state._rebellionSubBranch = 'standard';
+        }
+      }
+
+      return baseKey;
+    };
+  }
+
+  // 4. 動態覆寫同主項目不同分支的標題、印章、正文與後日談，使其與常規路線截然不同
+  function getBranchEndingOverride(key) {
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const perishCause = state._familyPerishedCause || 'both';
+    const subReb = state._rebellionSubBranch || (sig >= 16 ? 'redemption' : (sig >= 14 ? 'bloodless' : 'standard'));
+
+    if (key === 'harmony_zero' && state._isTribunalLiquidation) {
+      return {
+        archiveHeader: '🏁 終局存檔 I-B // TRIBUNAL LIQUIDATION',
+        docCode: '🪪 檔案狀態 // #NA-404-771 [革命法庭公審・雙重背叛]',
+        docSubject: '對象：林默 ｜ 罪名：簽發無辜者逮捕令並投機倒戈',
+        title: '結局 I-B：【鐵幕清洗・革命法庭清算】',
+        body: '起義軍攻入中央監視塔後，在 404 號檔案櫃深處翻出了你親筆蓋印的紅色逮捕令存根。面對昔日被你親手送進看守所的工友與市民，革命特別法庭當庭宣判剝奪你的赦免資格，將你押入北境苦役營服刑贖罪。',
+        stamp: '【雙重背叛】',
+        stampColor: '#c77dff',
+        epilogueNotes: [
+          { tag: '⚖️ 特別法庭檔案室', text: '那疊蓋著你私人印鑑的逮捕存根被陳列在公審台前，成為歷史轉折中無法抹去的污點。' },
+          { tag: '⛓️ 鐵窗兩側的對視', text: '押解途中經過看守所鐵柵欄時，你與昔日被你誤捕的市民隔欄相望，彼此沉默無言。' }
+        ]
+      };
+    }
+
+    if (key === 'family_perished' && perishCause === 'mom') {
+      return {
+        archiveHeader: '🏁 終局存檔 II-B // CASE CLOSED [MOTHER]',
+        docCode: '🪪 檔案狀態 // #NA-404-771 [家屬部分註銷・獨撫幼妹]',
+        docSubject: '對象：母親（已故）、林小語（存活・重度氣喘）',
+        title: '結局 II-B：【寒夜永訣・孤雛寒夜】',
+        body: '母親把最後一塊無煙煤與配給黑麵包全留給了小語，自己卻在零下二十度的寒夜裡因風濕併發衰竭離世。你強忍悲痛將母親安葬在城西雪塚，白天戴上冷酷面具準時上工，深夜則守在爐火旁替小語一口口熬藥。',
+        stamp: '【孤雛寒夜】',
+        stampColor: '#48cae4',
+        epilogueNotes: [
+          { tag: '🧣 未織完的紅圍巾', text: '母親枕邊還留著半條剛起針的紅毛線圍巾與生鏽的針線盒，如今成了小語最貼身的護身符。' },
+          { tag: '🚪 402B 的暖湯', text: '王大姐得知噩耗後每天傍晚都會端來一碗熱小米粥，替你照看獨自在家的妹妹小語。' }
+        ]
+      };
+    }
+
+    if (key === 'family_perished' && perishCause === 'sis') {
+      return {
+        archiveHeader: '🏁 終局存檔 II-C // CASE CLOSED [SISTER]',
+        docCode: '🪪 檔案狀態 // #NA-404-771 [家屬部分註銷・幼妹亡故]',
+        docSubject: '對象：林小語（已故・急性呼吸衰竭）、母親（存活）',
+        title: '結局 II-C：【寒夜永訣・白髮送黑】',
+        body: '斷藥的寒夜裡，小語最終沒能熬過急性氣喘發作，在母親懷裡慢慢停止了呼吸。一夜白髮的母親終日緊抱著小語的舊布偶枯坐窗前；而你披上黑色大衣回到 404 號終端前，再也沒有放行過任何一絲溫度。',
+        stamp: '【白髮送黑】',
+        stampColor: '#94a3b8',
+        epilogueNotes: [
+          { tag: '🧸 窗台上的舊布偶', text: '母親把小語畫滿太陽的塗鴉本整齊疊在床頭，每天擦拭著那隻褪色的絨毛小熊。' },
+          { tag: '🖤 冰封的 404 終端', text: '此後你塗銷每一份求助通訊時連眉毛都不曾動一下，整個真理部都畏懼這位沉默的黑衣審查員。' }
+        ]
+      };
+    }
+
+    if (key === 'rebellion_victory' && subReb === 'bloodless') {
+      return {
+        archiveHeader: '🏁 終局存檔 III-B // BLOODLESS DAWN',
+        docCode: '🪪 檔案狀態 // #NA-404-771 [零誤捕・和平光復勳章]',
+        docSubject: '對象：林默、老周及全城和平請願市民',
+        title: '結局 III-B：【全城解放・零血黎明】',
+        body: '七天執勤期間你未曾誤捕過任何一名無辜市民，全城民心在暗號串聯下高度凝聚。第七日午夜廣播響起時，守衛監視塔的年輕士兵在市民歌聲與傳單感召下主動將步槍整齊放上雪地，新奧托里亞迎來了未流一滴血的和平黎明！',
+        stamp: '【零血黎明】',
+        stampColor: '#00f5d4',
+        epilogueNotes: [
+          { tag: '🕊️ 雪地上的步槍', text: '中央廣場沒有留下任何彈殼，士兵與市民圍坐在篝火旁交換熱茶與《晨星報》復刊號外。' },
+          { tag: '☀️ 陽光下的頭版', text: '《晨星報》復刊頭版以大字印著《零流血的黎明》，母親與小語在無高牆的街道上迎著朝陽漫步。' }
+        ]
+      };
+    }
+
+    if (key === 'rebellion_victory' && subReb === 'redemption') {
+      return {
+        archiveHeader: '🏁 終局存檔 III-C // ATONEMENT DAWN',
+        docCode: '🪪 檔案狀態 // #NA-404-771 [戴罪立功・贖罪重建者]',
+        docSubject: '對象：林默 ｜ 戰後職務：市政基礎設施重建志願隊員',
+        title: '結局 III-C：【全城解放・贖罪黎明】',
+        body: '儘管執勤初期你曾迫於壓力簽發過逮捕令，但在關鍵時刻你冒死連發高強度起義密電，並在特警破門前冒著高壓電火花親手拉斷監視塔主電源閘門。光復後你主動放棄一切榮譽頭銜，背起工具箱投入拆除高牆與重建家園的行列。',
+        stamp: '【戴罪立功】',
+        stampColor: '#f4a261',
+        epilogueNotes: [
+          { tag: '⚡ 焦黑的 404 主電閘', text: '那雙被高壓電弧灼傷的掌心，成為你洗刷過往罪責、換取工人糾察隊寬恕的最直接證明。' },
+          { tag: '🌱 高牆遺址的新芽', text: '春日融雪後，你與家人在昔日隔離牆的廢墟上種下第一排白樺樹苗，靜靜守護這座重生的城市。' }
+        ]
+      };
+    }
+
+    return null;
+  }
+
+  if (typeof triggerEnding === 'function') {
+    const _v840OrigTriggerEnding = triggerEnding;
+    triggerEnding = function(key) {
+      _v840OrigTriggerEnding.apply(this, arguments);
+      const ov = getBranchEndingOverride(key);
+      if (ov) {
+        const hdr = document.getElementById('ending-archive-header');
+        const codeEl = document.getElementById('ending-doc-code');
+        const subjEl = document.getElementById('ending-doc-subject');
+        const titleEl = document.getElementById('ending-title');
+        const bodyEl = document.getElementById('ending-body');
+        const stampEl = document.getElementById('ending-stamp');
+        if (hdr) hdr.textContent = ov.archiveHeader;
+        if (codeEl) codeEl.textContent = ov.docCode;
+        if (subjEl) subjEl.textContent = ov.docSubject;
+        if (titleEl) titleEl.textContent = ov.title;
+        if (bodyEl) bodyEl.textContent = ov.body;
+        if (stampEl) {
+          stampEl.textContent = ov.stamp;
+          stampEl.style.color = ov.stampColor;
+          stampEl.style.borderColor = ov.stampColor;
+        }
+      }
+    };
+  }
+
+  // 5. 強化高階分支 4 幕像素動畫（移除 act===3 回退攔截，讓第 4 幕定格也擁有獨立專屬構圖）
+  if (typeof renderEndingCinemaCanvas === 'function') {
+    const _v840OrigCinema = renderEndingCinemaCanvas;
+    renderEndingCinemaCanvas = function() {
+      const canvas = document.getElementById('ending-cinema-canvas');
+      if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+
+      const key = state.endingAnim.key || 'winter_survivor';
+      const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+      const perishCause = state._familyPerishedCause || 'both';
+      const subReb = state._rebellionSubBranch || (sig >= 16 ? 'redemption' : (sig >= 14 ? 'bloodless' : 'standard'));
+
+      const isTribunal = (key === 'harmony_zero' && Boolean(state._isTribunalLiquidation));
+      const isBloodless = (key === 'rebellion_victory' && subReb === 'bloodless');
+      const isRedemption = (key === 'rebellion_victory' && subReb === 'redemption');
+      const isMomOnly = (key === 'family_perished' && perishCause === 'mom');
+      const isSisOnly = (key === 'family_perished' && perishCause === 'sis');
+      const isCustomKey = ['young_hawk', 'southern_post', 'twin_stars_dawn'].includes(key);
+
+      // 若是第 4 幕定格（act === 3）且屬於高階分支，繪製專屬高解析度定格特寫，不再回退基礎版！
+      if (act === 3 && (isTribunal || isBloodless || isRedemption || isMomOnly || isSisOnly || isCustomKey)) {
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(canvas.width / 320, canvas.height / 190);
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, 320, 190);
+
+        if (isTribunal) {
+          ctx.fillStyle = '#0d0b14'; ctx.fillRect(0, 0, 320, 190);
+          ctx.fillStyle = '#241b35'; ctx.fillRect(46, 28, 228, 126);
+          ctx.strokeStyle = '#c77dff'; ctx.lineWidth = 2; ctx.strokeRect(46, 28, 228, 126);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(68, 44, 184, 10);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(68, 64, 92, 6);
+          // 斷裂的校對筆
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(112, 104, 42, 6);
+          ctx.fillRect(162, 108, 38, 6);
+        } else if (isMomOnly) {
+          ctx.fillStyle = '#0a1420'; ctx.fillRect(0, 0, 320, 190);
+          // 窗台、小白花與紅圍巾
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(64, 24, 192, 112);
+          ctx.fillStyle = '#334155'; ctx.fillRect(48, 136, 224, 16);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(88, 124, 56, 12);
+          ctx.fillStyle = '#52b788'; ctx.fillRect(198, 112, 3, 24);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(194, 106, 11, 8);
+        } else if (isSisOnly) {
+          ctx.fillStyle = '#0b0e14'; ctx.fillRect(0, 0, 320, 190);
+          // 靜止的塗鴉本與舊布偶
+          ctx.fillStyle = '#27272a'; ctx.fillRect(52, 118, 216, 36);
+          ctx.fillStyle = '#fef3c7'; ctx.fillRect(84, 94, 68, 24);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(108, 100, 14, 12);
+          ctx.fillStyle = '#b45309'; ctx.fillRect(184, 86, 26, 32);
+        } else if (isBloodless) {
+          ctx.fillStyle = '#072227'; ctx.fillRect(0, 0, 320, 190);
+          // 陽光下的《晨星報》頭版《零流血的黎明》
+          ctx.fillStyle = '#fef9c3'; ctx.fillRect(72, 22, 176, 136);
+          ctx.fillStyle = '#0d9488'; ctx.fillRect(86, 34, 148, 16);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(86, 60, 148, 8);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(86, 78, 66, 62);
+          ctx.fillStyle = '#475569'; ctx.fillRect(162, 78, 72, 6);
+          ctx.fillRect(162, 92, 72, 6);
+          ctx.fillRect(162, 106, 72, 6);
+        } else if (isRedemption) {
+          ctx.fillStyle = '#1c120c'; ctx.fillRect(0, 0, 320, 190);
+          // 夕陽下掛在老牆上的破損腳鐐與新樹苗
+          ctx.fillStyle = '#fb923c'; ctx.fillRect(0, 0, 320, 118);
+          ctx.fillStyle = '#57534e'; ctx.fillRect(0, 118, 320, 72);
+          ctx.fillStyle = '#78716c'; ctx.fillRect(58, 56, 64, 62);
+          ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(90, 82, 12, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#15803d'; ctx.fillRect(204, 84, 4, 34);
+          ctx.fillStyle = '#4ade80'; ctx.fillRect(194, 72, 24, 16);
+        } else if (key === 'twin_stars_dawn') {
+          ctx.fillStyle = '#081226'; ctx.fillRect(0, 0, 320, 190);
+          // 雙星交會破曉天際與萬家燈火
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(148, 34, 10, 10);
+          ctx.fillStyle = '#00f5d4'; ctx.fillRect(166, 40, 8, 8);
+          for (let i = 0; i < 12; i++) {
+            const bh = 44 + ((i * 23) % 48);
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(i * 28, 168 - bh, 24, bh);
+            ctx.fillStyle = '#fde047'; ctx.fillRect(i * 28 + 6, 176 - bh, 4, 4);
+            ctx.fillRect(i * 28 + 14, 184 - bh, 4, 4);
+          }
+        } else {
+          ctx.restore();
+          return _v840OrigCinema.apply(this, arguments);
+        }
+
+        ctx.restore();
+        return;
+      }
+
+      return _v840OrigCinema.apply(this, arguments);
     };
   }
 })();
