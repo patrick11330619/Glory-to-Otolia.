@@ -293,15 +293,25 @@ function scrollToTopInstant() {
 function showToast(msg, type = 'normal') {
   const container = document.getElementById('toast-container');
   if (!container) return;
+  // 若已有相同文字提示則直接更新不重複堆疊，且全螢幕最多同時保留 2 條提示
+  const existing = Array.from(container.children);
+  for (const child of existing) {
+    if (child.textContent === msg) {
+      child.remove();
+    }
+  }
+  while (container.children.length >= 2) {
+    container.firstElementChild.remove();
+  }
   const el = document.createElement('div');
   el.className = `crt-toast ${type}`;
   el.textContent = msg;
   container.appendChild(el);
   setTimeout(() => {
     el.style.opacity = '0';
-    el.style.transition = 'opacity 0.25s';
-    setTimeout(() => el.remove(), 260);
-  }, 2600);
+    el.style.transition = 'opacity 0.2s';
+    setTimeout(() => el.remove(), 210);
+  }, 1850);
 }
 
 function recordKeyDecision(text) {
@@ -5687,10 +5697,16 @@ renderNightWindowCanvas = function() {
       if (tag.includes('母親') || tag.includes('小語') || tag.includes('404B')) {
         let calibratedText = text;
         if (endingKey !== 'family_perished') {
-          if (avgFam < 42) {
-            calibratedText += '（由於過去七天物資極度匱乏，母親的風濕與小語的氣喘仍留下嚴重病根，往後仍需漫長而艱辛的調養。）';
-          } else if (avgFam >= 78) {
-            calibratedText += '（得益於你在七天嚴冬裡不惜代價購回的煤塊、肉罐頭與進口藥劑，母女倆的氣色明顯紅潤許多，總算熬過了最致命的寒潮。）';
+          const daysWorked = Math.max(1, state.day || 1);
+          const boughtAnySupply = (state.family && (state.family.coalBought || state.family.medsBought || state.family.meatBought)) || (state._totalSuppliesBought > 0);
+          if (daysWorked <= 2 && !boughtAnySupply) {
+            calibratedText += `（由於你在執勤第 ${daysWorked} 日便突遭變故、尚未及為家裡添購過冬物資，母女倆只能靠鄰居暗中接濟的薄粥與舊棉被苦苦支撐。）`;
+          } else if (avgFam < 42) {
+            calibratedText += `（由於這 ${daysWorked} 天裡物資極度匱乏，母親的風濕與小語的氣喘仍留下嚴重病根，往後仍需漫長而艱辛的調養。）`;
+          } else if (avgFam >= 78 && boughtAnySupply) {
+            calibratedText += `（得益於你在這 ${daysWorked} 天嚴冬裡不惜代價購回的煤塊、肉罐頭與進口藥劑，母女倆的氣色明顯紅潤許多，總算熬過了最致命的寒潮。）`;
+          } else {
+            calibratedText += `（經歷這 ${daysWorked} 天的動盪後，母女倆依靠有限的配給與鄰里互助勉強穩住了病情。）`;
           }
         }
         finalCards.push({ tag, text: calibratedText });
@@ -6150,9 +6166,9 @@ renderNightWindowCanvas = function() {
 
   // 放行安全市民封包時，排程一則溫暖的「後續回信」；若在督察監看期放行道德/違規封包則抓現行
   const CITIZEN_ECHO_REPLIES = [
-    { sender: '陳小雅 (第4區紡織廠)', channel: '市民私信', text: '【已讀回信】爸剛到廠門口了，熱飯還溫著！謝謝你剛剛放過那條訊息，祝好人平安。' },
-    { sender: '李伯伯 (舊城區鍋爐房)', channel: '鄰里頻道', text: '【已讀回信】多虧剛才那條通知及時送到，三棟樓的老人今晚都領到備用煤塊了！' },
-    { sender: '周醫師 (第七平民診所)', channel: '醫療聯絡', text: '【已讀回信】退燒藥已經順利送到發燒孩子手裡了，感謝終端機那頭願意網開一面的人。' }
+    { type: 'safe', author: '陳小雅 (第4區紡織廠)', channel: '市民私信', text: '【已讀回信】爸剛到廠門口了，熱飯還溫著！謝謝你剛剛放過那條訊息，祝好人平安。' },
+    { type: 'safe', author: '李伯伯 (舊城區鍋爐房)', channel: '鄰里頻道', text: '【已讀回信】多虧剛才那條通知及時送到，三棟樓的老人今晚都領到備用煤塊了！' },
+    { type: 'safe', author: '周醫師 (第七平民診所)', channel: '醫療聯絡', text: '【已讀回信】退燒藥已經順利送到發燒孩子手裡了，感謝終端機那頭願意網開一面的人。' }
   ];
 
   if (typeof evaluatePacketCrossedTop === 'function') {
@@ -6339,7 +6355,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.40 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
+// v6.50 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
 // =========================================================================
 (function initV630CinemaEngine() {
   const twTimers = { cutscene: null, ending: null };
@@ -7693,7 +7709,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.40 全流程敘事沉浸升級、12結局專屬指紋儀式、封包佇列防下滑與新手防漏看系統
+// v6.50 全流程敘事沉浸升級、12結局專屬指紋儀式、封包佇列防下滑與新手防漏看系統
 // =========================================================================
 (function initV640FullPolish() {
   // -----------------------------------------------------------------------
@@ -8171,5 +8187,129 @@ renderNightWindowCanvas = function() {
       ctx.fillRect(5, 5, w - 10, 3);
       ctx.fillRect(5, h - 8, w - 10, 3);
     }
+  };
+})();
+
+
+// =========================================================================
+// v6.50 物資購買累計追蹤 & 開發者模式結局完整行為自動模擬器
+// =========================================================================
+(function initV650DevSimulatorAndFixes() {
+  // 追蹤玩家實際購買過的物資次數，避免第 1 天未買物資卻出現「購回煤塊」結算文字
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (['btn-buy-coal', 'btn-buy-meds', 'btn-buy-meat'].includes(btn.id)) {
+      state._totalSuppliesBought = (state._totalSuppliesBought || 0) + 1;
+    }
+  });
+
+  // 覆寫 enterDevNightBeforeEnding：為全部 12 種結局自動模擬出完整、合理且具戲劇性的「七日每一項關鍵選擇紀錄」
+  const _v640EnterDevEnding = enterDevNightBeforeEnding;
+  enterDevNightBeforeEnding = function(endingKey) {
+    _v640EnterDevEnding(endingKey);
+
+    const extraPresets = {
+      border_ferryman: { harmony: 52, rebel: 5, credits: 145, mom: 80, sis: 82, arrested: 1, moral: 3, bribes: 0 },
+      young_hawk: { harmony: 92, rebel: 0, credits: 190, mom: 76, sis: 78, arrested: 6, moral: 0, bribes: 1 },
+      southern_post: { harmony: 68, rebel: 1, credits: 135, mom: 84, sis: 86, arrested: 1, moral: 2, bribes: 0 },
+      silent_watchman: { harmony: 66, rebel: 1, credits: 110, mom: 80, sis: 82, arrested: 0, moral: 4, bribes: 0 },
+      truth_martyr: { harmony: 16, rebel: 6, credits: 65, mom: 72, sis: 74, arrested: 0, moral: 5, bribes: 0 }
+    };
+    const ep = extraPresets[endingKey];
+    if (ep) {
+      state.harmony = ep.harmony;
+      state.stats.rebelSignalsSent = ep.rebel;
+      state.credits = ep.credits;
+      state.family.momHealth = ep.mom;
+      state.family.sisHealth = ep.sis;
+      state.totalArrestedAllDays = ep.arrested;
+      state.moralAllowedCount = ep.moral;
+      state.totalBribesTaken = ep.bribes;
+    }
+
+    const simulatedLogsByEnding = {
+      harmony_zero: [
+        '第 1 日：放行了舊城區工人訴苦的求救貼文（和諧 -4%）。',
+        '第 2 日：高官視察期間漏刪兩條「麵包減半」異常雜訊，遭督察室記過。',
+        '第 3 日：網開一面放行黑市氣喘藥商與地下聯絡暗號。',
+        '第 4 日：連續放行罷工傳單，終端和諧指數跌破 0% 警戒紅線。'
+      ],
+      family_perished: [
+        '第 1 日：薪資僅夠繳納國宅基礎配給費，未能購買取暖煤塊。',
+        '第 2 日：拒絕了走私商人的黑金賄賂，堅持清白卻無力支付進口噴霧。',
+        '第 3 日：寒潮夜裡國宅 404B 斷暖，母親風濕惡化、小語氣喘急發。',
+        '第 4 日：醫療警報響起，因帳戶餘額不足錯過黃金搶救時間。'
+      ],
+      rebellion_victory: [
+        '第 1 日：利用「竄改通稿」功能暗中植入第一枚《晨星報》藏頭暗碼。',
+        '第 2 日：放行尋子老母親啟事，並為地下維修工老周掩護電纜頻段。',
+        '第 4 日：將晚班省下的 ₡40 聯邦幣秘密轉帳資助「火花節點」起義軍。',
+        '第 6 日：破譯並放行第一區權貴私吞救災糧的完整帳本底片。',
+        '第 7 日：在最終廣播倒數中引爆全城 12 座轉播塔，熔斷電子腳鐐！'
+      ],
+      truth_martyr: [
+        '第 2 日：核查卷宗時發現工廠塌方掩蓋真相，選擇保留原始證詞放行。',
+        '第 4 日：多次放行地下記者揭露黑幕的加密底片（起義信號累積達標）。',
+        '第 6 日：冒著和諧度暴跌風險，將內務部秘檔轉發至平民公共頻道。',
+        '第 7 日：在特警電焊切割防爆門的最後 180 秒內鎖死全頻段廣播！'
+      ],
+      loyal_director: [
+        '第 1 日：精準塗銷全部 11 條違禁雜訊，首日即獲內務部全額績效獎金。',
+        '第 2 日：高官視察期間零失誤，並主動檢舉 403 號工位同僚的私下牢騷。',
+        '第 4 日：當場拒絕並舉報走私商人的黑金賄賂，獲頒銀質忠誠勳章。',
+        '第 6 日：連續簽發 5 張通緝逮捕令，終端和諧度長期維持 95% 以上。',
+        '第 7 日：通過最高忠誠度背調，獲晉升為中央監視塔總局副局長。'
+      ],
+      black_gold_tycoon: [
+        '第 2 日：收下第 9 港口走私商的 ₡65 封口費，放行一批未檢驗貨櫃。',
+        '第 3 日：為母親購齊頂級取暖煤塊與進口氣喘噴霧，國宅 404B 溫暖如春。',
+        '第 5 日：利用職務之便替黑市商會抹除離岸資金流向紀錄，獲利 ₡120。',
+        '第 7 日：帳戶累積超過 ₡260，透過黑市船長購得中立港偽造通行證。'
+      ],
+      double_agent_ghost: [
+        '第 1 日：白天嚴格執行違禁詞塗銷，維持高和諧度麻痺督察室。',
+        '第 3 日：暗中利用「藏頭暗碼」與「高官豁免權」雙向傳遞反抗軍密電。',
+        '第 5 日：在內務部突擊審計中完美偽造日誌，同時保全了地下聯絡線。',
+        '第 7 日：同時掌握最高權限密鑰與暗網後門，化身無影雙面幽靈。'
+      ],
+      silent_watchman: [
+        '第 1 日：立下底線——絕不為賺取賞金而簽發任何一張無辜逮捕令。',
+        '第 2 日：放行尋子老母親與飢餓家庭的求助訊息，寧可自掏腰包補貼扣薪。',
+        '第 5 日：堅持在規則縫隙中庇護平民，累計七日保持「0 誤捕」紀錄。',
+        '第 7 日：婉拒總局留任，申請調往極北第七氣象觀測站守望餘生。'
+      ],
+      winter_survivor: [
+        '第 1 日：謹慎平衡塗銷與放行節奏，領取首日薪資購回取暖煤塊。',
+        '第 3 日：在黑市折扣日為妹妹小語搶購到兩支進口氣喘噴霧。',
+        '第 5 日：頂住高官視察壓力，未捲入激進起義也未濫捕無辜市民。',
+        '第 7 日：一家三口平安撐過 1984 最嚴酷的臘月寒冬，迎來第八日清晨。'
+      ],
+      border_ferryman: [
+        '第 2 日：在通訊流中識別出電信局維修工老周的暗號並予以放行。',
+        '第 4 日：協助界河地下電纜掩護三批受迫害學者撤往邊境。',
+        '第 6 日：婉拒內務部晉升調令，暗中準備全家撤離路線圖。',
+        '第 7 日：在界河夜霧中切斷電子腳鐐訊號，於對岸開起一間舊無線電鋪。'
+      ],
+      young_hawk: [
+        '第 1 日：以極高效率完成審查並主動追查戶籍 IP 矛盾，連捕兩名嫌犯。',
+        '第 3 日：親手簽發對前《晨星報》排版同事的逮捕令，換取第一區配給券。',
+        '第 5 日：對所有平民求助訊息一律鐵面塗銷，和諧度飆升至 92%。',
+        '第 7 日：以純金鋼筆簽署《晨星報》主編認罪書，正式入住第一區高級公寓。'
+      ],
+      southern_post: [
+        '第 2 日：在一次無傷大雅的詩歌散文放行中，展現出對文字的溫柔克制。',
+        '第 4 日：細心照料母親風濕與小語氣喘，兩人健康度始終維持在 80% 以上。',
+        '第 6 日：遞交遠離首都監視塔的基層郵電所平調申請。',
+        '第 7 日：帶着母親與小語登上開往南方南溪鎮的早班列車，告別永冬。'
+      ]
+    };
+
+    state.decisionLog = (simulatedLogsByEnding[endingKey] || simulatedLogsByEnding.winter_survivor).slice();
+    state._totalSuppliesBought = (endingKey === 'family_perished') ? 0 : 4;
+    state.stats.safeAllowedCount = 18;
+    state.stats.purgedCount = 24;
+    state.stats.rewrittenCount = (endingKey === 'rebellion_victory' || endingKey === 'double_agent_ghost') ? 6 : 2;
+    state.stats.arrestedCount = state.totalArrestedAllDays;
   };
 })();

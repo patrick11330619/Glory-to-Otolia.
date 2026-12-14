@@ -1767,3 +1767,53 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 #ending-screen.mood-regime { border-color: #ff4d4d; box-shadow: inset 0 0 28px rgba(255, 77, 77, 0.16); }
 #ending-screen.mood-tragic { border-color: #7ea8be; box-shadow: inset 0 0 28px rgba(126, 168, 190, 0.15); }
 #ending-screen.mood-hope { border-color: #66e0ff; box-shadow: inset 0 0 28px rgba(102, 224, 255, 0.14); }
+
+
+/* ==================== v6.50 手機動畫字幕分離排版與提示單行置頂防遮擋 ==================== */
+@media (max-width: 720px) {
+  .cinema-viewport-frame {
+    aspect-ratio: auto !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #020604 !important;
+  }
+
+  .cinema-viewport-frame canvas {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 9.5;
+    object-fit: contain !important;
+    flex-shrink: 0;
+  }
+
+  /* 手機端把字幕移出畫布下方獨立區塊，徹底不遮擋任何動畫角色與場景 */
+  .cinema-overlay-caption {
+    position: static !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    background: rgba(2, 10, 5, 0.96) !important;
+    border-top: 1px solid var(--crt-border);
+    padding: 9px 11px !important;
+    min-height: 78px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+}
+
+/* 提示通知改為單行緊湊條，最多同時顯示 1~2 條，絕不堆疊遮擋封包流 */
+#toast-container {
+  top: 6px !important;
+  max-height: 68px;
+  overflow: hidden;
+  gap: 3px !important;
+}
+
+.crt-toast {
+  padding: 4px 9px !important;
+  font-size: 0.72rem !important;
+  line-height: 1.32 !important;
+}
