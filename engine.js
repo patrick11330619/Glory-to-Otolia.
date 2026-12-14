@@ -240,11 +240,11 @@ function saveUnlockedEnding(key) {
 function updateArchiveBadges() {
   const count = state.unlockedEndings.length;
   const bootBadge = document.getElementById('boot-archive-badge');
-  if (bootBadge) bootBadge.textContent = `終局圖鑑 ${count}/9`;
+  if (bootBadge) bootBadge.textContent = `終局圖鑑 ${count}/12`;
   const endBadge = document.getElementById('ending-archive-count');
-  if (endBadge) endBadge.textContent = `${count}/9`;
+  if (endBadge) endBadge.textContent = `${count}/12`;
   const modalProg = document.getElementById('modal-archive-prog');
-  if (modalProg) modalProg.textContent = `${count}/9`;
+  if (modalProg) modalProg.textContent = `${count}/12`;
 }
 
 function openArchiveModal() {
@@ -2375,7 +2375,7 @@ function enterFinalVerdictStage(endingKey) {
     step1Btn.classList.add('hidden');
     state.verdict.step1Done = true;
     mainBtn.disabled = false;
-    document.getElementById('verdict-ritual-hint').textContent = '▼ 請按住下方指紋感應器 2.2 秒完成生物辨識 ▼';
+    document.getElementById('verdict-ritual-hint').textContent = '▼ 請按住下方黃銅機要鑰匙與鋼印 2.2 秒完成簽署 ▼';
   }
 
   playAlarmSound();
@@ -2393,7 +2393,7 @@ function updateBiometricHoldVisuals() {
   mainBtn.classList.toggle('scanning', state.verdict.isHolding && !mainBtn.disabled);
   if (subEl) {
     subEl.textContent = state.verdict.isHolding
-      ? `生物指紋校驗中... 請勿鬆手 (${pct}%)`
+      ? `機要鋼印壓印校驗中... 請勿鬆手 (${pct}%)`
       : `${cfg.btnSub} (${pct}%)`;
   }
 }
@@ -2414,7 +2414,7 @@ function cancelBiometricHold() {
     state.verdict.holdProgress = 0;
     state.verdict.lastScanBeepStep = 0;
     playAlarmSound();
-    showToast('⚠️ 生物特徵校驗中斷！請按住指紋感應器不放直至 100%', 'warn');
+    showToast('⚠️ 機要鋼印按壓中斷！請按住鑰匙與鋼印不放直至 100%', 'warn');
   }
   updateBiometricHoldVisuals();
 }
@@ -4505,14 +4505,15 @@ renderNightWindowCanvas = function() {
 
 
 // ============================================================================
-// v5.40 手機教學排版修復 ＋ 網管終端演出 ＋ 冷戰去科幻化 ＋ 3位新人物與提前可選結局
+// v5.40 新手教學去雜亂與手機修復 ＋ 網管終端演出 ＋ 冷戰去科幻化 ＋ 3位新人物與提前可選結局
 // ============================================================================
 (function initV540Upgrade() {
+  // 1. 註冊 3 個新結局資料（10. 邊境擺渡人 / 11. 體制的年輕鷹犬 / 12. 南方郵電所）
   if (typeof ENDING_ARCHIVE_META !== 'undefined' && !ENDING_ARCHIVE_META.some(m => m.key === 'border_ferryman')) {
     ENDING_ARCHIVE_META.push(
-      { key: 'border_ferryman', num: 'X', name: '邊境擺渡人', tag: '第5夜可選・老周路線' },
-      { key: 'young_hawk', num: 'XI', name: '體制的年輕鷹犬', tag: '第4夜可選・陳科長路線' },
-      { key: 'southern_post', num: 'XII', name: '南方郵電所', tag: '第5夜可選・王大姐路線' }
+      { key: 'border_ferryman', num: 'X', name: '邊境擺渡人', hint: '第5夜可選：暗助起義(信號≥3)且未抓捕反抗軍，接受老周越境接應。' },
+      { key: 'young_hawk', num: 'XI', name: '體制的年輕鷹犬', hint: '第4夜可選：高和諧(≥78%)、零受賄且積極逮捕(≥2)，接受陳科長偽證招攬。' },
+      { key: 'southern_post', num: 'XII', name: '南方郵電所', hint: '第5夜可選：多次道德放行(≥2)且維持基本和諧(≥45%)，接受王大姐南下調職信。' }
     );
   }
 
@@ -4520,6 +4521,7 @@ renderNightWindowCanvas = function() {
     ENDINGS_DATA.border_ferryman = {
       archiveHeader: '🏁 終局存檔 X // BORDER CROSSING',
       docCode: '🪪 檔案狀態 // #NA-404-771 [邊境失蹤]',
+      docSubject: '對象：林默、母親、林小語 ｜ 協同人員：老周（原電信局維修工）',
       title: '結局 X：【邊境擺渡人】',
       stamp: '【越境脫離】',
       stampColor: '#66e0ff',
@@ -4541,6 +4543,7 @@ renderNightWindowCanvas = function() {
     ENDINGS_DATA.young_hawk = {
       archiveHeader: '🏁 終局存檔 XI // FIRST DISTRICT PROMOTION',
       docCode: '🪪 檔案狀態 // #NA-404-771 [特調處升遷]',
+      docSubject: '對象：林默（内務部第三處特別審查組副組長）',
       title: '結局 XI：【體制的年輕鷹犬】',
       stamp: '【特調晉升】',
       stampColor: '#ffd700',
@@ -4562,6 +4565,7 @@ renderNightWindowCanvas = function() {
     ENDINGS_DATA.southern_post = {
       archiveHeader: '🏁 終局存檔 XII // SOUTHERN TOWNSHIP POST',
       docCode: '🪪 檔案狀態 // #NA-404-771 [平調離任]',
+      docSubject: '對象：林默（南溪鎮郵電所分揀員） ｜ 擔保人：王大姐',
       title: '結局 XII：【南方郵電所】',
       stamp: '【平調南下】',
       stampColor: '#7dff9b',
@@ -4585,7 +4589,7 @@ renderNightWindowCanvas = function() {
     VERDICT_CONFIGS.border_ferryman = {
       sender: '發訊源：老周的舊維修卡車 // 界河暗道',
       channel: '[加密短波・越境接應]',
-      body: '老周已發動卡車在國宅後巷等候，通行證與防寒毯已備妥。轉動黃銅鑰匙蓋下離職印章，立即出發。',
+      body: '老周已發動卡車在國宅後巷等候，通行證與防寒毯已備妥。轉動黃銅鑰匙蓋下離職鋼印，立即出發。',
       meta: '路線：第404號機房暗道 ➔ 北境鐵路維修橋',
       btnStyle: 'crt-btn-solid',
       btnMain: '蓋下離職鋼印：連夜隨老周越境',
@@ -4664,21 +4668,29 @@ renderNightWindowCanvas = function() {
     }
   };
 
-  // 去科幻化終局鋼印提示文案
-  const _v540OrigUpdateBio = updateBiometricHoldVisuals;
-  updateBiometricHoldVisuals = function() {
-    _v540OrigUpdateBio();
-    const subEl = document.getElementById('verdict-btn-sub');
-    const cfg = VERDICT_CONFIGS[state.verdict.endingKey] || VERDICT_CONFIGS.winter_survivor;
-    const pct = Math.min(100, Math.round(state.verdict.holdProgress));
-    if (subEl) {
-      subEl.textContent = state.verdict.isHolding
-        ? `機要鋼印加壓簽署中... 請勿鬆手 (${pct}%)`
-        : `${cfg.btnSub} (${pct}%)`;
-    }
-  };
+  // 4. 擴充 DEV 前一夜預覽支援 12 結局
+  if (typeof FINAL_EVE_PRESETS !== 'undefined') {
+    FINAL_EVE_PRESETS.border_ferryman = {
+      title: '🚛 第五日深夜 23:40 // 國宅後巷的舊維修卡車',
+      desc: '老周已熄火停在後巷雪地裡，手持電信局舊通行證與邊防換崗表，隨時準備帶你們全家穿越界河。',
+      windowMood: 'border_truck',
+      note: '🚛 窗外後巷閃過三長兩短的手電筒暗號——那是老周的接應信號！'
+    };
+    FINAL_EVE_PRESETS.young_hawk = {
+      title: '✒️ 第四日深夜 23:30 // 內務部特調處委任狀',
+      desc: '陳科長將鋼筆與《晨星報》主編的偽造認罪書推到你面前，第一區幹部住宅的鑰匙就在一旁。',
+      windowMood: 'hawk_coat',
+      note: '🧥 桌上放著一盒第一區特供白麵包與進口氣喘噴霧，只差你落筆簽字。'
+    };
+    FINAL_EVE_PRESETS.southern_post = {
+      title: '🎫 第五日深夜 23:20 // 南方鄉鎮郵電所平調信',
+      desc: '王大姐託人辦妥了南方產糧區郵電所的調職手續與三張火車票，明早就能離開這座冰冷的監視之城。',
+      windowMood: 'south_train',
+      note: '🎫 母親已經把舊毛毯與小語的噴霧裝進了帆布包，靜靜等著你的決定。'
+    };
+  }
 
-  // 4. 提前結局雙選項抉擇視窗（允許玩家自主選擇「立即觸發結局」或「婉拒並繼續遊戲」）
+  // 5. 提前結局雙選項抉擇視窗（允許玩家自主選擇「立即觸發結局」或「婉拒並繼續遊戲」）
   function showOptionalEarlyEndingChoice({ headerTag, title, desc, acceptLabel, declineLabel, endingKey, onDecline }) {
     const overlay = document.getElementById('morning-press-overlay');
     const dayLabel = document.getElementById('press-day-label');
@@ -4687,15 +4699,15 @@ renderNightWindowCanvas = function() {
     const defaultBtn = document.getElementById('btn-dismiss-press');
     if (!overlay || !defaultBtn) return;
 
-    const oldRow = document.getElementById('early-ending-choice-row');
-    if (oldRow) oldRow.remove();
-
     dayLabel.textContent = headerTag;
     mainEl.textContent = title;
     subEl.innerHTML = `${desc}<div style="margin-top:8px; color:var(--crt-warn); font-size:0.72rem;">※ 提示：選擇第一項將立即進入該人物專屬結局；若想挑戰第 7 日主線結局，可選擇婉拒並繼續執勤。</div>`;
     defaultBtn.classList.add('hidden');
 
     const box = defaultBtn.parentElement;
+    const oldRow = document.getElementById('early-ending-choice-row');
+    if (oldRow) oldRow.remove();
+
     const choiceRow = document.createElement('div');
     choiceRow.id = 'early-ending-choice-row';
     choiceRow.style.cssText = 'display:flex; flex-direction:column; gap:6px; margin-top:6px;';
@@ -4734,12 +4746,13 @@ renderNightWindowCanvas = function() {
     playChord([330, 392], 0.25, 'triangle');
   }
 
-  // 5. 在第 4 夜與第 5 夜結算開啟時，依玩家表現觸發陳科長、老周、王大姐的提前結局抉擇
+  // 6. 在第 4 夜與第 5 夜結算開啟時，依玩家表現觸發陳科長、老周、王大姐的提前結局抉擇
   const _v540OrigEndShift = endShiftAndOpenNightShop;
   endShiftAndOpenNightShop = function() {
     _v540OrigEndShift();
     if (state.devLockedEndingKey) return;
 
+    // 第 4 天夜：陳科長招攬（條件：和諧度 >= 78 且 0 受賄 且 累計逮捕 >= 2）
     if (state.day === 4 && !state.v540ChenTriggered && state.harmony >= 78 && state.totalBribesTaken === 0 && state.totalArrestedAllDays >= 2) {
       state.v540ChenTriggered = true;
       setTimeout(() => {
@@ -4761,6 +4774,7 @@ renderNightWindowCanvas = function() {
       return;
     }
 
+    // 第 5 天夜：老周偷渡接應（條件：起義信號 >= 3 且 未抓捕過反抗軍）
     if (state.day === 5 && !state.v540ZhouTriggered && state.stats.rebelSignalsSent >= 3 && (state.arrestedRebelCount || 0) === 0) {
       state.v540ZhouTriggered = true;
       setTimeout(() => {
@@ -4782,6 +4796,7 @@ renderNightWindowCanvas = function() {
       return;
     }
 
+    // 第 5 天夜：王大姐南方調職信（條件：道德放行 >= 2 且 和諧度 >= 45）
     if (state.day === 5 && !state.v540WangTriggered && state.moralAllowedCount >= 2 && state.harmony >= 45) {
       state.v540WangTriggered = true;
       setTimeout(() => {
@@ -4802,4 +4817,6 @@ renderNightWindowCanvas = function() {
       }, 450);
     }
   };
+
+  updateArchiveBadges();
 })();

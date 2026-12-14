@@ -1206,44 +1206,79 @@ body {
 }
 
 
-/* ==================== v5.40 手機端新手教學修復 ＋ 網管冷戰終端演出 ==================== */
+/* ==================== v5.40 新手教學去雜亂聚光燈 ＋ 手機排版修復 ＋ 網管冷戰演出 ==================== */
+/* 教學進行時，淡化非當前操作區（頂部6鍵列、四格儀表板、外景小窗、底部社論欄），讓視線100%聚焦 */
+#game-workstation.tut-focus-active .top-action-pills,
+#game-workstation.tut-focus-active .stats-four-grid,
+#game-workstation.tut-focus-active .outside-view-box,
+#game-workstation.tut-focus-active #bottom-manual-bar {
+  opacity: 0.24 !important;
+  filter: grayscale(0.75);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* 教學時隱藏封包卡片內多餘的長條貼身浮標（改由頂部精簡教練卡與目標按鈕邊框引導，大幅減少畫面雜亂） */
+#game-workstation.tut-focus-active .tut-inline-callout {
+  display: none !important;
+}
+
+/* 教學時未輪到的指令按鈕淡化，只突顯當前要按的那顆 */
+#game-workstation.tut-focus-active .stamp-action-btn:not(.tut-spotlight) {
+  opacity: 0.35;
+}
+
+/* 精簡教練指令卡結構 */
+#tutorial-hud-banner.tut-command-card {
+  padding: 7px 10px !important;
+}
+#tutorial-hud-banner #tut-progress-dots {
+  margin: 4px 0 !important;
+}
+#tutorial-hud-banner .tut-action-text {
+  font-size: 0.85rem;
+  line-height: 1.42;
+}
+
 @media (max-width: 540px) {
   #tutorial-hud-banner.tut-command-card {
-    padding: 6px 8px !important;
+    padding: 5px 8px !important;
   }
   #tutorial-hud-banner .tut-badge {
-    font-size: 0.68rem;
-    padding: 1px 6px;
+    font-size: 0.66rem;
+    padding: 1px 5px;
   }
   #tutorial-hud-banner .tut-title {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
   #tutorial-hud-banner #tut-progress-dots {
-    margin: 4px 0 !important;
+    margin: 3px 0 !important;
     gap: 3px !important;
   }
   #tutorial-hud-banner .tut-action-text {
-    font-size: 0.78rem;
-    line-height: 1.38;
+    font-size: 0.76rem;
+    line-height: 1.35;
   }
   #game-workstation.tut-focus-active #stream-wrapper {
-    min-height: 162px;
+    min-height: 158px;
   }
+  /* 修正手機端「👇 點擊這裡」浮標內嵌於按鈕右上角，絕不往上溢出遮擋上方文字 */
   .stamp-action-btn.tut-spotlight::after,
   #forensics-panel.tut-spotlight::after {
     top: 2px;
     right: 4px;
-    font-size: 0.6rem;
+    font-size: 0.58rem;
     padding: 0 5px;
   }
   #btn-fixed-quick-allow.tut-spotlight::after {
     top: calc(100% + 3px);
     right: 0;
     transform: none;
-    font-size: 0.6rem;
+    font-size: 0.58rem;
   }
 }
 
+/* 網管封包數位處理特效（取代實體蓋章） */
 .packet-card.netadmin-routing-ok {
   border-color: var(--crt-primary) !important;
   background: rgba(8, 42, 18, 0.96) !important;
@@ -1270,6 +1305,7 @@ body {
   box-shadow: inset 0 0 18px rgba(255, 59, 59, 0.75) !important;
 }
 
+/* 新增 3 個結局夜間窗景與氛圍樣式 */
 #night-shop-screen.eve-mood-border_truck {
   border-color: #66e0ff !important;
   box-shadow: inset 0 0 28px rgba(102, 224, 255, 0.18);

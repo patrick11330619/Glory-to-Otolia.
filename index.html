@@ -31,7 +31,7 @@
         <span>[ NEO-AUTORIA // TERMINAL OS v5.40 ]</span>
         <div style="display:flex; align-items:center; gap:6px;">
           <button id="btn-toggle-mute-boot" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🔊 音效:開</button>
-          <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/9</span>
+          <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/12</span>
           <button id="btn-dev-boot" class="crt-btn crt-btn-warn" style="padding:2px 6px; font-size:0.66rem;">🛠 DEV</button>
         </div>
       </div>
@@ -63,7 +63,7 @@
       <div id="boot-log-lines" style="display:flex; flex-direction:column; gap:7px; font-size:0.77rem; line-height:1.48; padding:2px; min-height:165px;"></div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border-top:1px solid var(--crt-border); padding-top:8px;">
-        <button id="btn-open-archive-boot" class="crt-btn" style="font-size:0.7rem;">🏆 九結局檔案庫</button>
+        <button id="btn-open-archive-boot" class="crt-btn" style="font-size:0.7rem;">🏆 十二結局檔案庫</button>
         <div style="display:flex; gap:6px;">
           <button id="btn-skip-boot" class="crt-btn">⏭ 跳過自檢</button>
           <button id="btn-to-cutscene" class="crt-btn crt-btn-solid">▶ 播放機密影像</button>
@@ -178,14 +178,14 @@
         <div style="color:var(--crt-warn); font-weight:bold; margin-bottom:3px;">🪪 審查員身份核備 // OPERATOR PROFILE</div>
         <div>姓名代號：林默（原《晨星報》編輯） ｜ 拘束編號：#NA-404-771</div>
         <div>家庭負擔：母親風濕煤塊 ＋ 妹妹小語進口氣喘噴霧</div>
-        <div>七日九結局目標：每日應對不同主題執勤日，解鎖全部 9 種終局命運！</div>
+        <div>七日九結局目標：每日應對不同主題執勤日，解鎖全部 12 種終局命運（含中途可選分支）！</div>
       </div>
 
       <div class="crt-box" style="padding:9px; font-size:0.77rem; line-height:1.58;">
         <div style="color:var(--crt-warn); font-weight:bold; margin-bottom:3px;">🛠️ 工位要領與快捷操作</div>
         <div>1. 按 <strong>[Tab]</strong> 可循環切換封包；<strong>[Enter] / [→]</strong>、雙擊或右滑可快速放行良民。</div>
         <div>2. <strong>[2] 竄改通稿</strong> 支援雙模式：選「忠誠潤飾」不增起義信號，選「藏頭暗碼」暗助起義！</div>
-        <div>3. 連擊達 <strong>COMBO x2.0</strong> 進入超頻狂熱：音階升高且所有印章算力消耗減半！</div>
+        <div>3. 連擊達 <strong>COMBO x2.0</strong> 進入超頻狂熱：音階升高且所有終端指令負荷減半！</div>
       </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -194,7 +194,7 @@
       </div>
 
       <button id="btn-start-tut-lobby" class="crt-btn crt-btn-warn" style="padding:10px; font-size:0.84rem; width:100%;">
-        🎓 啟動互動式實機教學（5 項核心操作）
+        🎓 啟動互動式實機教學（6 項核心操作）
       </button>
 
       <button id="btn-start-shift-1" class="crt-btn crt-btn-solid" style="padding:11px; font-size:0.88rem; width:100%;">
@@ -309,7 +309,7 @@
         </div>
       </div>
 
-      <!-- 底部 2x2 實體機械印章台 -->
+      <!-- 底部 2x2 終端網管指令台 -->
       <div class="stamp-pad-grid">
         <button id="btn-stamp-inspect" class="crt-btn stamp-action-btn">
           <span class="stamp-main-title">[1] 🔍 核查卷宗</span>
@@ -424,7 +424,7 @@
         <span id="night-after-rent-display" style="color:var(--crt-warn);">扣租(₡35)後可支配：₡10</span>
       </div>
 
-      <!-- 黑市終端晶片升級列表 -->
+      <!-- 地下機房硬體與內部手冊改裝 -->
       <div style="display:flex; flex-direction:column; gap:7px;">
         <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:5px;">
           <div style="font-size:0.88rem; font-weight:bold;">《內部禁詞批註手冊》 <span id="lv-neural">(Lv.0)</span></div>
@@ -457,7 +457,7 @@
     <!-- ==================== 終局鎖定：生物辨識指紋長按判決舞台 ==================== -->
     <section id="final-verdict-screen" class="verdict-stage-panel crt-box hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-danger); padding-bottom:6px; font-size:0.76rem;">
-        <span style="color:var(--crt-danger); font-weight:bold;">🚨 CLASSIFIED SEAL // 終局機要鋼印認證</span>
+        <span style="color:var(--crt-danger); font-weight:bold;">🔏 CLASSIFIED SEAL // 終局機要鋼印認證</span>
         <span id="verdict-status-code" style="color:var(--crt-warn); font-weight:bold;">[終局鎖定・不可撤銷]</span>
       </div>
 
@@ -483,11 +483,11 @@
 
       <div style="display:flex; flex-direction:column; gap:7px; margin-top:auto;">
         <div id="verdict-ritual-hint" style="text-align:center; font-size:0.73rem; color:var(--crt-warn);">
-          ▼ 請按住下方機要鑰匙與鋼印 2.2 秒完成最終命運簽署 ▼
+          ▼ 請按住下方黃銅機要鑰匙與鋼印 2.2 秒完成最終簽署 ▼
         </div>
         <button id="btn-verdict-step1" class="crt-btn crt-btn-warn verdict-mega-btn hidden" style="min-height:52px;">
           <span id="verdict-step1-main">[ 1. 解除安全鎖 ]</span>
-          <span id="verdict-step1-sub" style="font-size:0.71rem; font-weight:normal; opacity:0.9;">完成前置核驗後方可啟動機要鋼印</span>
+          <span id="verdict-step1-sub" style="font-size:0.71rem; font-weight:normal; opacity:0.9;">轉動前置機要銅匙後方可蓋下最終鋼印</span>
         </button>
 
         <!-- 指紋生物辨識長按按鈕 -->
@@ -542,8 +542,8 @@
         <span id="ending-archive-header" style="font-weight:bold; font-size:0.8rem;">🏁 終局存檔 // NEO-AUTORIA ARCHIVE</span>
         <div style="display:flex; gap:4px;">
           <button id="btn-rewatch-end-cinema" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🎬 重看三幕電影</button>
-          <button id="btn-open-archive-ending" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🏆 圖鑑 <span id="ending-archive-count">0/9</span></button>
-          <button id="btn-dev-ending" class="crt-btn crt-btn-warn" style="padding:2px 6px; font-size:0.66rem;">🛠 預覽9結局</button>
+          <button id="btn-open-archive-ending" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🏆 圖鑑 <span id="ending-archive-count">0/12</span></button>
+          <button id="btn-dev-ending" class="crt-btn crt-btn-warn" style="padding:2px 6px; font-size:0.66rem;">🛠 預覽12結局</button>
         </div>
       </div>
 
@@ -586,12 +586,12 @@
         <button id="btn-close-guide" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
       </div>
       <button id="btn-guide-start-tut" class="crt-btn crt-btn-warn" style="width:100%; padding:8px;">
-        🎓 立即啟動 5 步互動式實機教學
+        🎓 立即啟動 6 步互動式實機教學
       </button>
       <div id="guide-tabs-row" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
         <button class="crt-btn crt-btn-solid" data-tab="0">1. 審查原則</button>
         <button class="crt-btn" data-tab="1">2. 數位鑒偽</button>
-        <button class="crt-btn" data-tab="2">3. 九大結局</button>
+        <button class="crt-btn" data-tab="2">3. 十二結局</button>
       </div>
       <div id="guide-tab-body" class="crt-box" style="padding:10px; font-size:0.78rem; line-height:1.6;"></div>
     </div>
@@ -601,7 +601,7 @@
   <div id="modal-archive" class="modal-backdrop hidden">
     <div class="modal-window">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px;">
-        <span style="font-weight:bold; color:var(--crt-warn);">🏆 新奧托里亞九大終局檔案庫 (<span id="modal-archive-prog">0/9</span>)</span>
+        <span style="font-weight:bold; color:var(--crt-warn);">🏆 新奧托里亞十二大終局檔案庫 (<span id="modal-archive-prog">0/12</span>)</span>
         <button id="btn-close-archive" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
       </div>
       <div id="archive-list-container" style="display:flex; flex-direction:column; gap:6px; font-size:0.75rem;"></div>
@@ -612,7 +612,7 @@
   <div id="modal-dev" class="modal-backdrop hidden">
     <div class="modal-window" style="border-color:var(--crt-warn);">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-warn); padding-bottom:6px;">
-        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v5.20 [快捷鍵: ~ 或 F9]</span>
+        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v5.40 [快捷鍵: ~ 或 F9]</span>
         <button id="btn-close-dev" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
       </div>
 
@@ -675,7 +675,7 @@
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
             <button id="btn-dev-max-ink" class="crt-btn" style="padding:2px 5px; font-size:0.64rem;">⚡滿算力</button>
             <button id="btn-dev-fever-combo" class="crt-btn crt-btn-warn" style="padding:2px 5px; font-size:0.64rem;">🔥狂熱</button>
-            <button id="btn-dev-max-upg" class="crt-btn crt-btn-solid" style="padding:2px 5px; font-size:0.64rem;">🔧滿晶片</button>
+            <button id="btn-dev-max-upg" class="crt-btn crt-btn-solid" style="padding:2px 5px; font-size:0.64rem;">🔧滿改裝</button>
           </div>
         </div>
       </div>
@@ -695,7 +695,7 @@
         <button id="btn-dev-end-shift" class="crt-btn crt-btn-solid" style="font-size:0.68rem; padding:6px;">🌙 立即下班進結算</button>
       </div>
 
-      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">③ 十二結局預覽（進入「前一夜鎖死面板」→ 確認後完整體驗結局）</div>
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">③ 十二大結局預覽（含第 4～5 天提前可選分支）</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
         <button class="crt-btn crt-btn-danger" data-dev-ending="harmony_zero" style="font-size:0.69rem; padding:6px;">🌙 結局 I：鐵幕清洗 (前一夜)</button>
         <button class="crt-btn crt-btn-danger" data-dev-ending="family_perished" style="font-size:0.69rem; padding:6px;">🌙 結局 II：寒夜永訣 (前一夜)</button>
@@ -706,9 +706,9 @@
         <button class="crt-btn crt-btn-solid" data-dev-ending="double_agent_ghost" style="font-size:0.69rem; padding:6px;">🌙 結局 VII：雙面幽靈 (前一夜)</button>
         <button class="crt-btn crt-btn-danger" data-dev-ending="truth_martyr" style="font-size:0.69rem; padding:6px;">🌙 結局 VIII：真理殉道者 (前一夜)</button>
         <button class="crt-btn" data-dev-ending="silent_watchman" style="font-size:0.69rem; padding:6px;">🌙 結局 IX：無聲的守夜人 (前一夜)</button>
-        <button class="crt-btn crt-btn-solid" data-dev-ending="border_ferryman" style="font-size:0.69rem; padding:6px;">🚛 結局 X：邊境擺渡人 (提前結局)</button>
-        <button class="crt-btn crt-btn-warn" data-dev-ending="young_hawk" style="font-size:0.69rem; padding:6px;">✒️ 結局 XI：體制的年輕鷹犬 (提前結局)</button>
-        <button class="crt-btn crt-btn-solid" data-dev-ending="southern_post" style="font-size:0.69rem; padding:6px;">🎫 結局 XII：南方郵電所 (提前結局)</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="border_ferryman" style="font-size:0.69rem; padding:6px;">🚛 結局 X：邊境擺渡人 (第5夜可選)</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="young_hawk" style="font-size:0.69rem; padding:6px;">✒️ 結局 XI：體制的年輕鷹犬 (第4夜可選)</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="southern_post" style="font-size:0.69rem; padding:6px;">🎫 結局 XII：南方郵電所 (第5夜可選)</button>
       </div>
     </div>
   </div>
