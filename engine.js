@@ -8690,3 +8690,420 @@ renderNightWindowCanvas = function() {
     _v670EnterVerdict2(endingKey);
   };
 })();
+
+
+// =========================================================================
+// v7.00 終極敘事、系統平衡、角色連續劇與全 15 分支重構模組
+// =========================================================================
+(function initV700MasterOverhaul() {
+  if (typeof BALANCE_CONFIG !== 'undefined') {
+    if (BALANCE_CONFIG.endings) {
+      BALANCE_CONFIG.endings.doubleAgentMinSignals = 12;
+      BALANCE_CONFIG.endings.doubleAgentMinHarmony = 88;
+    }
+    if (BALANCE_CONFIG.rewards) {
+      BALANCE_CONFIG.rewards.safePassBase = 10;
+      BALANCE_CONFIG.rewards.purgeViolationBase = 15;
+      BALANCE_CONFIG.rewards.purgeMoralBase = 18;
+      BALANCE_CONFIG.rewards.rewriteLoyalBase = 14;
+      BALANCE_CONFIG.rewards.rewriteCovertBase = 16;
+      BALANCE_CONFIG.rewards.covertRebelAllow = 12;
+    }
+  }
+
+  if (typeof evaluatePacketCrossedTop === 'function') {
+    const _v680OrigEvalSafe = evaluatePacketCrossedTop;
+    evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
+      if (state.combo > 1.6) state.combo = 1.6;
+      _v680OrigEvalSafe(pkt, isFastAllowed);
+      if (state.combo > 1.6) state.combo = 1.6;
+    };
+  }
+
+  if (typeof resolveDay7EndingKey === 'function') {
+    resolveDay7EndingKey = function() {
+      if (state.devLockedEndingKey) {
+        if (state.devLockedEndingKey === 'tribunal_liquidation') return 'harmony_zero';
+        if (state.devLockedEndingKey === 'rebellion_bloodless' || state.devLockedEndingKey === 'rebellion_redemption') {
+          return 'rebellion_victory';
+        }
+        return state.devLockedEndingKey;
+      }
+      if (state.family.momHealth <= 0 || state.family.sisHealth <= 0 || state.family.foodLevel <= 0) return 'family_perished';
+      if (state.harmony <= 0) return 'harmony_zero';
+      const E = BALANCE_CONFIG.endings;
+      if (state.totalBribesTaken >= E.blackGoldMinBribes) {
+        return state.credits >= E.blackGoldMinCredits ? 'black_gold_tycoon' : 'harmony_zero';
+      }
+      const mistakes = (state.stats && state.stats.mistakeCount) || 0;
+      const boughtRebel = !!state._boughtRebelSignalNight;
+      if (state.harmony >= 88 && state.stats.rebelSignalsSent >= 12 && mistakes <= 3 && !boughtRebel) {
+        return 'double_agent_ghost';
+      }
+      if (state.stats.rebelSignalsSent >= E.rebellionMinSignals) {
+        if ((state.arrestedRebelCount || 0) >= 2 && state.stats.rebelSignalsSent < 16) return 'harmony_zero';
+        return 'rebellion_victory';
+      }
+      if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && state.stats.rebelSignalsSent === 0) {
+        return 'loyal_director';
+      }
+      if (state.totalArrestedAllDays === 0 && state.moralAllowedCount >= E.silentMinMoralAllowed &&
+          state.harmony >= E.silentMinHarmony && state.harmony <= E.silentMaxHarmony) {
+        return 'silent_watchman';
+      }
+      return 'winter_survivor';
+    };
+  }
+
+  if (typeof spawnPacket === 'function') {
+    const _v680OrigSpawn = spawnPacket;
+    spawnPacket = function(customTemplate = null, customStartY = null) {
+      if (!customTemplate && !state.isTutorial) {
+        const maxDailyRebel = state.day <= 3 ? 1 : 2;
+        const blockRebel = (state._rebelCooldownSec && state._rebelCooldownSec > 0) || ((state._dailyRebelSpawned || 0) >= maxDailyRebel);
+        if (blockRebel) {
+          while (state.deckQueue && state.deckQueue.length > 0) {
+            const peekIdx = state.deckQueue[state.deckQueue.length - 1];
+            const peekPkt = PACKET_POOL[peekIdx];
+            if (peekPkt && (peekPkt.npcKey === 'covert_rebel_1' || peekPkt.npcKey === 'covert_rebel_2' || peekPkt.moralId === 'morning_star_colleague')) {
+              state.deckQueue.pop();
+            } else {
+              break;
+            }
+          }
+        }
+      }
+
+      const beforeLen = state.packets.length;
+      _v680OrigSpawn(customTemplate, customStartY);
+
+      if (state.packets.length > beforeLen) {
+        const newest = state.packets[state.packets.length - 1];
+        if (newest && (newest.npcKey === 'covert_rebel_1' || newest.npcKey === 'covert_rebel_2' || newest.moralId === 'morning_star_colleague')) {
+          state._dailyRebelSpawned = (state._dailyRebelSpawned || 0) + 1;
+          state._rebelCooldownSec = 35;
+        }
+        state.packets.sort((a, b) => a.y - b.y);
+      }
+    };
+  }
+
+  if (typeof evaluatePacketCrossedTop === 'function') {
+    const _v700PrevEval = evaluatePacketCrossedTop;
+    evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
+      if (pkt && pkt.type === 'moral_dilemma' && !state.isTutorial) {
+        const harmonyLoss = 9;
+        const wageDeduction = 18;
+        state.harmony = Math.max(0, state.harmony - harmonyLoss);
+        state.credits = Math.max(0, state.credits - wageDeduction);
+        state.ink = Math.max(0, state.ink - 18);
+        state.combo = 1.0;
+        state.moralAllowedCount++;
+        state.yesterdayReport.moralAllowed = true;
+        state.dailyAuditPenalties.push({
+          reason: `違規放行民生／預警封包（${pkt.author}）即時扣薪`,
+          amount: wageDeduction
+        });
+
+        if (pkt.moralId === 'black_market_inhaler') {
+          state.medsDiscountActive = true;
+        } else if (pkt.moralId === 'starving_mother' || pkt.moralId === 'wang_dajie_fever') {
+          state.medsDiscountActive = true;
+          state.family.foodLevel = Math.min(100, state.family.foodLevel + 10);
+          state._wangDajieHelped = (state._wangDajieHelped || 0) + 1;
+        } else if (pkt.moralId === 'lao_zhou_boiler') {
+          state._laoZhouHelped = (state._laoZhouHelped || 0) + 1;
+          state.npcProgress.covertRebelHelped++;
+        } else if (pkt.moralId === 'morning_star_colleague') {
+          state.stats.rebelSignalsSent++;
+          state.yesterdayReport.rebelSignaled = true;
+          state.rebelContactUnlocked = true;
+        }
+
+        if (pkt.moralDecisionLog) recordKeyDecision(pkt.moralDecisionLog);
+        if (typeof triggerScreenShake === 'function') triggerScreenShake();
+        if (typeof playAlarmSound === 'function') playAlarmSound();
+        showToast(`⚖️ 你違規放行了「${pkt.author}」：和諧 -${harmonyLoss}%、督察即時扣薪 -₡${wageDeduction}、連擊歸零！`, 'danger');
+
+        removePacket(pkt.uid);
+        advanceTrailingPacketsAfterAllow(isFastAllowed);
+        updateDashboardUI();
+        checkImmediateGameOver();
+        return;
+      }
+      _v700PrevEval(pkt, isFastAllowed);
+    };
+  }
+
+  if (typeof handlePurgeAction === 'function') {
+    const _v680OrigPurge = handlePurgeAction;
+    handlePurgeAction = function() {
+      const pkt = getSelectedPacket();
+      const isRebelPkt = pkt && (
+        (pkt.npcKey && pkt.npcKey.startsWith('covert_rebel')) ||
+        (pkt.hexPayload && pkt.hexPayload.includes('SPARK-NODE'))
+      );
+      _v680OrigPurge();
+      if (isRebelPkt && !getSelectedPacket()) {
+        state.stats.rebelSignalsSent = Math.max(0, (state.stats.rebelSignalsSent || 0) - 1);
+        showToast('⚠️ 你親手銷毀了地下反抗軍密電，起義火種信號 -1！', 'warn');
+      }
+    };
+  }
+
+  const V700_RICH_PACKETS = [
+    {
+      type: 'safe',
+      npcKey: 'lao_zhou_hint',
+      author: '電信局線路工・周國棟',
+      channel: '[市政工務內網]',
+      text: '【線路檢修報備】北區變電站至第三紡織廠主幹電纜老化，申請明日凌晨斷電兩小時檢修。',
+      hexPayload: '<!-- // 404號台的小林，舊報社的備用頻率我幫你調穩了，家裡煤塊還夠嗎？ —— 老周 -->',
+      dossier: { name: '周國棟（老周）', idCode: 'TECH-1988-04', occupation: '市政電信局線路維修工（工齡32年）', status: '合規在職', note: '無任何違規紀錄，技術檔案乾淨。' }
+    },
+    {
+      type: 'moral_dilemma',
+      moralId: 'lao_zhou_boiler',
+      author: '電信局線路工・周國棟',
+      channel: '[工業區應急頻段]',
+      text: '【第三紡織廠鍋爐預警】三號蒸汽鍋爐安全閥鏽死，夜班三百名女工仍在車間趕工，請求緊急斷電疏散！',
+      moralPassMsg: '你冒險放行了老周的鍋爐預警，救下了三百名夜班女工！',
+      moralDecisionLog: '第 4 日：違規放行老周發出的紡織廠鍋爐預警，救下三百名女工，與老周建立生死交情。',
+      moralPurgeLog: '第 4 日：按規矩塗銷了老周的鍋爐預警（當晚三號車間發生蒸汽管線爆裂事故）。',
+      dossier: { name: '周國棟（老周）', idCode: 'TECH-1988-04', occupation: '市政電信局線路維修工', status: '未經宣傳部審批之停產預警', note: '依《工業生產紀律條例》，擅自散播停產預警屬違規訊息。' }
+    },
+    {
+      type: 'moral_dilemma',
+      moralId: 'wang_dajie_fever',
+      author: '鄰居王大姐 (402B)',
+      channel: '[國宅鄰里互助頻道]',
+      text: '【402B 急尋退燒散】小宇半夜高燒 39.8 度不退，黑市藥價漲到天價，哪位好心鄰居有多餘退燒藥能借急？',
+      moralPassMsg: '你頂著罰單放行了王大姐的求藥訊息，隔日她塞來一張氣喘藥半價券！',
+      moralDecisionLog: '第 2 日：冒險放行樓下王大姐為高燒孩子求藥的訊息，王大姐隔日偷偷塞來進口氣喘藥半價券。',
+      moralPurgeLog: '第 2 日：冷酷塗銷了樓下王大姐的求藥訊息，領取了官方賞金。',
+      dossier: { name: '王秀蘭（王大姐）', idCode: 'RES-404-402B', occupation: '被服廠臨時縫紉工（遺孀）', status: '未經報備之私下藥品求購', note: '違規發布黑市／私下藥品交換資訊，應予塗銷。' }
+    },
+    {
+      type: 'safe',
+      author: '鄰居王大姐 (402B)',
+      channel: '[南溪鎮郵政轉接]',
+      text: '【家書回執】已收到南溪鎮表兄寄來的平調擔保回執，感謝第四區郵電所審核通過。',
+      dossier: { name: '王秀蘭（王大姐）', idCode: 'RES-404-402B', occupation: '被服廠臨時縫紉工', status: '合規家書通信', note: '符合跨區親屬通信規範，可正常放行。' }
+    },
+    {
+      type: 'safe',
+      isVip: true,
+      author: '陳振華科長（內務部三處）',
+      channel: '[特別審查組內部備忘]',
+      text: '【督導提示】404 號工位注意：在這個零下二十度的冬天，廉價的同情心換不來第一區的暖氣與進口藥。',
+      dossier: { name: '陳振華', idCode: 'MIN-INT-0301', occupation: '內務部第三處特別審查組科長', status: '高階內部指令', note: '嚴禁塗銷或攔截長官內部訓示。' }
+    },
+    {
+      type: 'safe',
+      author: '國宅 404B 兒童終端測試',
+      channel: '[社區教育內網]',
+      text: '【語音轉文字測試】林小語同學今日完成冬季防寒常識測驗（得分 96 分），系統自動發送家長回執。',
+      dossier: { name: '林小語', idCode: 'FAM-404B-02', occupation: '國宅 404B 住戶（審查員親屬）', status: '合規教育回執', note: '系統自動生成之學業回執。' }
+    },
+    {
+      type: 'rewriteable',
+      author: '第一區供暖站值班員',
+      channel: '[民生意見箱]',
+      text: '【抱怨留言】幹部家屬院的暖氣管線全天滿載，我們舊城區卻連續三天供暖不足，管道都快凍裂了！',
+      loyalRewriteText: '【感恩來信】舊城區供暖站全力克服嚴寒保障民生，市民自發配合錯峰用暖共克時艱。',
+      covertRewriteText: '【民生簡報】「寒」冬雖冷人心不滅，「星」火已燃照亮長夜——供暖調度表已抄送各廠。',
+      dossier: { name: '趙建國', idCode: 'HEAT-01-89', occupation: '供暖站維修班長', status: '情緒性抱怨通稿', note: '建議使用 [2] 竄改通稿修飾為正面報導。' }
+    },
+    {
+      type: 'violation',
+      arrestable: true,
+      author: '黑市倒爺「灰鼠」',
+      channel: '[加密跳頻頻道]',
+      text: '【高價現貨】第一區醫院流出的進口氣喘噴霧與磺胺粉，只收聯邦現鈔，今晚十點舊貨場見。',
+      dossier: { name: '孫猴子（灰鼠）', idCode: 'WANTED-4419', occupation: '在逃黑市醫藥走私犯', status: '內務部通緝要犯', note: '符合逮捕標準，可簽發逮捕令領取高額懸賞。' }
+    }
+  ];
+
+  if (typeof PACKET_POOL !== 'undefined' && Array.isArray(PACKET_POOL)) {
+    V700_RICH_PACKETS.forEach(p => PACKET_POOL.push(p));
+  }
+
+  if (typeof refillAndShuffleDeck === 'function') {
+    refillAndShuffleDeck = function() {
+      const theme = getCurrentDayTheme();
+      const indices = [];
+      let rebelAddedInDeck = 0;
+      PACKET_POOL.forEach((pkt, idx) => {
+        if (pkt.dossier && pkt.dossier.idCode && state.arrestedIds.includes(pkt.dossier.idCode)) return;
+        const isRebel = (pkt.npcKey === 'covert_rebel_1' || pkt.npcKey === 'covert_rebel_2' || pkt.moralId === 'morning_star_colleague');
+        if (isRebel) {
+          if (rebelAddedInDeck >= 1) return;
+          rebelAddedInDeck++;
+          indices.push(idx);
+          return;
+        }
+        indices.push(idx);
+        if (pkt.type === 'safe' || pkt.npcKey === 'lao_zhou_hint' || pkt.moralId === 'wang_dajie_fever') {
+          indices.push(idx);
+        }
+        if (theme.bias === 'vip' && (pkt.type === 'impostor' || pkt.isVip)) indices.push(idx);
+        if (theme.bias === 'moral' && (pkt.type === 'moral_dilemma' || pkt.type === 'rewriteable')) indices.push(idx);
+        if (theme.bias === 'forensic' && (pkt.hexPayload || pkt.imageDesc)) indices.push(idx);
+      });
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      state.deckQueue = indices;
+    };
+  }
+
+  if (typeof mainGameLoop === 'function') {
+    const _v680OrigMainLoop = mainGameLoop;
+    mainGameLoop = function(now) {
+      if (state.isShiftRunning && !state.isTutorial && state._rebelCooldownSec > 0) {
+        state._rebelCooldownSec = Math.max(0, state._rebelCooldownSec - 0.016);
+      }
+      _v680OrigMainLoop(now);
+    };
+  }
+
+  if (typeof startShift === 'function') {
+    const _v680OrigStartShift = startShift;
+    startShift = function(dayNum = 1, isTut = false) {
+      state._dailyRebelSpawned = 0;
+      state._rebelCooldownSec = 0;
+      _v680OrigStartShift(dayNum, isTut);
+    };
+  }
+
+  if (typeof showDay7MidnightTransition === 'function') {
+    const _v680OrigShowMid = showDay7MidnightTransition;
+    showDay7MidnightTransition = function(title, desc, targetEnding) {
+      const isTribunal = (title && title.includes('地下革命法庭清算')) || state.devLockedEndingKey === 'tribunal_liquidation' || state._isTribunalLiquidation;
+      if (isTribunal) {
+        state._isTribunalLiquidation = true;
+        const overlay = document.getElementById('morning-press-overlay');
+        const dayLabel = document.getElementById('press-day-label');
+        const mainEl = document.getElementById('press-headline-main');
+        const subEl = document.getElementById('press-headline-sub');
+        const btn = document.getElementById('btn-dismiss-press');
+        if (overlay && dayLabel && mainEl && subEl && btn) {
+          dayLabel.textContent = '⚖️ FINAL EVE // 革命軍事法庭公開審判';
+          mainEl.textContent = '⚖️ 第七日午夜 23:58 // 地下革命法庭雙重背叛清算';
+          subEl.textContent = '起義軍攻破中央監視塔後，地下情報處從檔案櫃搜出了你親手簽發逮捕令抓捕起義聯絡員的鐵證！全城廣播隨即宣讀了對你的「雙重叛徒」死刑裁決……';
+          btn.textContent = '▶ 接受革命法庭裁決';
+          const onProceed = () => {
+            btn.removeEventListener('click', onProceed);
+            btn.textContent = '▶ 開始今日執勤';
+            overlay.classList.add('hidden');
+            enterFinalVerdictStage('harmony_zero');
+          };
+          btn.addEventListener('click', onProceed);
+          overlay.classList.remove('hidden');
+          playTone(190, 0.35, 'sawtooth');
+          return;
+        }
+      }
+      _v680OrigShowMid(title, desc, targetEnding);
+    };
+  }
+
+  if (typeof enterDevNightBeforeEnding === 'function') {
+    const _v680OrigDevEnter = enterDevNightBeforeEnding;
+    enterDevNightBeforeEnding = function(endingKey) {
+      state._isTribunalLiquidation = (endingKey === 'tribunal_liquidation');
+      _v680OrigDevEnter(endingKey);
+
+      if (endingKey === 'tribunal_liquidation') {
+        state.harmony = 83;
+        state.credits = 127;
+        state.stats.rebelSignalsSent = 11;
+        state.arrestedRebelCount = 2;
+        state.totalArrestedAllDays = 2;
+        state.decisionLog = [
+          '第 1 日：精準取證並簽發逮捕令抓獲了地下反抗軍聯絡員（累計已捕起義成員：1 人）。',
+          '第 2 日：為換取高層信任與獎金，再次簽發逮捕令抓獲第 2 名起義聯絡員。',
+          '第 4～7 日：後期試圖改送起義暗碼贖罪（起義火種 11 點），但未達 16 點戴罪立功門檻。',
+          '第 7 日：午夜起義軍攻入監視塔時，地下法庭翻出你親手逮捕起義烈士的檔案，判定你為雙重叛徒！'
+        ];
+      } else if (endingKey === 'rebellion_bloodless') {
+        state.harmony = 64;
+        state.credits = 135;
+        state.stats.rebelSignalsSent = 14;
+        state.arrestedRebelCount = 0;
+        state.decisionLog = [
+          '第 2 日：暗中放行老周發出的電信局檢修暗碼，建立地下通訊中繼。',
+          '第 4 日：冒險放行第三紡織廠鍋爐預警，救下三百名女工並獲全廠工人響應。',
+          '第 6 日：累計送出 14 道起義火種，駐軍與工人和平接管內務部金庫，獲頒 +₡150 撫卹金！'
+        ];
+      } else if (endingKey === 'rebellion_redemption') {
+        state.harmony = 48;
+        state.credits = 110;
+        state.stats.rebelSignalsSent = 16;
+        state.arrestedRebelCount = 2;
+        state.totalArrestedAllDays = 2;
+        state.decisionLog = [
+          '第 1～2 日：迫於高壓曾抓捕 2 名地下聯絡員，被反抗軍列入黑名單。',
+          '第 3～7 日：賭上性命連續送出 16 道關鍵起義火種，直接癱瘓內務部中樞防線。',
+          '第 7 日：臨時革命軍事法庭改判「戴罪立功」豁免死刑，你主動辭去公職退回基層修復全城電網。'
+        ];
+      }
+
+      state._devSimulatedSnapshot = {
+        endingKey: resolveDay7EndingKey(),
+        day: state.day,
+        harmony: state.harmony,
+        credits: state.credits,
+        momHealth: state.family.momHealth,
+        sisHealth: state.family.sisHealth,
+        totalArrestedAllDays: state.totalArrestedAllDays,
+        moralAllowedCount: state.moralAllowedCount,
+        totalBribesTaken: state.totalBribesTaken,
+        stats: { ...state.stats },
+        decisionLog: [...state.decisionLog]
+      };
+    };
+  }
+
+  if (typeof openArchiveModal === 'function') {
+    const _v680OrigOpenArchive = openArchiveModal;
+    openArchiveModal = function() {
+      _v680OrigOpenArchive();
+      const body = document.getElementById('archive-list-body');
+      if (body && !document.getElementById('archive-priority-guide')) {
+        const guide = document.createElement('div');
+        guide.id = 'archive-priority-guide';
+        guide.className = 'crt-box';
+        guide.style.cssText = 'padding:8px 10px; margin-bottom:8px; border-color:var(--crt-warn); background:rgba(255,209,102,0.06); font-size:0.71rem; line-height:1.5;';
+        guide.innerHTML = `
+          <div style="font-weight:bold; color:var(--crt-warn); margin-bottom:3px;">📊 終局判定優先級階層表（由高至低依序檢核）</div>
+          <div><strong>T0 提前離職（第 4～5 夜彈窗抉擇）</strong>：XI. 年輕鷹犬（第4夜） ＞ X. 邊境擺渡人 / XII. 南方郵電所（第5夜）</div>
+          <div><strong>T1 崩潰與烈士</strong>：VIII. 真理殉道者（強制廣播） ＞ II. 寒夜永訣（家人歸零） ＞ I. 鐵幕清洗（和諧歸零）</div>
+          <div><strong>T2 特殊高難路線</strong>：VI. 黑金巨鱷（受賄≥3且現金≥₡260） ＞ VII. 雙面幽靈（起義≥12＋和諧≥88%＋失誤≤3） ＞ III. 全城解放（起義≥10；註：曾捕≥2名起義軍且未達16pt將觸發革命法庭清算）</div>
+          <div><strong>T3 常規收尾路線</strong>：IV. 鋼鐵齒輪（和諧≥85%且零起義零受賄） ＞ IX. 無聲守夜人（0逮捕＋道德放行≥3） ＞ V. 風雪餘生（保底生存）</div>
+        `;
+        body.parentNode.insertBefore(guide, body);
+      }
+    };
+  }
+
+  if (typeof triggerEnding === 'function') {
+    const _v680OrigTrigEnd = triggerEnding;
+    triggerEnding = function(key) {
+      _v680OrigTrigEnd(key);
+      document.querySelectorAll('#ending-screen button').forEach(b => {
+        if (b.textContent && b.textContent.includes('預覽')) {
+          b.style.display = 'none';
+        }
+      });
+      if (state._isTribunalLiquidation) {
+        document.querySelectorAll('#ending-screen div, #ending-screen span').forEach(el => {
+          if (el.children.length === 0 && el.textContent.includes('和諧指數歸零')) {
+            el.textContent = el.textContent.replace('和諧指數歸零', '革命法庭雙重背叛清算');
+          }
+        });
+      }
+    };
+  }
+})();
