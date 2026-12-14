@@ -1547,3 +1547,119 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 #game-workstation.shift-fatigue-active {
   animation: nightFatiguePulse 3.6s infinite ease-in-out;
 }
+
+
+/* ==================== v5.90 五階段沉浸感閉環系統 (上工打卡 / 報紙暗語 / 督察監看 / 睡前互動 / 終身檔案對照) ==================== */
+
+/* 1. 物理上工打卡儀式閃現條 */
+#shift-punch-card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  z-index: 1020;
+  background: #e8e2d0;
+  color: #141412;
+  border: 3px solid #1a1a18;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.92);
+  padding: 14px 22px;
+  font-family: 'Courier New', monospace;
+  text-align: center;
+  pointer-events: none;
+  animation: punchCardSlam 1.65s forwards ease-out;
+}
+
+@keyframes punchCardSlam {
+  0%   { opacity: 0; transform: translate(-50%, -68%) scale(1.18) rotate(-4deg); }
+  14%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+  78%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: translate(-50%, -42%) scale(0.96) rotate(-1deg); }
+}
+
+/* 2. 清晨《真理報》夾縫生存與地下暗語欄 */
+#press-classifieds-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-top: 1px dashed rgba(255, 232, 102, 0.45);
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: left;
+  color: #e6dec8;
+}
+
+/* 3. 督察室同步鏡像監看警告燈 */
+#supervisor-audit-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(88, 8, 8, 0.96);
+  border: 1.5px solid #ff4d4d;
+  color: #fff0f0;
+  padding: 5px 10px;
+  margin-bottom: 5px;
+  font-size: 0.74rem;
+  font-weight: bold;
+  letter-spacing: 0.4px;
+  box-shadow: 0 0 16px rgba(255, 59, 59, 0.65);
+  animation: auditPulseBorder 0.7s infinite alternate;
+}
+
+@keyframes auditPulseBorder {
+  from { border-color: #ff4d4d; }
+  to   { border-color: #ffe866; }
+}
+
+/* 4. 夜間睡前家庭互動 3 選 1 區塊 */
+#bedtime-ritual-box {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid rgba(255, 209, 102, 0.42);
+  background: rgba(24, 18, 8, 0.88);
+}
+
+.bedtime-choice-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 6px;
+  padding: 7px 10px;
+  font-size: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  color: #fff3d1;
+  cursor: pointer;
+}
+
+.bedtime-choice-btn:hover:not(:disabled) {
+  background: rgba(255, 209, 102, 0.18);
+  border-color: #ffd166;
+}
+
+.bedtime-choice-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 5. 終局《#NA-404-771 終身檔案首尾對照表》 */
+#ending-dossier-comparison {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.dossier-comp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.dossier-comp-col {
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 2px solid rgba(255, 232, 102, 0.5);
+}

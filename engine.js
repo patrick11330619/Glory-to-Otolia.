@@ -6184,3 +6184,379 @@ renderNightWindowCanvas = function() {
 
   mountImmersionBars();
 })();
+
+
+// =========================================================================
+// v5.90 五階段全流程沉浸感閉環系統
+// (1) 上工物理打卡儀式 (2) 清晨報紙夾縫暗語 (3) 督察同步監看 & 市民回信
+// (4) 夜間睡前家庭互動 3 選 1 & 病弱咳嗽聲效 (5) 終局首尾檔案對照表
+// =========================================================================
+(function initV590FullLoopImmersion() {
+  // 確保 state 擁有跨日累積的微調增益
+  function ensureV590State() {
+    if (!state.v590) {
+      state.v590 = {
+        nextDayWarmthBonus: 0,
+        nextDayInkBonus: 0,
+        moraleSteadfast: false,
+        bedtimeDoneDay: -1,
+        auditActive: false,
+        auditTimeLeft: 0,
+        auditTriggeredDay: -1,
+        citizenEchoQueue: []
+      };
+    }
+    return state.v590;
+  }
+
+  // -----------------------------------------------------------------------
+  // 階段 1：物理上工打卡儀式（打卡機喀嚓 + 鐵門重鎖回音）
+  // -----------------------------------------------------------------------
+  function playPunchClockAndDoorSound() {
+    if (typeof playTone !== 'function') return;
+    // 打卡機機械咬合喀嚓聲
+    playTone(520, 0.04, 'square', 0.045);
+    setTimeout(() => playTone(260, 0.06, 'sawtooth', 0.05), 55);
+    // 背後監控室鐵門沉重關鎖低頻
+    setTimeout(() => playTone(72, 0.28, 'triangle', 0.065), 180);
+  }
+
+  function showShiftPunchCard(dayNum) {
+    const old = document.getElementById('shift-punch-card');
+    if (old) old.remove();
+    const card = document.createElement('div');
+    card.id = 'shift-punch-card';
+    card.innerHTML = `
+      <div style="font-size:0.68rem; letter-spacing:1.5px; color:#555;">NEO-AUTORIA MINISTRY OF TRUTH</div>
+      <div style="font-size:0.95rem; font-weight:900; margin:3px 0; border-top:1px solid #333; border-bottom:1px solid #333; padding:3px 0;">
+        ⏱ TIME IN // 08:00:00 — DAY 0${dayNum}
+      </div>
+      <div style="font-size:0.74rem; font-weight:bold;">審查員 #NA-404-771 崗位已鎖定</div>
+    `;
+    document.body.appendChild(card);
+    playPunchClockAndDoorSound();
+    setTimeout(() => {
+      if (card.parentNode) card.remove();
+    }, 1700);
+  }
+
+  if (typeof startShift === 'function') {
+    const _v590OrigStartShift = startShift;
+    startShift = function(dayNum = 1, isTut = false) {
+      const v = ensureV590State();
+      if (dayNum === 1 && !isTut) {
+        state.v590 = {
+          nextDayWarmthBonus: 0,
+          nextDayInkBonus: 0,
+          moraleSteadfast: false,
+          bedtimeDoneDay: -1,
+          auditActive: false,
+          auditTimeLeft: 0,
+          auditTriggeredDay: -1,
+          citizenEchoQueue: []
+        };
+      }
+      _v590OrigStartShift(dayNum, isTut);
+      const curV = ensureV590State();
+      curV.auditActive = false;
+      curV.auditTimeLeft = 0;
+      const oldAudit = document.getElementById('supervisor-audit-banner');
+      if (oldAudit) oldAudit.remove();
+
+      if (!isTut) {
+        // 套用昨晚睡前互動帶來的今日增益
+        if (curV.nextDayInkBonus > 0) {
+          state.ink = Math.min(state.maxInk, state.ink + curV.nextDayInkBonus);
+          curV.nextDayInkBonus = 0;
+        }
+        if (curV.nextDayWarmthBonus > 0 && state.family) {
+          state.family.momHealth = Math.min(100, state.family.momHealth + curV.nextDayWarmthBonus);
+          state.family.sisHealth = Math.min(100, state.family.sisHealth + curV.nextDayWarmthBonus);
+          curV.nextDayWarmthBonus = 0;
+        }
+        showShiftPunchCard(dayNum);
+      }
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 階段 2：每日清晨《真理報》夾縫民生配給與地下暗語欄
+  // -----------------------------------------------------------------------
+  if (typeof showMorningPressSplash === 'function') {
+    const _v590OrigPress = showMorningPressSplash;
+    showMorningPressSplash = function(dayNum) {
+      _v590OrigPress(dayNum);
+      if (dayNum <= 1) return;
+      const subEl = document.getElementById('press-headline-sub');
+      if (!subEl) return;
+
+      let box = document.getElementById('press-classifieds-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'press-classifieds-box';
+        subEl.parentNode.insertBefore(box, subEl.nextSibling);
+      }
+
+      const rations = [
+        '黑麵包 300g／蜂窩煤限購 2 塊｜暴風雪預警持續',
+        '代用燕麥粉 250g／熱水供應縮減至晚間 1 小時',
+        '黑麵包 250g／第 4 區藥房盤點暫停對外開放',
+        '醃漬蕪菁 400g／夜間宵禁提前至 21:00 執行',
+        '黑麵包 200g／全城供暖鍋爐進入戰時節流模式',
+        '戰備壓縮餅乾 2 塊／內務部宣布進入一級戒嚴'
+      ];
+      const rationText = rations[(dayNum - 2) % rations.length];
+
+      let secretAd = '【分類啟事】國宅維修處通知：404 棟水壓偏低，請住戶自行儲水。';
+      if (state.yesterdayReport && state.yesterdayReport.moralAllowed) {
+        secretAd = '【尋物暗語】遺失《晨星》舊懷錶一枚，拾獲者請於今晚鐘響三聲後前往舊街角——「火種未熄」。';
+      } else if (state.stats && state.stats.bribeTaken) {
+        secretAd = '【商行啟事】「金穗貿易行」感謝老客戶關照，貨款已按約定匯入不記名戶頭。';
+      } else if (state.yesterdayReport && state.yesterdayReport.arrestedName) {
+        secretAd = '【戶籍註銷公告】舊城區部分空置房屋將於本週內由內務部統一查封拍賣。';
+      }
+
+      box.innerHTML = `
+        <div>📌 <strong>今日配給公告</strong>：${rationText}</div>
+        <div style="color:#ffd166; margin-top:3px;">🔎 ${secretAd}</div>
+      `;
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 階段 3：白天執勤「督察室同步鏡像監看」＋「市民放行已讀回信」
+  // -----------------------------------------------------------------------
+  function startSupervisorAudit() {
+    const v = ensureV590State();
+    if (v.auditActive) return;
+    v.auditActive = true;
+    v.auditTimeLeft = 12.0;
+
+    const streamWrap = document.getElementById('stream-wrapper');
+    if (streamWrap && !document.getElementById('supervisor-audit-banner')) {
+      const bar = document.createElement('div');
+      bar.id = 'supervisor-audit-banner';
+      bar.innerHTML = `
+        <span>👁 【督察室同步鏡像監看中】嚴禁放行任何灰色違規訊號！</span>
+        <span id="audit-timer-text">12.0s</span>
+      `;
+      streamWrap.parentNode.insertBefore(bar, streamWrap);
+    }
+    if (typeof playTone === 'function') {
+      playTone(880, 0.08, 'square', 0.04);
+      setTimeout(() => playTone(660, 0.1, 'square', 0.04), 90);
+    }
+  }
+
+  function endSupervisorAudit(caughtViolation = false) {
+    const v = ensureV590State();
+    if (!v.auditActive) return;
+    v.auditActive = false;
+    v.auditTimeLeft = 0;
+
+    const bar = document.getElementById('supervisor-audit-banner');
+    if (bar) bar.remove();
+
+    if (caughtViolation) {
+      state.harmony = Math.max(0, state.harmony - 10);
+      state.credits = Math.max(0, state.credits - 12);
+      if (typeof showToast === 'function') {
+        showToast('🚨 【督察抽查抓現行】鏡像監看期間放行異常訊息！扣除獎金 -₡12、和諧度 -10%', 'danger');
+      }
+      if (typeof playTone === 'function') playTone(110, 0.25, 'sawtooth', 0.06);
+    } else {
+      state.credits += 10;
+      if (typeof showToast === 'function') {
+        showToast('👁 【督察抽查通過】鏡像監看零失誤，獲得即時績效獎勵 +₡10！', 'success');
+      }
+      if (typeof playTone === 'function') playTone(784, 0.14, 'triangle', 0.04);
+    }
+    if (typeof updateDashboardUI === 'function') updateDashboardUI();
+  }
+
+  // 放行安全市民封包時，排程一則溫暖的「後續回信」；若在督察監看期放行道德/違規封包則抓現行
+  const CITIZEN_ECHO_REPLIES = [
+    { sender: '陳小雅 (第4區紡織廠)', channel: '市民私信', text: '【已讀回信】爸剛到廠門口了，熱飯還溫著！謝謝你剛剛放過那條訊息，祝好人平安。' },
+    { sender: '李伯伯 (舊城區鍋爐房)', channel: '鄰里頻道', text: '【已讀回信】多虧剛才那條通知及時送到，三棟樓的老人今晚都領到備用煤塊了！' },
+    { sender: '周醫師 (第七平民診所)', channel: '醫療聯絡', text: '【已讀回信】退燒藥已經順利送到發燒孩子手裡了，感謝終端機那頭願意網開一面的人。' }
+  ];
+
+  if (typeof evaluatePacketCrossedTop === 'function') {
+    const _v590OrigEval = evaluatePacketCrossedTop;
+    evaluatePacketCrossedTop = function(pkt, isFastAllowed = false) {
+      const v = ensureV590State();
+      if (!state.isTutorial && v.auditActive && pkt && (pkt.type === 'moral_dilemma' || pkt.type === 'violation' || pkt.type === 'impostor' || pkt.type === 'hex_trap')) {
+        _v590OrigEval(pkt, isFastAllowed);
+        endSupervisorAudit(true);
+        return;
+      }
+      _v590OrigEval(pkt, isFastAllowed);
+
+      // 若剛放行安全封包且機率觸發，14秒後在通訊流注入一則「市民生活餘韻回信」
+      if (!state.isTutorial && pkt && pkt.type === 'safe' && v.citizenEchoQueue.length === 0 && Math.random() < 0.28) {
+        const reply = CITIZEN_ECHO_REPLIES[Math.floor(Math.random() * CITIZEN_ECHO_REPLIES.length)];
+        v.citizenEchoQueue.push({ delay: 14, template: reply });
+      }
+    };
+  }
+
+  if (typeof mainGameLoop === 'function') {
+    const _v590OrigLoop = mainGameLoop;
+    mainGameLoop = function(now) {
+      _v590OrigLoop(now);
+      if (!state.isShiftRunning || state.isTutorial) return;
+
+      const v = ensureV590State();
+      const dtApprox = 0.016;
+
+      // 第2天起，在執勤中段觸發一次12秒「督察室同步鏡像監看」
+      if (state.day >= 2 && v.auditTriggeredDay !== state.day && state.shiftTimeLeft < 36 && state.shiftTimeLeft > 22) {
+        v.auditTriggeredDay = state.day;
+        startSupervisorAudit();
+      }
+
+      if (v.auditActive) {
+        v.auditTimeLeft = Math.max(0, v.auditTimeLeft - dtApprox);
+        const timerEl = document.getElementById('audit-timer-text');
+        if (timerEl) timerEl.textContent = `${v.auditTimeLeft.toFixed(1)}s`;
+        if (v.auditTimeLeft <= 0) {
+          endSupervisorAudit(false);
+        }
+      }
+
+      // 處理市民已讀回信注入
+      if (v.citizenEchoQueue.length > 0) {
+        v.citizenEchoQueue[0].delay -= dtApprox;
+        if (v.citizenEchoQueue[0].delay <= 0) {
+          const item = v.citizenEchoQueue.shift();
+          if (typeof spawnPacket === 'function') {
+            spawnPacket({
+              type: 'safe',
+              sender: item.template.sender,
+              channel: item.template.channel,
+              text: item.template.text,
+              ip: '10.44.19.82',
+              isVip: false
+            });
+          }
+        }
+      }
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 階段 4：夜間「睡前家庭互動 3 選 1」與「妹妹病弱咳嗽聲效」
+  // -----------------------------------------------------------------------
+  function playWeakCoughCue() {
+    if (typeof playTone !== 'function') return;
+    playTone(190, 0.07, 'sawtooth', 0.03);
+    setTimeout(() => playTone(145, 0.09, 'triangle', 0.035), 110);
+  }
+
+  function mountBedtimeRitualUI() {
+    const famPanel = document.getElementById('family-status-panel');
+    if (!famPanel) return;
+
+    let box = document.getElementById('bedtime-ritual-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'bedtime-ritual-box';
+      famPanel.appendChild(box);
+    }
+
+    const v = ensureV590State();
+    const alreadyDone = v.bedtimeDoneDay === state.day;
+
+    box.innerHTML = `
+      <div style="font-size:0.76rem; font-weight:bold; color:#ffd166;">🕯️ 熄燈前的最後十分鐘（每晚免費互動 1 次）</div>
+      <div style="font-size:0.7rem; opacity:0.85; margin-top:2px;">${alreadyDone ? '✓ 今晚已陪過家人，準備迎接明日執勤。' : '在冷清的 404B 室裡，你決定把睡前僅剩的精力花在：'}</div>
+      <button class="bedtime-choice-btn" data-ritual="story" ${alreadyDone ? 'disabled' : ''}>
+        📖 替小語念一段藏起來的舊童話書（小語精神轉好，明日抉擇更堅定）
+      </button>
+      <button class="bedtime-choice-btn" data-ritual="coal" ${alreadyDone ? 'disabled' : ''}>
+        🧱 陪母親把爐底煤渣壓成再生煤餅（明日母女保暖健康額外 +4%）
+      </button>
+      <button class="bedtime-choice-btn" data-ritual="smoke" ${alreadyDone ? 'disabled' : ''}>
+        🚬 獨自在窗邊抽半根劣質捲菸盯著監視塔（明日開局額外恢復 +15% 算力）
+      </button>
+    `;
+
+    box.querySelectorAll('.bedtime-choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const curV = ensureV590State();
+        if (curV.bedtimeDoneDay === state.day) return;
+        curV.bedtimeDoneDay = state.day;
+        const type = btn.getAttribute('data-ritual');
+
+        if (type === 'story') {
+          curV.moraleSteadfast = true;
+          if (state.family) state.family.sisHealth = Math.min(100, state.family.sisHealth + 3);
+          if (typeof showToast === 'function') showToast('📖 小語聽著故事安穩睡著了，她的呼吸平穩了許多。', 'success');
+        } else if (type === 'coal') {
+          curV.nextDayWarmthBonus = 4;
+          if (typeof showToast === 'function') showToast('🧱 你和母親把煤渣壓成了三塊再生煤餅，明早屋裡會暖和些。', 'success');
+        } else if (type === 'smoke') {
+          curV.nextDayInkBonus = 15;
+          if (typeof showToast === 'function') showToast('🚬 寒風吹散了腦袋的昏沉，明日開局終端算力額外 +15%。', 'info');
+        }
+        if (typeof playTone === 'function') playTone(440, 0.12, 'sine', 0.035);
+        updateNightShopUI();
+      });
+    });
+  }
+
+  if (typeof updateNightShopUI === 'function') {
+    const _v590OrigNightShop = updateNightShopUI;
+    updateNightShopUI = function() {
+      _v590OrigNightShop();
+      mountBedtimeRitualUI();
+      if (state.family && state.family.sisHealth < 45) {
+        playWeakCoughCue();
+      }
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 階段 5：終局《#NA-404-771 終身檔案首尾對照表》
+  // -----------------------------------------------------------------------
+  if (typeof triggerEnding === 'function') {
+    const _v590OrigTriggerEnding = triggerEnding;
+    triggerEnding = function(key) {
+      _v590OrigTriggerEnding(key);
+      const cardsEl = document.getElementById('ending-epilogue-cards');
+      if (!cardsEl) return;
+
+      let compBox = document.getElementById('ending-dossier-comparison');
+      if (!compBox) {
+        compBox = document.createElement('div');
+        compBox.id = 'ending-dossier-comparison';
+        cardsEl.parentNode.insertBefore(compBox, cardsEl.nextSibling);
+      }
+
+      const momHp = state.family ? state.family.momHealth : 0;
+      const sisHp = state.family ? state.family.sisHealth : 0;
+      const arrestCnt = state.totalArrestedAllDays || 0;
+      const moralCnt = state.moralAllowedCount || 0;
+
+      compBox.innerHTML = `
+        <div style="font-weight:bold; color:#ffe866; letter-spacing:0.6px;">🪪 #NA-404-771 終身監管檔案首尾對照（DAY 01 ➔ DAY 0${state.day || 7}）</div>
+        <div class="dossier-comp-grid">
+          <div class="dossier-comp-col">
+            <div style="font-weight:bold; color:#a8dadc;">【第 1 日入職基準】</div>
+            <div>• 身分：戴罪戴鐐見習審查員</div>
+            <div>• 初始餘額：₡25（負債邊緣）</div>
+            <div>• 母親／小語狀態：72% / 65%</div>
+            <div>• 系統評語：亟待觀察的前報社殘黨</div>
+          </div>
+          <div class="dossier-comp-col">
+            <div style="font-weight:bold; color:#ffd166;">【第 ${state.day || 7} 日終局結算】</div>
+            <div>• 累積逮捕 ${arrestCnt} 人｜良心放行 ${moralCnt} 次</div>
+            <div>• 結餘資金：₡${state.credits}｜和諧度：${state.harmony}%</div>
+            <div>• 母親／小語最終狀態：${momHp}% / ${sisHp}%</div>
+            <div>• 終期定性：${(ENDINGS_DATA[key] && ENDINGS_DATA[key].title) || '已歸檔'}</div>
+          </div>
+        </div>
+      `;
+    };
+  }
+})();
