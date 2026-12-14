@@ -1684,13 +1684,13 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
 }
 
 
-/* ==================== v6.20 原生 640x380 點陣精靈電影畫布 + 打字機光標 ==================== */
+/* ==================== v6.30 電影畫布與打字機字幕 ==================== */
 #cutscene-canvas,
 #ending-cinema-canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   border: 2px solid rgba(102, 255, 153, 0.45);
-  box-shadow: 0 0 28px rgba(0, 0, 0, 0.95), inset 0 0 20px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(0, 0, 0, 0.78);
 }
 
 .typewriter-cursor::after {
