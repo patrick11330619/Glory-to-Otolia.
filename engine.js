@@ -1,5 +1,5 @@
 // ============================================================================
-// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.10 核心配置與通訊資料庫
+// 真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.30 核心配置與通訊資料庫
 // ============================================================================
 const GAME_CONFIG = {
   shiftDuration: 65,
@@ -84,7 +84,7 @@ const BALANCE_CONFIG = {
 };
 
 const BOOT_MESSAGES = [
-  '[00:00.12] BIOS: KR-1984 SURVEILLANCE KERNEL v8.10 ... OK',
+  '[00:00.12] BIOS: KR-1984 SURVEILLANCE KERNEL v8.30 ... OK',
   '[00:00.44] MOUNTING /DEV/TERMINAL_404B (READ/WRITE) ... OK',
   '[00:00.78] ANKLE BIOMETRIC MONITOR #NA-404-771 ... ARMED',
   '[00:01.10] LOADING MINISTRY LEXICON & PACKET STREAM ... OK',
@@ -5595,6 +5595,7 @@ renderNightWindowCanvas = function() {
     border_ferryman:   { accent: '#66e0ff', glow: 'rgba(102,224,255,0.4)', hint: '▼ 老周的卡車已在後巷熄火等候！請按住離職鋼印 2.2 秒越境 ▼' },
     southern_post:     { accent: '#7dff9b', glow: 'rgba(125,255,155,0.4)', hint: '▼ 南下列車即將檢票！請按住平調鋼印 2.2 秒奔赴溫暖南方 ▼' },
     silent_watchman:   { accent: '#4ef5c8', glow: 'rgba(78,245,200,0.35)', hint: '▼ 極北專列已進站！請按住離任鋼印 2.2 秒踏上流放之旅 ▼' },
+    twin_stars_dawn:   { accent: '#ffd166', glow: 'rgba(255,209,102,0.45)', hint: '▼ 雙星軌道已交會！請按住金色諧振指紋 2.2 秒點亮全城破曉 ▼' },
     winter_survivor:   { accent: '#33ff66', glow: 'rgba(51,255,102,0.3)',  hint: '▼ 寒冬已過！請按住續聘指紋 2.2 秒迎接第八天的陽光 ▼' }
   };
 
@@ -7269,6 +7270,26 @@ renderNightWindowCanvas = function() {
         stamp: 'TRANSFERRED',
         particle: 'sun'
       }
+    },
+    twin_stars_dawn: {
+      actTitles: [
+        '第一幕：零點雙星・不流血接管',
+        '第二幕：雪融時分・北境歸人',
+        '第三幕：星火長明・平凡的英雄'
+      ],
+      captions: [
+        '吹哨者灰鴿從內部開啟監視塔防爆門，老周切斷特警武裝頻段，守衛在未開一槍的情況下放下步槍；陳科長望著窗外漫天星火，默默將北境釋放令放在桌上。',
+        '破曉第一班北境專列駛入中央站台，總編沈默舟走下車廂，與林默並肩舉起復刊的《晨星報》特刊；母親、小語與端著熱粥的王大姐相擁重逢。',
+        '高牆拆除後的第一個春天，蘇菲母女在廣場拉響《晨星小夜曲》；你沒有成為高高在上的新統治者，只是在晨星旗幟下繼續替市民校對每一封家書。'
+      ],
+      theEnd: {
+        bg: '#0c1324',
+        accent: '#ffd166',
+        textCol: '#fff8e7',
+        sub: 'TRUE ENDING XIII // TWIN STARS DAWN',
+        stamp: 'DAWN ETERNAL',
+        particle: 'sun'
+      }
     }
   };
 
@@ -8679,6 +8700,30 @@ renderNightWindowCanvas = function() {
       ctx.fillStyle = '#7dff9b';
       ctx.fillText('TRAIN 08:40 -> NANXI SOUTH STATION [APPROVED]', 38, 68);
       ctx.fillText('NANXI POST OFFICE // 南溪鎮調職列車時刻核准', 22, 24);
+    } else if (key === 'twin_stars_dawn') {
+      // 雙星共振軌道與全頻段金色諧振波
+      const cx = leftW / 2, cy = h / 2 + 4;
+      const rOrbit = 34 + holdPct * 14;
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, rOrbit, 0, Math.PI * 2); ctx.stroke();
+      const ang = t * 0.06;
+      const s1x = cx + Math.cos(ang) * rOrbit, s1y = cy + Math.sin(ang) * rOrbit * 0.6;
+      const s2x = cx - Math.cos(ang) * rOrbit, s2y = cy - Math.sin(ang) * rOrbit * 0.6;
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(s1x, s1y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#00f5d4';
+      ctx.beginPath(); ctx.arc(s2x, s2y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffd166';
+      ctx.beginPath();
+      for (let x = 22; x < leftW; x += 5) {
+        const y = cy + Math.sin((x + t * 5) * 0.08) * (10 + holdPct * 16) * Math.cos(x * 0.03);
+        if (x === 22) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 11px "Courier New", monospace';
+      ctx.fillText('TWIN-STAR RESONANCE // 塔內外雙星頻段同步鎖定', 22, 24);
     } else {
       // winter_survivor
       ctx.strokeStyle = primary;
@@ -10068,7 +10113,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v8.10 導演剪輯版全系統升級：
+// v8.30 導演剪輯版全系統升級：
 // 1. 修復全部 7 項劇情因果鏈與欄位錯位（審查介面動態頭像、老周雙日追蹤、黑金門檻、Dev 快照鎖定）
 // 2. 補齊全 17 種結局（含不流血光復、戴罪立功、革命法庭、年輕鷹犬 XI、南方郵電所 XII、真結局 XIII）專屬高精細像素過場動畫
 // 3. 真結局 XIII【晨星破曉・雙星並輝】專屬雙星共振判決儀式與 4 幕史詩過場
@@ -10312,7 +10357,7 @@ renderNightWindowCanvas = function() {
     return arr;
   }
 
-  function unlockAllDossiersManual() {
+  function unlockAllDossiersManual(openNow = true) {
     const allIds = CLASSIFIED_DOSSIERS.map(d => d.id);
     try { localStorage.setItem(DOSSIER_STORAGE_KEY, JSON.stringify(allIds)); } catch (e) {}
     if (!Array.isArray(state.unlockedEndings)) state.unlockedEndings = [];
@@ -10321,6 +10366,13 @@ renderNightWindowCanvas = function() {
     });
     try { localStorage.setItem('neo_autoria_endings_v5', JSON.stringify(state.unlockedEndings)); } catch (e) {}
     updateArchiveBadgesV810();
+    if (openNow) {
+      const devModal = document.getElementById('modal-dev');
+      if (devModal) devModal.classList.add('hidden');
+      const archModal = document.getElementById('modal-archive');
+      if (archModal) archModal.classList.remove('hidden');
+      switchArchiveTab('dossiers');
+    }
   }
 
   function resetAllDossiersManual() {
@@ -10506,8 +10558,8 @@ renderNightWindowCanvas = function() {
   function switchArchiveTab(tabName) {
     archiveActiveTab = tabName;
     selectedDossierId = null;
-    const btnEnd = document.getElementById('btn-archive-tab-endings');
-    const btnDos = document.getElementById('btn-archive-tab-dossiers');
+    const btnEnd = document.getElementById('btn-tab-endings') || document.getElementById('btn-archive-tab-endings');
+    const btnDos = document.getElementById('btn-tab-dossier') || document.getElementById('btn-archive-tab-dossiers');
     if (btnEnd && btnDos) {
       btnEnd.classList.toggle('crt-btn-solid', tabName === 'endings');
       btnDos.classList.toggle('crt-btn-solid', tabName === 'dossiers');
@@ -10534,9 +10586,9 @@ renderNightWindowCanvas = function() {
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (!t) return;
-    if (t.closest('#btn-archive-tab-endings')) {
+    if (t.closest('#btn-tab-endings') || t.closest('#btn-archive-tab-endings')) {
       switchArchiveTab('endings');
-    } else if (t.closest('#btn-archive-tab-dossiers')) {
+    } else if (t.closest('#btn-tab-dossier') || t.closest('#btn-archive-tab-dossiers')) {
       switchArchiveTab('dossiers');
     } else if (t.closest('#btn-open-secret-dossiers')) {
       const modal = document.getElementById('modal-archive');
@@ -11246,22 +11298,30 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  // 補齊 young_hawk (XI)、southern_post (XII) 與 twin_stars_dawn (XIII) 的高精細像素 3 幕過場動畫
+  // 補齊全特殊結局（XI 年輕鷹犬 / XII 南方郵電所 / XIII 雙星並輝）與高階分支（革命法庭 / 不流血光復 / 戴罪立功 / 單親離世）電影級像素過場動畫
   if (typeof renderEndingCinemaCanvas === 'function') {
-    const _v810OrigEndingCinema = renderEndingCinemaCanvas;
+    const _v820OrigEndingCinema = renderEndingCinemaCanvas;
     renderEndingCinemaCanvas = function() {
       const canvas = document.getElementById('ending-cinema-canvas');
       if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
 
       const key = state.endingAnim.key;
       const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
-      const customKeys = ['young_hawk', 'southern_post', 'twin_stars_dawn'];
+      const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+      const perishCause = state._familyPerishedCause || 'both';
 
-      if (!customKeys.includes(key) || act === 3) {
-        return _v810OrigEndingCinema.apply(this, arguments);
+      const isTribunal = (key === 'harmony_zero' && Boolean(state._isTribunalLiquidation));
+      const isBloodless14 = (key === 'rebellion_victory' && sig >= 14 && sig < 16);
+      const isAtonement16 = (key === 'rebellion_victory' && sig >= 16);
+      const isMomOnly = (key === 'family_perished' && perishCause === 'mom');
+      const isSisOnly = (key === 'family_perished' && perishCause === 'sis');
+      const isCustomKey = ['young_hawk', 'southern_post', 'twin_stars_dawn'].includes(key);
+
+      if (act === 3 || (!isCustomKey && !isTribunal && !isBloodless14 && !isAtonement16 && !isMomOnly && !isSisOnly)) {
+        return _v820OrigEndingCinema.apply(this, arguments);
       }
 
-      const actTicks = 480;
+      const actTicks = (key === 'family_perished') ? 540 : 480;
       state.endingAnim.tick++;
       if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 3) {
         state.endingAnim.act++;
@@ -11271,149 +11331,335 @@ renderNightWindowCanvas = function() {
       const curAct = Math.max(0, Math.min(3, state.endingAnim.act || 0));
       if (curAct === 3) {
         state.endingAnim.tick--;
-        return _v810OrigEndingCinema.apply(this, arguments);
+        return _v820OrigEndingCinema.apply(this, arguments);
       }
 
       const t = state.endingAnim.tick;
+      const localT = t % actTicks;
       const ctx = canvas.getContext('2d');
       ctx.save();
-      ctx.scale(canvas.width / 320, canvas.height / 190);
+      // 緩推電影運鏡 + 320x190 邏輯像素網格
+      const camZoom = 1 + (localT / actTicks) * 0.035;
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.scale((canvas.width / 320) * camZoom, (canvas.height / 190) * camZoom);
+      ctx.translate(-160, -95);
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 320, 190);
 
-      const drawPerson = (x, y, hair, coat, acc = null) => {
-        const bob = Math.sin(t * 0.1 + x) > 0 ? 0 : 1;
-        ctx.fillStyle = '#090d14'; ctx.fillRect(x - 1, y - 34 + bob, 14, 34 - bob);
-        ctx.fillStyle = hair; ctx.fillRect(x + 1, y - 33 + bob, 10, 4);
-        ctx.fillStyle = '#e0ac69'; ctx.fillRect(x + 2, y - 29 + bob, 8, 7);
-        ctx.fillStyle = coat; ctx.fillRect(x, y - 22 + bob, 12, 14);
-        ctx.fillStyle = '#1b263b'; ctx.fillRect(x + 1, y - 8, 4, 8); ctx.fillRect(x + 7, y - 8, 4, 8);
-        if (acc === 'medal') { ctx.fillStyle = '#ffd166'; ctx.fillRect(x + 2, y - 19 + bob, 3, 2); }
-        if (acc === 'scarf') { ctx.fillStyle = '#e63946'; ctx.fillRect(x + 1, y - 22 + bob, 10, 3); }
-        if (acc === 'violin') { ctx.fillStyle = '#bc6c25'; ctx.fillRect(x + 12, y - 18 + bob, 5, 9); }
+      // 輔助繪圖組件：天空漸層、精細人物精靈（含五官/領口/眼神/動作）、飄雪/星火粒子
+      const drawSky = (bands) => {
+        const bh = Math.ceil(190 / bands.length);
+        bands.forEach((c, idx) => { ctx.fillStyle = c; ctx.fillRect(0, idx * bh, 320, bh + 1); });
+      };
+      const drawBox = (x, y, w, h, fill, border = '#0b0e14') => {
+        ctx.fillStyle = border; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+        ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+      };
+      const drawActor = (opts) => {
+        const { x, y, hair = '#2b2d42', coat = '#3c4f3d', scarf = null, medal = false, prop = null, crouch = false, facing = 1 } = opts;
+        const bob = crouch ? 4 : (Math.sin(t * 0.09 + x * 0.2) > 0 ? 0 : 1);
+        const hOff = crouch ? 6 : 0;
+        // 陰影
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(x - 2, y - 2, 18, 3);
+        // 輪廓描邊
+        ctx.fillStyle = '#090c10';
+        ctx.fillRect(x, y - 35 + bob + hOff, 14, 35 - bob - hOff);
+        // 頭髮與臉部
+        ctx.fillStyle = hair;
+        ctx.fillRect(x + 1, y - 34 + bob + hOff, 12, 4);
+        if (hair === '#5c4033' || hair === '#3d2c2e') {
+          ctx.fillRect(x + 1, y - 30 + bob + hOff, 2, 6);
+          ctx.fillRect(x + 11, y - 30 + bob + hOff, 2, 6);
+        }
+        ctx.fillStyle = '#e8b882';
+        ctx.fillRect(x + 2, y - 30 + bob + hOff, 10, 7);
+        // 眼睛
+        ctx.fillStyle = '#111827';
+        const eyeX = facing >= 0 ? x + 8 : x + 3;
+        ctx.fillRect(eyeX, y - 28 + bob + hOff, 2, 2);
+        // 大衣軀幹
+        ctx.fillStyle = coat;
+        ctx.fillRect(x + 1, y - 23 + bob + hOff, 12, 15 - hOff);
+        // 領口/圍巾/勳章
+        if (scarf) {
+          ctx.fillStyle = scarf;
+          ctx.fillRect(x + 1, y - 23 + bob + hOff, 12, 3);
+          ctx.fillRect(facing >= 0 ? x + 3 : x + 8, y - 20 + bob + hOff, 3, 5);
+        }
+        if (medal) {
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(x + 3, y - 19 + bob + hOff, 3, 2);
+          ctx.fillRect(x + 3, y - 16 + bob + hOff, 2, 2);
+        }
+        // 長褲與靴子
+        ctx.fillStyle = '#1b263b';
+        ctx.fillRect(x + 2, y - 8, 4, 8);
+        ctx.fillRect(x + 8, y - 8, 4, 8);
+        // 隨身道具
+        if (prop === 'violin') {
+          ctx.fillStyle = '#bc6c25'; ctx.fillRect(x + 12, y - 20 + bob, 6, 10);
+          ctx.fillStyle = '#dda15e'; ctx.fillRect(x + 13, y - 18 + bob, 4, 6);
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(x + 11, y - 22 + bob, 9, 1);
+        } else if (prop === 'porridge') {
+          ctx.fillStyle = '#f4a261'; ctx.fillRect(x - 6, y - 18 + bob, 8, 5);
+          ctx.fillStyle = '#fff3b0'; ctx.fillRect(x - 5, y - 19 + bob, 6, 2);
+        } else if (prop === 'newspaper') {
+          ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + 11, y - 25 + bob, 14, 11);
+          ctx.fillStyle = '#e63946'; ctx.fillRect(x + 13, y - 23 + bob, 10, 2);
+          ctx.fillStyle = '#334155'; ctx.fillRect(x + 13, y - 19 + bob, 10, 1);
+        } else if (prop === 'toolbox') {
+          ctx.fillStyle = '#d97706'; ctx.fillRect(x + 12, y - 11, 9, 7);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(x + 14, y - 13, 5, 2);
+        } else if (prop === 'flower') {
+          ctx.fillStyle = '#52b788'; ctx.fillRect(x + 6, y - 13, 2, 6);
+          ctx.fillStyle = '#ffb703'; ctx.fillRect(x + 5, y - 15, 4, 3);
+        }
+      };
+      const drawParticles = (count, col, vx, vy, sz = 1, maxY = 190) => {
+        ctx.fillStyle = col;
+        for (let i = 0; i < count; i++) {
+          const px = ((i * 53 + t * vx + Math.sin(t * 0.03 + i) * 6) % 320 + 320) % 320;
+          const py = ((i * 37 + t * vy) % maxY + maxY) % maxY;
+          ctx.fillRect(px, py, sz, sz);
+        }
       };
 
+      // ===== 1. 結局 XI：【體制的年輕鷹犬】 =====
       if (key === 'young_hawk') {
         if (curAct === 0) {
-          // 第一幕：內務部第三處授勳大廳・陳科長親手別上特調處銀鷹徽章
-          ctx.fillStyle = '#14171f'; ctx.fillRect(0, 0, 320, 190);
-          ctx.fillStyle = '#232836'; ctx.fillRect(30, 20, 260, 118);
-          ctx.fillStyle = '#800f2f'; ctx.fillRect(132, 28, 56, 76);
-          ctx.fillStyle = '#ffd166'; ctx.fillRect(148, 46, 24, 24);
-          ctx.fillStyle = '#2b303a'; ctx.fillRect(0, 138, 320, 52);
-          drawPerson(118, 138, '#1f2421', '#1b263b', 'medal'); // 陳科長
-          drawPerson(164, 138, '#2b2d42', '#263238', 'medal'); // 林默換上黑制服
-          ctx.fillStyle = '#ffd166'; ctx.fillRect(142, 110, 16, 4); // 委任狀
+          drawSky(['#10131a', '#1b202b', '#262d3d']);
+          // 內務部大理石立柱與猩紅總局徽旗
+          for (let cx = 24; cx <= 276; cx += 62) drawBox(cx, 18, 16, 120, '#2b3240');
+          drawBox(126, 22, 68, 86, '#7f1d1d', '#ffd166');
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(148, 44, 24, 24);
+          ctx.fillStyle = '#111827'; ctx.fillRect(154, 50, 12, 12);
+          drawBox(0, 138, 320, 52, '#1f242d');
+          drawActor({ x: 116, y: 138, hair: '#1f2421', coat: '#1e293b', medal: true, facing: 1 });
+          drawActor({ x: 168, y: 138, hair: '#2b2d42', coat: '#1e293b', medal: true, facing: -1 });
+          // 委任狀金光閃爍
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(142, 114, 18, 5);
+          drawParticles(18, 'rgba(255,209,102,0.5)', 0.1, -0.35, 1, 138);
         } else if (curAct === 1) {
-          // 第二幕：第一區恆溫幹部樓・物資充裕卻再無笑聲的餐桌
-          ctx.fillStyle = '#1e242b'; ctx.fillRect(0, 0, 320, 190);
-          ctx.fillStyle = '#33415c'; ctx.fillRect(210, 32, 74, 54); // 落地窗雪景
-          ctx.fillStyle = '#2b2d42'; ctx.fillRect(0, 138, 320, 52);
-          ctx.fillStyle = '#5c4033'; ctx.fillRect(104, 112, 92, 26); // 餐桌
-          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(126, 108, 48, 4);
-          drawPerson(86, 138, '#9ca3af', '#588157'); // 母親
-          drawPerson(206, 138, '#3d2c2e', '#457b9d'); // 小語低頭沉默
+          drawSky(['#18202c', '#232e3f', '#2f3e54']);
+          // 第一區恆溫幹部樓落地窗＋冷清長餐桌
+          drawBox(198, 26, 92, 64, '#0f172a', '#64748b');
+          drawParticles(28, '#cbd5e1', -0.6, 0.7, 1, 88);
+          drawBox(0, 138, 320, 52, '#2b211b');
+          drawBox(96, 114, 108, 24, '#5c4033');
+          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(114, 110, 72, 4);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(146, 98, 4, 12);
+          drawActor({ x: 74, y: 138, hair: '#9ca3af', coat: '#588157', facing: 1 });
+          drawActor({ x: 214, y: 138, hair: '#3d2c2e', coat: '#457b9d', facing: -1 });
         } else {
-          // 第三幕：監視塔頂層落地窗前・冷眼俯瞰全城探照燈
-          ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 320, 190);
-          for (let i = 0; i < 10; i++) {
-            ctx.fillStyle = '#161b26';
-            ctx.fillRect(i * 34, 96 + (i % 3) * 14, 28, 94);
+          drawSky(['#060911', '#0d1321', '#162033']);
+          // 監視塔頂層落地窗俯瞰全城探照燈
+          for (let i = 0; i < 11; i++) {
+            const bh = 55 + ((i * 29) % 58);
+            drawBox(i * 30, 148 - bh, 26, bh, '#111827');
+            if (i % 2 === 0) { ctx.fillStyle = '#fbbf24'; ctx.fillRect(i * 30 + 6, 156 - bh, 3, 3); }
           }
-          ctx.strokeStyle = 'rgba(255, 77, 77, 0.35)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(160, 40); ctx.lineTo(60 + Math.sin(t * 0.03) * 50, 190); ctx.stroke();
-          drawPerson(152, 146, '#2b2d42', '#1b263b', 'medal');
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.32)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(160, 26); ctx.lineTo(70 + Math.sin(t * 0.025) * 90, 155); ctx.stroke();
+          drawBox(0, 148, 320, 42, '#0f172a');
+          drawActor({ x: 152, y: 148, hair: '#2b2d42', coat: '#1e293b', medal: true, facing: 1 });
         }
-      } else if (key === 'southern_post') {
+      }
+
+      // ===== 2. 結局 XII：【南方郵電所】 =====
+      else if (key === 'southern_post') {
         if (curAct === 0) {
-          // 第一幕：暴風雪夜國宅樓下・王大姐含淚遞上南方慢車車票
-          ctx.fillStyle = '#0d1321'; ctx.fillRect(0, 0, 320, 190);
-          ctx.fillStyle = '#cad2c5'; ctx.fillRect(0, 134, 320, 56);
-          ctx.fillStyle = '#1d2d44'; ctx.fillRect(20, 34, 96, 100);
-          drawPerson(112, 134, '#5c4033', '#6d597a'); // 王大姐
-          drawPerson(146, 134, '#2b2d42', '#3c4f3d'); // 林默
-          drawPerson(172, 134, '#9ca3af', '#588157'); // 母親
-          drawPerson(196, 134, '#3d2c2e', '#457b9d', 'scarf'); // 小語
-          ctx.fillStyle = '#ffd166'; ctx.fillRect(132, 110, 10, 6); // 火車票
+          drawSky(['#0a101d', '#141e30', '#1e2c44']);
+          drawBox(14, 30, 92, 104, '#1e293b');
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(36, 56, 12, 16);
+          drawBox(0, 134, 320, 56, '#cbd5e1');
+          drawActor({ x: 108, y: 134, hair: '#5c4033', coat: '#6d597a', facing: 1 }); // 王大姐
+          drawActor({ x: 144, y: 134, hair: '#2b2d42', coat: '#3c4f3d', facing: -1 }); // 林默
+          drawActor({ x: 172, y: 134, hair: '#9ca3af', coat: '#588157', facing: -1 }); // 母親
+          drawActor({ x: 198, y: 134, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', facing: -1 }); // 小語
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(128, 108, 12, 7);
+          drawParticles(45, '#ffffff', -0.9, 0.8, 1, 134);
         } else if (curAct === 1) {
-          // 第二幕：蒸汽慢車穿越雪原隧道・窗外雪線漸退
-          ctx.fillStyle = '#2b3a4a'; ctx.fillRect(0, 0, 320, 190);
-          ctx.fillStyle = '#e9ecef'; ctx.fillRect(0, 136, 320, 54);
-          const tx = 40 + ((t * 0.6) % 120);
-          ctx.fillStyle = '#1f2421'; ctx.fillRect(tx, 92, 150, 40);
-          ctx.fillStyle = '#e63946'; ctx.fillRect(tx, 114, 150, 5);
-          ctx.fillStyle = '#ffd166';
-          for (let wx = tx + 16; wx < tx + 136; wx += 26) ctx.fillRect(wx, 100, 14, 10);
-          ctx.fillStyle = 'rgba(255,255,255,0.45)';
-          ctx.fillRect(tx + 128, 74 - (t % 18), 14, 10);
+          drawSky(['#1e3a5f', '#3d5a80', '#98c1d9']);
+          // 遠山與漸融的雪原鐵道
+          ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.moveTo(0, 124); ctx.lineTo(90, 74); ctx.lineTo(190, 124); ctx.fill();
+          drawBox(0, 132, 320, 58, '#e2e8f0');
+          ctx.fillStyle = '#334155'; ctx.fillRect(0, 132, 320, 4);
+          const tx = 30 + ((t * 0.75) % 130);
+          drawBox(tx, 90, 162, 40, '#1e293b');
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(tx, 112, 162, 5);
+          ctx.fillStyle = '#fde047';
+          for (let wx = tx + 16; wx < tx + 148; wx += 26) ctx.fillRect(wx, 98, 14, 10);
+          for (let s = 0; s < 5; s++) {
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.fillRect(tx + 142 - s * 14, 78 - s * 5 - (t % 8), 10 + s * 2, 7);
+          }
         } else {
-          // 第三幕：南方產糧區郵電所・陽光橘子樹與溫暖郵筒
-          ctx.fillStyle = '#48cae4'; ctx.fillRect(0, 0, 320, 126);
-          ctx.fillStyle = '#80b918'; ctx.fillRect(0, 126, 320, 64);
-          ctx.fillStyle = '#ffb703'; ctx.fillRect(256, 22, 24, 24);
-          ctx.fillStyle = '#f4a261'; ctx.fillRect(58, 66, 94, 60); // 郵電所
-          ctx.fillStyle = '#2b9348'; ctx.fillRect(68, 78, 74, 12);
-          drawPerson(168, 126, '#2b2d42', '#2b9348'); // 林默郵政制服
-          drawPerson(196, 126, '#9ca3af', '#588157');
-          drawPerson(220, 126, '#3d2c2e', '#457b9d', 'scarf');
+          drawSky(['#38bdf8', '#7dd3fc', '#bae6fd']);
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(266, 32, 16, 0, Math.PI * 2); ctx.fill();
+          drawBox(0, 128, 320, 62, '#65a30d');
+          // 南方紅瓦郵電所與橘子樹
+          drawBox(46, 66, 104, 62, '#fed7aa');
+          ctx.fillStyle = '#c2410c'; ctx.beginPath(); ctx.moveTo(40, 66); ctx.lineTo(98, 44); ctx.lineTo(156, 66); ctx.fill();
+          drawBox(66, 76, 64, 13, '#15803d');
+          drawBox(18, 96, 8, 32, '#78350f');
+          ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.arc(22, 86, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f97316'; ctx.fillRect(16, 82, 3, 3); ctx.fillRect(26, 88, 3, 3);
+          drawActor({ x: 170, y: 128, hair: '#2b2d42', coat: '#15803d', facing: 1 });
+          drawActor({ x: 198, y: 128, hair: '#9ca3af', coat: '#588157', facing: -1 });
+          drawActor({ x: 222, y: 128, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', facing: -1 });
         }
-      } else if (key === 'twin_stars_dawn') {
+      }
+
+      // ===== 3. 隱藏真結局 XIII：【晨星破曉・雙星並輝】 =====
+      else if (key === 'twin_stars_dawn') {
         if (curAct === 0) {
-          // 第一幕：零點雙星・灰鴿開啟 B2 防爆閘門、老周閉合光纖、陳科長放下北境釋放令
-          ctx.fillStyle = '#090f1d'; ctx.fillRect(0, 0, 320, 190);
-          // 雙星金色共振雙軌光環
-          const pulse = (t % 40) * 0.9;
-          ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+          drawSky(['#060b19', '#0f172a', '#1e293b']);
+          // 雙星共振雙螺旋星芒與擴散聲波
+          const pulse = (t % 42) * 0.95;
+          ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
           ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.arc(160, 42, 12 + pulse, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(0, 245, 212, 0.45)';
-          ctx.beginPath(); ctx.arc(160, 42, 22 + pulse * 0.7, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = '#ffd166'; ctx.fillRect(156, 38, 8, 8);
-          // 防爆閘門開啟綠燈
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(24, 66, 54, 72);
-          ctx.fillStyle = '#00f5d4'; ctx.fillRect(46, 86, 10, 18);
-          ctx.fillStyle = '#1b263b'; ctx.fillRect(0, 138, 320, 52);
-          drawPerson(86, 138, '#1d3557', '#2d3142'); // 灰鴿
-          drawPerson(116, 138, '#415a77', '#2b4c7e'); // 老周
-          drawPerson(154, 138, '#2b2d42', '#3c4f3d'); // 林默
-          drawPerson(214, 138, '#1f2421', '#1b263b'); // 陳科長放下徽章
-          ctx.fillStyle = '#fff3b0'; ctx.fillRect(242, 114, 16, 8); // 北境釋放令
+          ctx.beginPath(); ctx.arc(160, 40, 10 + pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(0, 245, 212, 0.5)';
+          ctx.beginPath(); ctx.arc(160, 40, 22 + pulse * 0.75, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(156, 36, 8, 8);
+          ctx.fillStyle = '#00f5d4'; ctx.fillRect(142, 38, 4, 4); ctx.fillRect(174, 38, 4, 4);
+          // B2 防爆閘門亮起全線通行綠燈
+          drawBox(18, 64, 58, 74, '#1e293b');
+          ctx.fillStyle = '#00f5d4'; ctx.fillRect(41, 84, 12, 20);
+          drawBox(0, 138, 320, 52, '#0f172a');
+          drawActor({ x: 86, y: 138, hair: '#1d3557', coat: '#2d3142', facing: 1 }); // 灰鴿
+          drawActor({ x: 118, y: 138, hair: '#415a77', coat: '#2b4c7e', facing: 1 }); // 老周
+          drawActor({ x: 154, y: 138, hair: '#2b2d42', coat: '#3c4f3d', facing: 1 }); // 林默
+          // 陳科長摘下徽章並將北境釋放令留在桌案上
+          drawBox(234, 116, 46, 22, '#3f2e21');
+          ctx.fillStyle = '#fff3b0'; ctx.fillRect(244, 112, 16, 4);
+          ctx.fillStyle = '#ffd166'; ctx.fillRect(264, 113, 4, 3);
+          drawActor({ x: 212, y: 138, hair: '#1f2421', coat: '#1e293b', facing: -1 });
+          drawParticles(24, '#ffd166', 0.15, -0.45, 1, 138);
         } else if (curAct === 1) {
-          // 第二幕：雪融時分・北境專列迎回總編沈默舟，國宅樓下王大姐端粥與母親小語重逢
-          ctx.fillStyle = '#f4a261'; ctx.fillRect(0, 0, 320, 96);
-          ctx.fillStyle = '#e9ecef'; ctx.fillRect(0, 134, 320, 56);
-          // 北境歸來列車頭
-          ctx.fillStyle = '#2b2d42'; ctx.fillRect(12, 86, 68, 48);
-          ctx.fillStyle = '#ffd166'; ctx.fillRect(68, 96, 8, 8);
-          drawPerson(94, 134, '#adb5bd', '#495057'); // 總編沈默舟
-          drawPerson(122, 134, '#2b2d42', '#3c4f3d'); // 林默
-          // 舉起《晨星報》復刊特刊
-          ctx.fillStyle = '#fff3b0'; ctx.fillRect(104, 84, 24, 16);
-          ctx.fillStyle = '#e63946'; ctx.fillRect(107, 87, 18, 3);
-          // 母親、小語與端熱粥的王大姐
-          drawPerson(184, 134, '#9ca3af', '#588157');
-          drawPerson(210, 134, '#3d2c2e', '#457b9d', 'scarf');
-          drawPerson(242, 134, '#5c4033', '#6d597a');
-          ctx.fillStyle = '#ffb703'; ctx.fillRect(232, 112, 8, 5); // 熱粥碗
+          drawSky(['#f97316', '#fb923c', '#fde047']);
+          drawBox(0, 134, 320, 56, '#f1f5f9');
+          // 北境專列駛入中央站台，總編沈默舟與林默舉起《晨星報》復刊特刊
+          drawBox(8, 82, 74, 52, '#1e293b');
+          ctx.fillStyle = '#fde047'; ctx.fillRect(68, 94, 9, 9);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(8, 114, 74, 5);
+          drawActor({ x: 92, y: 134, hair: '#cbd5e1', coat: '#475569', facing: 1 }); // 總編沈默舟
+          drawActor({ x: 120, y: 134, hair: '#2b2d42', coat: '#3c4f3d', prop: 'newspaper', facing: 1 }); // 林默
+          // 母親、小語與端熱粥的王大姐相擁重逢
+          drawActor({ x: 184, y: 134, hair: '#9ca3af', coat: '#588157', facing: 1 });
+          drawActor({ x: 210, y: 134, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', facing: 1 });
+          drawActor({ x: 244, y: 134, hair: '#5c4033', coat: '#6d597a', prop: 'porridge', facing: -1 });
+          drawParticles(28, 'rgba(255,255,255,0.75)', 0.25, -0.5, 1, 134);
         } else {
-          // 第三幕：星火長明・拆下高牆鐵絲網、蘇菲奏響《晨星小夜曲》與白鴿飛越朝陽
-          ctx.fillStyle = '#48cae4'; ctx.fillRect(0, 0, 320, 132);
-          ctx.fillStyle = '#ffb703'; ctx.fillRect(252, 20, 26, 26);
-          ctx.fillStyle = '#80b918'; ctx.fillRect(0, 132, 320, 58);
-          // 拆除的高牆與飄揚的晨星紅旗
-          ctx.fillStyle = '#6c757d'; ctx.fillRect(126, 114, 68, 18);
-          ctx.fillStyle = '#e63946'; ctx.fillRect(156, 70, 28, 16);
-          ctx.fillStyle = '#f8f9fa'; ctx.fillRect(154, 70, 2, 44);
-          drawPerson(86, 132, '#3d2c2e', '#3a5a40', 'violin'); // 蘇菲演奏小提琴
-          drawPerson(212, 132, '#2b2d42', '#3c4f3d');
-          // 音符與白鴿
+          drawSky(['#0ea5e9', '#38bdf8', '#bae6fd']);
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(258, 28, 18, 0, Math.PI * 2); ctx.fill();
+          drawBox(0, 132, 320, 58, '#65a30d');
+          // 拆除的高牆與迎風招展的晨星赤紅旗幟
+          drawBox(124, 114, 72, 18, '#64748b');
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(156, 68, 2, 46);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(158, 68, 30, 17);
+          ctx.fillStyle = '#fde047'; ctx.fillRect(169, 73, 7, 7);
+          // 蘇菲母女演奏《晨星小夜曲》
+          drawActor({ x: 76, y: 132, hair: '#3d2c2e', coat: '#3a5a40', prop: 'violin', facing: 1 });
+          drawActor({ x: 102, y: 132, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', facing: 1 });
+          drawActor({ x: 214, y: 132, hair: '#2b2d42', coat: '#3c4f3d', facing: -1 });
+          // 音符與白鴿群飛越天際線
           for (let b = 0; b < 6; b++) {
-            const bx = 46 + b * 42 + ((t * 0.45) % 28);
-            const by = 36 + (b % 2) * 14 + Math.sin(t * 0.12 + b) * 3;
+            const bx = 42 + b * 44 + ((t * 0.5) % 32);
+            const by = 34 + (b % 2) * 14 + Math.sin(t * 0.12 + b) * 3;
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(bx, by, 6, 3);
-            ctx.fillRect(bx + 2, by - 2, 2, 2);
+            ctx.fillRect(bx, by, 7, 3);
+            ctx.fillRect(bx + 2, by - 2, 3, 2);
+          }
+        }
+      }
+
+      // ===== 4. 高階分支：革命法庭雙重背叛清算 =====
+      else if (isTribunal) {
+        if (curAct === 0) {
+          drawSky(['#11131a', '#1c202b', '#282e3d']);
+          drawBox(22, 26, 98, 112, '#1e293b');
+          drawBox(138, 54, 42, 52, '#991b1b', '#f8fafc');
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(144, 62, 30, 4);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(150, 84, 18, 14);
+          drawBox(0, 138, 320, 52, '#0f172a');
+          drawActor({ x: 194, y: 138, hair: '#334155', coat: '#334155', scarf: '#dc2626', facing: 1 });
+          drawActor({ x: 234, y: 138, hair: '#2b2d42', coat: '#3c4f3d', facing: -1 });
+        } else if (curAct === 1) {
+          drawSky(['#0b0d12', '#151922', '#202634']);
+          drawBox(0, 138, 320, 52, '#1e293b');
+          drawBox(108, 108, 104, 30, '#451a03');
+          drawActor({ x: 122, y: 108, hair: '#475569', coat: '#1e293b', scarf: '#dc2626', facing: 1 });
+          drawActor({ x: 154, y: 108, hair: '#415a77', coat: '#2b4c7e', facing: 1 });
+          drawActor({ x: 184, y: 108, hair: '#334155', coat: '#334155', scarf: '#dc2626', facing: -1 });
+          drawActor({ x: 152, y: 146, hair: '#2b2d42', coat: '#3c4f3d', facing: 1 });
+        } else {
+          drawSky(['#06080c', '#0e131c', '#18202e']);
+          drawBox(0, 138, 320, 52, '#cbd5e1');
+          drawBox(190, 74, 112, 64, '#1e293b');
+          drawActor({ x: 132, y: 138, hair: '#2b2d42', coat: '#3c4f3d', facing: 1 });
+          drawActor({ x: 162, y: 138, hair: '#334155', coat: '#334155', scarf: '#dc2626', facing: 1 });
+          drawParticles(42, '#ffffff', -0.9, 0.85, 1, 138);
+        }
+      }
+
+      // ===== 5. 高階分支：14pt 不流血光復 & 16pt 戴罪立功 =====
+      else if (isBloodless14 || isAtonement16) {
+        if (curAct === 0) {
+          drawSky(['#1e293b', '#334155', '#64748b']);
+          drawBox(0, 136, 320, 54, '#e2e8f0');
+          drawActor({ x: 106, y: 136, hair: '#415a77', coat: '#2b4c7e', facing: 1 });
+          drawActor({ x: 146, y: 136, hair: '#1e293b', coat: '#334155', facing: -1 });
+          ctx.fillStyle = '#475569'; ctx.fillRect(132, 133, 18, 3); // 放下步槍
+        } else if (curAct === 1) {
+          drawSky(['#f59e0b', '#fbbf24', '#fef08a']);
+          drawBox(0, 136, 320, 54, '#e2e8f0');
+          drawBox(46, 56, 92, 80, '#334155');
+          drawActor({ x: 152, y: 136, hair: '#2b2d42', coat: '#3c4f3d', prop: isAtonement16 ? 'toolbox' : 'newspaper', facing: 1 });
+          drawActor({ x: 186, y: 136, hair: '#9ca3af', coat: '#588157', facing: -1 });
+        } else {
+          drawSky(['#38bdf8', '#7dd3fc', '#bae6fd']);
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(254, 28, 16, 0, Math.PI * 2); ctx.fill();
+          drawBox(0, 134, 320, 56, '#65a30d');
+          drawActor({ x: 128, y: 134, hair: '#2b2d42', coat: '#3c4f3d', prop: isAtonement16 ? 'toolbox' : null, facing: 1 });
+          drawActor({ x: 162, y: 134, hair: '#9ca3af', coat: '#588157', facing: -1 });
+          drawActor({ x: 188, y: 134, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', facing: -1 });
+        }
+      }
+
+      // ===== 6. 高階分支：母親單獨離世 / 小語單獨離世 =====
+      else if (isMomOnly || isSisOnly) {
+        if (curAct === 0) {
+          drawSky(['#090d16', '#141c2b', '#1f293d']);
+          drawBox(0, 136, 320, 54, '#1e1b18');
+          drawBox(188, 106, 94, 30, '#334155'); // 空病榻
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(194, 102, 82, 5);
+          if (isMomOnly) {
+            drawActor({ x: 136, y: 136, hair: '#2b2d42', coat: '#3c4f3d', facing: 1 });
+            drawActor({ x: 162, y: 136, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', facing: 1 });
+          } else {
+            drawActor({ x: 136, y: 136, hair: '#e2e8f0', coat: '#588157', crouch: true, facing: 1 }); // 母親一夜白髮
+            drawActor({ x: 162, y: 136, hair: '#2b2d42', coat: '#3c4f3d', facing: 1 });
+          }
+        } else if (curAct === 1) {
+          drawSky(['#0b111e', '#162033', '#23304a']);
+          drawBox(0, 136, 320, 54, '#cbd5e1');
+          drawBox(118, 114, 24, 22, '#475569');
+          drawActor({ x: 148, y: 136, hair: '#2b2d42', coat: '#3c4f3d', prop: 'flower', crouch: true, facing: -1 });
+          drawParticles(40, '#ffffff', -0.8, 0.75, 1, 136);
+        } else {
+          drawSky(['#0c1424', '#18243c', '#263656']);
+          drawBox(0, 136, 320, 54, '#334155');
+          drawBox(24, 34, 88, 102, '#1e293b');
+          if (isMomOnly) {
+            drawActor({ x: 118, y: 136, hair: '#5c4033', coat: '#6d597a', facing: 1 }); // 王大姐牽著小語
+            drawActor({ x: 142, y: 136, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', facing: 1 });
+            drawActor({ x: 178, y: 136, hair: '#2b2d42', coat: '#3c4f3d', facing: -1 });
+          } else {
+            drawActor({ x: 136, y: 136, hair: '#e2e8f0', coat: '#588157', facing: 1 });
+            drawActor({ x: 172, y: 136, hair: '#2b2d42', coat: '#3c4f3d', facing: -1 });
           }
         }
       }
@@ -11546,7 +11792,7 @@ renderNightWindowCanvas = function() {
         if (typeof showToast === 'function') showToast('🎻 已投放今日多日追蹤人物線封包！');
       }
     } else if (t.closest('[data-dev-ending="twin_stars_dawn"]')) {
-      unlockAllDossiersManual();
+      unlockAllDossiersManual(false);
       if (typeof enterDevNightBeforeEnding === 'function') {
         enterDevNightBeforeEnding('twin_stars_dawn');
       }
@@ -11555,4 +11801,180 @@ renderNightWindowCanvas = function() {
 
   // 初始化徽章數量 (0/8)
   updateArchiveBadgesV810();
+})();
+
+
+// =========================================================================
+// v8.30 終極修正包：DEV 自動暫停、真結局 XIII 零回退鎖定與全系統動畫升級
+// =========================================================================
+(function initV830MasterFixes() {
+  // 1. 註冊真結局 XIII 第七夜前夕預設與窗景氛圍，徹底切斷 winter_survivor 回退
+  if (typeof FINAL_EVE_PRESETS !== 'undefined') {
+    FINAL_EVE_PRESETS.twin_stars_dawn = {
+      title: '🌟 第七日午夜 23:58 // 雙星共振頻段已全線鎖定',
+      desc: '塔內防爆閘門的控制燈轉為青金色，城市各區的閣樓窗戶正一盞接一盞亮起微光——灰鴿、老周與《晨星報》總編都在等待你按下最終同步鍵！',
+      windowMood: 'twin_stars',
+      note: '🌟 夜空中兩顆晨星交會出金色光暈，404B 樓下傳來市民低聲傳唱《晨星小夜曲》的旋律……'
+    };
+  }
+
+  // 2. 強化國宅 404B 夜間窗景渲染：支援真結局 XIII「雙星交會＋全城點燈」專屬夜景
+  if (typeof renderNightWindowCanvas === 'function') {
+    const _v830OrigNightWindow = renderNightWindowCanvas;
+    renderNightWindowCanvas = function() {
+      const endingKey = (state.day >= 7 && typeof resolveDay7EndingKey === 'function') ? resolveDay7EndingKey() : null;
+      if (endingKey === 'twin_stars_dawn') {
+        const cvs = document.getElementById('night-window-canvas');
+        if (!cvs) return;
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        const t = performance.now() * 0.001;
+        ctx.fillStyle = '#060c1c';
+        ctx.fillRect(0, 0, w, h);
+        // 天際破曉金藍漸層
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#09152e');
+        grad.addColorStop(0.65, '#162d50');
+        grad.addColorStop(1, '#3b2f1e');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        // 雙星交會光暈
+        const pulse = 0.85 + Math.sin(t * 2.4) * 0.15;
+        ctx.fillStyle = `rgba(255, 209, 102, ${0.25 * pulse})`;
+        ctx.beginPath(); ctx.arc(w * 0.72, h * 0.24, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(w * 0.72 - 2, h * 0.24 - 2, 4, 4);
+        ctx.fillStyle = '#00f5d4';
+        ctx.fillRect(w * 0.72 + 5, h * 0.24 + 2, 3, 3);
+        // 遠景剪影與全城亮起的萬家燈火
+        for (let i = 0; i < 14; i++) {
+          const bw = 24 + (i % 3) * 8;
+          const bh = 38 + ((i * 19) % 44);
+          const bx = i * 26 - 4;
+          ctx.fillStyle = '#0a1120';
+          ctx.fillRect(bx, h - bh, bw, bh);
+          ctx.fillStyle = (i + Math.floor(t)) % 2 === 0 ? '#ffd166' : '#fde047';
+          ctx.fillRect(bx + 6, h - bh + 8, 3, 3);
+          ctx.fillRect(bx + 14, h - bh + 16, 3, 3);
+        }
+        return;
+      }
+      return _v830OrigNightWindow.apply(this, arguments);
+    };
+  }
+
+  // 3. 強化審查工作站背景動態：高和諧冷白探照燈 / 高起義屋頂暗號信標
+  if (typeof renderCityscapeCanvas === 'function') {
+    const _v830OrigCityscape = renderCityscapeCanvas;
+    renderCityscapeCanvas = function() {
+      _v830OrigCityscape.apply(this, arguments);
+      const cvs = document.getElementById('cityscape-canvas');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      const w = cvs.width, h = cvs.height;
+      const t = performance.now() * 0.001;
+      const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+      if (sig >= 8) {
+        // 遠處屋頂起義暗號紅點節拍閃爍
+        const beat = Math.sin(t * 4.2) > 0.2;
+        if (beat) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 209, 102, 0.85)';
+          ctx.fillRect(w * 0.18, h * 0.42, 3, 3);
+          ctx.fillRect(w * 0.78, h * 0.36, 3, 3);
+          ctx.restore();
+        }
+      }
+    };
+  }
+
+  // 4. 操作 DEV 面板時自動暫停遊戲；關閉 DEV 面板時自動恢復先前流速
+  function isDevModalOpen() {
+    const m = document.getElementById('modal-dev');
+    return Boolean(m && !m.classList.contains('hidden'));
+  }
+
+  function pauseGameForDev() {
+    if (state._devAutoPaused) return;
+    state._prevTimeScaleBeforeDev = (typeof state.devTimeScale === 'number') ? state.devTimeScale : 1.0;
+    state.devTimeScale = 0;
+    state._devAutoPaused = true;
+    const lbl = document.getElementById('dev-val-speed');
+    if (lbl) lbl.textContent = '0.0x (DEV暫停)';
+  }
+
+  function resumeGameAfterDev() {
+    if (!state._devAutoPaused) return;
+    const prev = (typeof state._prevTimeScaleBeforeDev === 'number' && state._prevTimeScaleBeforeDev > 0)
+      ? state._prevTimeScaleBeforeDev
+      : 1.0;
+    state.devTimeScale = prev;
+    state._devAutoPaused = false;
+    const lbl = document.getElementById('dev-val-speed');
+    if (lbl) lbl.textContent = `${state.devTimeScale.toFixed(1)}x`;
+  }
+
+  if (typeof openDevModal === 'function') {
+    const _v830OrigOpenDev = openDevModal;
+    openDevModal = function() {
+      pauseGameForDev();
+      return _v830OrigOpenDev.apply(this, arguments);
+    };
+  }
+
+  // 監聽 modal-dev 的 class 變化（無論透過 ✖ 關閉、快捷鍵 ~ / F9 或任何按鈕關閉都會自動恢復流速）
+  document.addEventListener('DOMContentLoaded', () => {
+    const devModal = document.getElementById('modal-dev');
+    if (devModal && typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => {
+        if (devModal.classList.contains('hidden')) {
+          resumeGameAfterDev();
+        } else {
+          pauseGameForDev();
+        }
+      });
+      obs.observe(devModal, { attributes: true, attributeFilter: ['class'] });
+    }
+  });
+
+  // 5. 讓開場動畫與結局動畫在 DEV 暫停時同步凍結幀數，避免在調整數值時背景偷跑跳幕
+  if (typeof renderCutsceneCanvas === 'function') {
+    const _v830OrigCutscene = renderCutsceneCanvas;
+    renderCutsceneCanvas = function() {
+      if (isDevModalOpen() || state.devTimeScale === 0) {
+        const prevPaused = state.cutscene.paused;
+        state.cutscene.paused = true;
+        _v830OrigCutscene.apply(this, arguments);
+        state.cutscene.paused = prevPaused;
+        return;
+      }
+      return _v830OrigCutscene.apply(this, arguments);
+    };
+  }
+
+  if (typeof renderEndingCinemaCanvas === 'function') {
+    const _v830OrigEndingCinema = renderEndingCinemaCanvas;
+    renderEndingCinemaCanvas = function() {
+      if (isDevModalOpen() || state.devTimeScale === 0) {
+        // 暫停推進 tick，保持當前分鏡畫面靜止展示
+        const savedTick = state.endingAnim.tick;
+        _v830OrigEndingCinema.apply(this, arguments);
+        state.endingAnim.tick = savedTick;
+        return;
+      }
+      return _v830OrigEndingCinema.apply(this, arguments);
+    };
+  }
+
+  // 6. 確保檔案室回看或重播高階分支時保留專屬狀態旗標
+  if (typeof openEndingCinema === 'function') {
+    const _v830OrigOpenCinema = openEndingCinema;
+    openEndingCinema = function(key, fromArchive = false) {
+      if (key === 'tribunal_liquidation') {
+        state._isTribunalLiquidation = true;
+        key = 'harmony_zero';
+      }
+      return _v830OrigOpenCinema.call(this, key, fromArchive);
+    };
+  }
 })();
