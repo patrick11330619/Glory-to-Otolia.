@@ -4820,3 +4820,601 @@ renderNightWindowCanvas = function() {
 
   updateArchiveBadges();
 })();
+
+
+// ============================================================================
+// v5.50 全 12 結局群像後日談擴充 ＋ 12 結局專屬指紋儀式 ＋ 12 結局三幕電影重繪
+// ============================================================================
+(function initV550EndingsOverhaul() {
+  if (typeof ENDINGS_DATA === 'undefined' || typeof VERDICT_CONFIGS === 'undefined') return;
+
+  // --------------------------------------------------------------------------
+  // 1. 擴充全部 12 個結局的深度群像後日談（每結局 5 張交織命運卡片）
+  // --------------------------------------------------------------------------
+  const EXPANDED_EPILOGUES = {
+    harmony_zero: [
+      { tag: '⛓️ 林默（#NA-404-771）', text: '被判處「反和諧煽動罪」終身苦役，押往極北第七號瀝青礦區，終生不得接觸任何紙筆與電報設備。' },
+      { tag: '🏠 母親與妹妹小語', text: '國宅 404B 的配給卡當晚即遭凍結，鄰居王大姐冒險將她們藏進地下鍋爐房，靠偷省下來的配給粥勉強度過最冷的臘月。' },
+      { tag: '🧥 陳科長（內務部第三處）', text: '親自簽發了對你的逮捕令，並在次日晨會上將你的工位作為「審查員失職的典型反面教材」通報全塔。' },
+      { tag: '🚛 老周（電信局維修工）', text: '聽聞你被押走的消息後連夜銷毀了所有地下聯絡線，帶著你的舊工作證消失在北境雪原的貨運列車上。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '僅僅過了六小時，一名剛從警校畢業的年輕審查員便坐上了你的椅子，螢幕上閃爍著全新的「和諧指數 100%」。' }
+    ],
+    family_perished: [
+      { tag: '🕯️ 國宅 404B 室', text: '母親在彌留之際仍緊握著小語冰冷的手，桌上那張還沒來得及兌換的半價氣喘藥券，被寒風吹落在結霜的地板上。' },
+      { tag: '👤 林默的餘生', text: '你沒有逃跑，也沒有反抗，只是每天準時走進監視塔按部就班地蓋章；同僚說你的眼神像一台早已燒壞顯像管的舊螢幕。' },
+      { tag: '✉️ 鄰居王大姐', text: '自責沒能早點發現 404B 的異常，她悄悄替母女倆縫製了兩件乾淨的棉襖，並在城郊無名墓園立了一塊沒有刻字的木牌。' },
+      { tag: '📰 《晨星報》舊同仁', text: '地下印刷所的夥伴曾試圖聯絡你，但看到你行屍走肉般的模樣後，最終選擇默默替你點亮了一盞守夜的白蠟燭。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查零失誤率成為了全塔第一，內務部為你頒發了「模範忠誠獎章」，而你把它隨手丟進了鍋爐房的灰燼裡。' }
+    ],
+    rebellion_victory: [
+      { tag: '📻 自由新奧托里亞廣播電台', text: '你留守在主控室里，將過去七天攔截的所有黑幕檔案與起義宣言向十二個行政區循環播送了整整三天三夜。' },
+      { tag: '🏠 母親與妹妹小語', text: '臨時自治委員會成立後第一時間開放了第一區醫藥倉庫，小語終於用上了足量的支氣管擴張劑，第一次在陽光下奔跑。' },
+      { tag: '🚛 老周與工人糾察隊', text: '老周帶著電信局與紡織廠工人接管了中央變電站，他拍著你的肩膀大笑：「林默，這條線路這次終於通向光明了！」' },
+      { tag: '🧥 陳科長的末路', text: '試圖焚燒內務部秘密檔案逃往港口時，被昔日受他迫害的《晨星報》記者當場截獲，如今正關押在曾經審訊別人的地下室裡。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '這座象徵高壓監控的終端機被搬進了市民歷史博物館，螢幕上永遠定格著你最後按下的「全頻段解密放行」指令。' }
+    ],
+    truth_martyr: [
+      { tag: '📡 全城最後三分鐘的真相', text: '在特警破門前的一百八十秒裡，《晨星報》被查封的頭版與第一區特權配給帳本印在了全城每一台終端與街頭大螢幕上。' },
+      { tag: '🏠 母親與妹妹小語', text: '暴動爆發的市民衝破了國宅封鎖線，王大姐與老周聯手護送母女倆撤往城南安全區；小語始終把你的工牌貼身收在胸口。' },
+      { tag: '📰 地下火種的燎原', text: '無數印刷機在那一夜同時開動，你的名字與《晨星報》的報頭成為街頭巷尾傳唱的暗號，聯邦的謊言高牆從內部徹底崩塌。' },
+      { tag: '🧥 陳科長的恐慌', text: '面對失控的全城抗議浪潮，陳科長在辦公室裡瘋狂撥打第一區求援電話，卻發現所有專線都已被憤怒的電信工人切斷。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '彈孔穿透了防爆玻璃與你的座椅，但主機硬碟裡那份無法被刪除的唯讀廣播紀錄，直到十年後仍在教材裡被反覆播放。' }
+    ],
+    loyal_director: [
+      { tag: '🎖️ 資訊審查總局局長林默', text: '你親手設計了新一代「關鍵詞自動獵殺演算法」，讓整個城市的異議聲音在發出前 0.3 秒便被無聲抹除。' },
+      { tag: '🏠 母親與妹妹小語', text: '搬進第一區恆溫別墅後，小語有了專屬私人醫生，但母親每次看著你穿著筆挺黑色制服回家時，總會默默轉過身去擦拭舊照片。' },
+      { tag: '🧥 前輩陳科長', text: '既欣慰又忌憚你的狠辣手腕，半年後陳科長被「平調」至閒職養老，而你正式接管了內務部第三處的全部秘密檔案庫。' },
+      { tag: '🚛 老周與王大姐', text: '在隨後的「冬末大清查」中，電信局老維修工與 402B 鄰居的名字出現在你的簽署名單上，你面無表情地蓋下了紅章。' },
+      { tag: '🖥️ 中央監視塔頂層', text: '你不再需要坐在 404 號工位前逐條審查，如今整座塔樓的數百塊螢幕，都在替你一個人監視著這座沉默的城市。' }
+    ],
+    black_gold_tycoon: [
+      { tag: '🚢 自由港的匿名富商', text: '帶著在黑市與權貴之間周旋賺來的巨額資金，你買通第九港口的破冰船船長，在暴風雪夜悄然駛離了聯邦領海。' },
+      { tag: '🏠 母親與妹妹小語', text: '在氣候溫暖的南方中立港市，你買下一棟帶花園的白色洋房，小語的氣喘再也沒有發作過，母親也在院子裡種滿了山茶花。' },
+      { tag: '🧥 陳科長的暴怒', text: '發現機密帳本與大筆走私保證金不翼而飛後，陳科長下達了全境海捕文書，卻對早已更換新身分的你們無可奈何。' },
+      { tag: '✉️ 留給王大姐的匿名匯票', text: '臨行前你在 402B 門縫裡塞了一張足夠她們母子衣食無憂十年的不記名銀行匯票，沒有留下任何署名。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '稽核人員在你的抽屜裡只找到一枚生鏽的黃銅鑰匙和一張寫著「再見，寒冬」的空白便條紙。' }
+    ],
+    double_agent_ghost: [
+      { tag: '👤 沒有名字的「幽靈」', text: '白天你是內務部最信任的鐵腕審查官，深夜你卻用最高權限為地下反抗軍修改通行證、提前洩漏每一次搜捕行動的座標。' },
+      { tag: '🏠 母親與妹妹小語', text: '享受著中層幹部的穩定配給與暖氣供應，她們以為你只是在政府部門做著普通的文書工作，並不知道你每晚都在刀尖上行走。' },
+      { tag: '🚛 老周的秘密單線聯繫', text: '全城只有老周知道「幽靈」的真實身分，每當電信局線路閃過三次微弱電流，他就知道你又替夥伴們擋下了一場滅頂之災。' },
+      { tag: '🧥 陳科長的盲區', text: '陳科長始終將你視為最得力的心腹，甚至把內務部內部抓捕內鬼的專案小組也交由你全權負責。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '你依然坐在這張椅子上，在系統日誌的每一行程式碼縫隙裡，繼續編織著埋葬這座高牆的倒數計時。' }
+    ],
+    silent_watchman: [
+      { tag: '❄️ 極北第 7 號氣象觀測站', text: '因為拒絕逮捕任何無辜平民，你被流放至距離首都兩千公里的冰原哨所，每天對著極光與風速儀發送枯燥的氣象電報。' },
+      { tag: '🏠 母親與妹妹小語', text: '臨行前你把所有積蓄留給了家裡，王大姐主動搬來與母親作伴照料小語；每個月的補給火車都會帶來小語畫滿太陽的信紙。' },
+      { tag: '📰 那些被你放過的人', text: '你曾網開一面的落魄詩人、偷藥父親與老教師都在這場寒冬裡活了下來，他們在地下集會裡彼此傳頌著「404 號工位的善意」。' },
+      { tag: '🧥 陳科長的冷笑', text: '陳科長在你的調令上批註：「軟弱的理想主義者，只配去跟冰山講道理。」但他不知道，你離開時嘴角帶著久違的笑意。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查紀錄本乾淨得令人震撼——零誤殺、零冤案，成為後來許多新進審查員私下傳閱的傳說。' }
+    ],
+    winter_survivor: [
+      { tag: '🕯️ 國宅 404B 的平凡日常', text: '你既沒有改變世界，也沒有出賣靈魂，只是用七天的疲憊與妥協，換來了壁爐裡微弱卻真實的火光與桌上的熱湯。' },
+      { tag: '🏠 母親與妹妹小語', text: '開春融雪那天，小語裹著厚圍巾走到樓下曬太陽，母親輕輕撫摸著你熬夜生出白髮的鬢角，什麼也沒說。' },
+      { tag: '✉️ 鄰居王大姐', text: '兩家人依然在走廊裡互相借鹽、分擔柴火，在這個冰冷的體制縫隙裡，底層鄰里間的微溫成了彼此唯一的依靠。' },
+      { tag: '🚛 老周與陳科長', text: '老周繼續在電信局修補著老舊電纜，陳科長依舊在塔樓裡巡視，這座城市的齒輪在經歷短暫震顫後又恢復了緩慢轉動。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '第八天的清晨，你像往常一樣打卡坐下，在心底默默計算著距離下一次發薪日還有多少個小時。' }
+    ],
+    border_ferryman: [
+      { tag: '🚛 老周（周國棟）', text: '在鄰國邊境小鎮開了一家老式收音機修理鋪，每天清晨都會替小語溫一瓶熱羊奶，櫃檯下還藏著那台陪你們越境的短波機。' },
+      { tag: '🏠 母親與妹妹小語', text: '雖然失去了所有聯邦積蓄與公民檔案，但母親的風濕與小語的氣喘在邊境教會醫院的妥善治療下日漸好轉，臉上終於有了血色。' },
+      { tag: '📰 海外流亡《晨星報》特刊', text: '你憑記憶默寫出的內務部審查黑名單與機密代號，在鄰國自由報刊上連載發表，讓外界第一次看清了高牆內的真相。' },
+      { tag: '🧥 陳科長與 402B 王大姐', text: '陳科長因失察導致機要員外逃而遭降職處分；王大姐則在你們留下的煤塊與糧票幫助下，平安帶著孩子熬過了最冷的二月。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '那張空蕩蕩的轉椅被內務部貼上了「叛逃人員遺留物」的黃色封條，而通往北境的電纜溝裡，依然留著你們並肩走過的雪地腳印。' }
+    ],
+    young_hawk: [
+      { tag: '🧥 導師陳科長', text: '拍著你的肩膀笑道：「在這種時代，能放下無謂的同情心、先讓家人活下來的人，才配在第一區擁有未來。」' },
+      { tag: '🏠 母親與妹妹小語', text: '住進第一區恆溫幹部公寓後，小語的氣喘迅速痊癒，但她總覺得這座寬敞明亮的房子太過安靜，再也聽不到樓下王大姐的招呼聲。' },
+      { tag: '📰 昔日《晨星報》主編', text: '隨著你親筆簽署的偽造「認罪書」登上頭版，主編被判處二十年監禁，城裡最後一家獨立報社徹底成為歷史塵埃。' },
+      { tag: '🚛 老周與王大姐的命運', text: '失去了你在終端前的暗中庇護，老周因「擅自維修違規線路」遭開除公職，王大姐也因奶粉帳目問題被調離配給站。' },
+      { tag: '🖥️ 內務部特別審查組', text: '你親手將昔日的 404 號工位改造成自動化監聽中樞，每當夜深人靜時，你總會下意識摸向口袋裡那支冰冷的純金鋼筆。' }
+    ],
+    southern_post: [
+      { tag: '✉️ 鄰居王大姐與孩子', text: '隨後也帶著孩子搭上南下列車投奔親戚，兩家人在南溪鎮隔街而居，逢年過節總會聚在院子裡包餃子、曬臘肉。' },
+      { tag: '🏠 母親與妹妹小語', text: '南方濕潤溫暖的氣候徹底治癒了小語的慢性氣喘，母親在郵電所後院開闢了一小塊菜圃，臉上重現了久違的笑容。' },
+      { tag: '📮 南溪鎮郵電所窗口', text: '你每天的工作不再是塗黑與逮捕，而是替不識字的老農朗讀家書、在寄往遠方的包裹上蓋下清脆的綠色郵戳。' },
+      { tag: '🧥 陳科長與老周的消息', text: '偶爾從北方寄來的舊報紙上，你看到內務部仍在進行無休止的肅清，而老周寄來的一張無字風景明信片，讓你確定老友依然平安。' },
+      { tag: '🏮 404B 的舊檯燈', text: '那盞在北方寒夜裡陪伴你們五天的黃銅舊檯燈，被擦得鋥亮，靜靜擺在南方小鎮沒有鐵絲網的木窗台上。' }
+    ]
+  };
+
+  Object.keys(EXPANDED_EPILOGUES).forEach(k => {
+    if (ENDINGS_DATA[k]) {
+      ENDINGS_DATA[k].epilogueNotes = EXPANDED_EPILOGUES[k];
+      ENDINGS_DATA[k].headline = ENDINGS_DATA[k].headline || ENDINGS_DATA[k].title;
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // 2. 補齊所有 12 結局的專屬指紋認證視覺（VERDICT_CONFIGS + Canvas + 按鈕風格）
+  // --------------------------------------------------------------------------
+  const EXTRA_VERDICT_CONFIGS = {
+    loyal_director: {
+      sender: '發訊源：真理部最高委員會 // 總局人事處',
+      channel: '[特級密令・總局長委任]',
+      body: '第七日審查績效評定為「卓越忠誠」。轉動最高權限金鑰，正式接管資訊審查總局。',
+      meta: '權限等級：SSS // 全城終端最高覆寫權',
+      btnStyle: 'crt-btn-warn',
+      btnMain: '蓋下總局長金印：接管全城審查權',
+      btnSub: '長按確認宣誓效忠聯邦最高委員會',
+      hasStep1: false
+    },
+    black_gold_tycoon: {
+      sender: '發訊源：第九港口暗樁 // 破冰船「信天翁號」',
+      channel: '[加密海事頻道・離境倒數]',
+      body: '走私保證金已全數入帳，家屬已登船進入底艙密室。銷毀工位檔案並立即撤離。',
+      meta: '航線：第九港口 ➔ 南方中立自由港',
+      btnStyle: 'crt-btn-warn',
+      btnMain: '啟動硬碟熔毀：攜款登船離境',
+      btnSub: '長按確認抹除所有財務與戶籍軌跡',
+      hasStep1: false
+    },
+    double_agent_ghost: {
+      sender: '發訊源：地下反抗軍總部 // 暗號「幽靈」',
+      channel: '[雙重加密・潛伏協議]',
+      body: '內務部晉升令與反抗軍最高密鑰已同步送達。繼續留在心臟地帶，成為刺向高牆的暗刃。',
+      meta: '雙重身分：內務部高級督察 / 反抗軍情報源',
+      btnStyle: 'crt-btn-solid',
+      btnMain: '寫入雙重密鑰：啟動長期潛伏模式',
+      btnSub: '長按確認將後門程式植入核心主機',
+      hasStep1: false
+    },
+    silent_watchman: {
+      sender: '發訊源：人事調配處 // 極北邊防氣象局',
+      channel: '[行政處分・流放派遣令]',
+      body: '因長期消極執行逮捕指標，現將你調往極北第 7 號氣象觀測站。蓋印領取單程車票。',
+      meta: '目的地：極北冰原第 7 號觀測哨所',
+      btnStyle: 'crt-btn-solid',
+      btnMain: '蓋下離任鋼印：領取極北單程車票',
+      btnSub: '長按確認交還 404 號工位權限',
+      hasStep1: false
+    },
+    winter_survivor: {
+      sender: '發訊源：中央監視塔 // 404 號終端排班系統',
+      channel: '[常規結算・第八日續聘通知]',
+      body: '七日試用期已平安度過，國宅 404B 租約自動續簽。按下指紋確認明日準時到崗。',
+      meta: '狀態：存活 // 明日班次 08:00 準時開啟',
+      btnStyle: 'crt-btn-solid',
+      btnMain: '蓋下續聘指紋：迎接第八天的清晨',
+      btnSub: '長按確認繼續平凡而艱難的日常',
+      hasStep1: false
+    }
+  };
+
+  Object.assign(VERDICT_CONFIGS, EXTRA_VERDICT_CONFIGS);
+
+  const VERDICT_THEME_STYLES = {
+    rebellion_victory: { accent: '#33ff66', glow: 'rgba(51,255,102,0.35)', hint: '▼ 腳鐐已熔斷！請按住起義廣播發射鈕 2.2 秒點燃全城 ▼' },
+    truth_martyr:      { accent: '#ff4444', glow: 'rgba(255,68,68,0.45)',  hint: '▼ 防爆門已鎖死！請按住全頻段強制廣播鍵 2.2 秒傳播真相 ▼' },
+    harmony_zero:      { accent: '#ff3b3b', glow: 'rgba(255,59,59,0.4)',   hint: '▼ 紀律肅清程序啟動，請按住指紋確認移交檔案 ▼' },
+    family_perished:   { accent: '#8ecae6', glow: 'rgba(142,202,230,0.3)', hint: '▼ 生命遙測已中斷，請按住指紋封存 404B 檔案 ▼' },
+    loyal_director:    { accent: '#ffd700', glow: 'rgba(255,215,0,0.4)',   hint: '▼ 最高權限就緒！請按住總局長金印 2.2 秒完成加冕 ▼' },
+    young_hawk:        { accent: '#ffd700', glow: 'rgba(255,215,0,0.4)',   hint: '▼ 第一區調令已備妥！請按住特調鋼印 2.2 秒簽署罪證 ▼' },
+    black_gold_tycoon: { accent: '#ffaa00', glow: 'rgba(255,170,0,0.4)',   hint: '▼ 破冰船即將鳴笛離港！請按住銷毀鍵 2.2 秒抹除痕跡 ▼' },
+    double_agent_ghost:{ accent: '#00f5d4', glow: 'rgba(0,245,212,0.35)',  hint: '▼ 雙重後門已開啟！請按住加密指紋 2.2 秒進入潛伏 ▼' },
+    border_ferryman:   { accent: '#66e0ff', glow: 'rgba(102,224,255,0.4)', hint: '▼ 老周的卡車已在後巷熄火等候！請按住離職鋼印 2.2 秒越境 ▼' },
+    southern_post:     { accent: '#7dff9b', glow: 'rgba(125,255,155,0.4)', hint: '▼ 南下列車即將檢票！請按住平調鋼印 2.2 秒奔赴溫暖南方 ▼' },
+    silent_watchman:   { accent: '#4ef5c8', glow: 'rgba(78,245,200,0.35)', hint: '▼ 極北專列已進站！請按住離任鋼印 2.2 秒踏上流放之旅 ▼' },
+    winter_survivor:   { accent: '#33ff66', glow: 'rgba(51,255,102,0.3)',  hint: '▼ 寒冬已過！請按住續聘指紋 2.2 秒迎接第八天的陽光 ▼' }
+  };
+
+  const _origEnterVerdict = enterFinalVerdictStage;
+  enterFinalVerdictStage = function(endingKey) {
+    _origEnterVerdict(endingKey);
+    const theme = VERDICT_THEME_STYLES[endingKey] || VERDICT_THEME_STYLES.winter_survivor;
+    const mainBtn = document.getElementById('btn-execute-final-verdict');
+    const fillBg = document.getElementById('biometric-fill-bg');
+    const hintEl = document.getElementById('verdict-ritual-hint');
+    if (mainBtn) {
+      mainBtn.style.borderColor = theme.accent;
+      mainBtn.style.boxShadow = `0 0 14px ${theme.glow}`;
+    }
+    if (fillBg) {
+      fillBg.style.background = `linear-gradient(90deg, transparent, ${theme.glow}, ${theme.accent})`;
+    }
+    if (hintEl && !VERDICT_CONFIGS[endingKey]?.hasStep1) {
+      hintEl.textContent = theme.hint;
+      hintEl.style.color = theme.accent;
+    }
+  };
+
+  renderVerdictRitualCanvas = function() {
+    const canvas = document.getElementById('verdict-ritual-canvas');
+    if (!canvas || !state.verdict.active) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const { primary, dim, danger } = getThemeColors();
+    const key = state.verdict.endingKey;
+    const t = state.verdict.tick;
+    const done = state.verdict.step1Done;
+    const holdPct = state.verdict.holdProgress / 100;
+    const theme = VERDICT_THEME_STYLES[key] || VERDICT_THEME_STYLES.winter_survivor;
+
+    ctx.fillStyle = '#010703';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = dim;
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 28) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 28) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const fpX = w - 72;
+    const fpY = h / 2;
+    if (state.verdict.isHolding) {
+      const pulseR = 14 + ((t * 1.6) % 36);
+      ctx.strokeStyle = theme.accent;
+      ctx.globalAlpha = Math.max(0.1, 1 - pulseR / 50);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(fpX, fpY, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    for (let r = 8; r <= 34; r += 6) {
+      ctx.strokeStyle = holdPct > 0 ? theme.accent : (done ? primary : dim);
+      ctx.lineWidth = r === 34 ? 2.2 : 1.4;
+      ctx.beginPath();
+      const startAng = (r % 12 === 0 ? 1 : -1) * t * 0.025;
+      ctx.arc(fpX, fpY, r, startAng, startAng + Math.PI * 2 * (holdPct > 0 ? Math.max(0.25, holdPct) : 0.85));
+      ctx.stroke();
+    }
+    if (state.verdict.isHolding) {
+      const scanY = fpY - 34 + Math.abs(((t * 2.6) % 136) - 68);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fpX - 38, scanY); ctx.lineTo(fpX + 38, scanY);
+      ctx.stroke();
+    }
+
+    ctx.font = 'bold 12px Courier New';
+    const leftW = w - 135;
+
+    if (key === 'rebellion_victory') {
+      const cx = leftW / 2, cy = h / 2 + 8;
+      ctx.strokeStyle = done ? primary : danger;
+      ctx.lineWidth = 4;
+      if (!done) {
+        ctx.beginPath(); ctx.arc(cx, cy, 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = danger;
+        ctx.fillText('LOCKED: #NA-404-771 電子拘束腳鐐', 22, 24);
+      } else {
+        const gap = 0.55 + Math.sin(t * 0.14) * 0.12;
+        ctx.beginPath(); ctx.arc(cx - 6, cy, 28, gap, Math.PI * 2 - gap); ctx.stroke();
+        ctx.fillStyle = '#ffcc00';
+        for (let sp = 0; sp < 8; sp++) {
+          const ang = sp * 0.9 + t * 0.18;
+          const dist = 10 + ((t * 2 + sp * 7) % 24);
+          ctx.fillRect(cx + 16 + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 2.5, 2.5);
+        }
+        ctx.fillStyle = primary;
+        ctx.fillText('SHACKLE BROKEN // 腳鐐已過載熔斷！', 22, 24);
+      }
+    } else if (key === 'family_perished') {
+      ctx.strokeStyle = done ? dim : '#8ecae6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 22; x < leftW; x += 6) {
+        const jitter = done ? 0 : (Math.random() - 0.5) * 2;
+        const y = h / 2 + 10 + jitter;
+        x === 22 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#8ecae6';
+      ctx.fillText(done ? 'TELEMETRY DISCONNECTED // 遙測已切斷' : 'ECG FLATLINE // 國宅 404B 生命體徵平直', 22, 24);
+    } else if (key === 'truth_martyr') {
+      ctx.strokeStyle = danger;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(26, 36, leftW - 32, 54);
+      const doorOffset = done ? 0 : Math.sin(t * 0.45) * 4.5;
+      ctx.fillStyle = done ? 'rgba(51,255,102,0.18)' : 'rgba(255,59,59,0.22)';
+      ctx.fillRect(30 + doorOffset, 40, leftW - 40, 46);
+      ctx.fillStyle = done ? primary : danger;
+      ctx.fillText(done ? 'BLAST DOOR SEALED // 防爆門已鎖死' : 'BREACH DETECTED // 特警正在切割防爆門', 22, 24);
+    } else if (key === 'border_ferryman') {
+      ctx.strokeStyle = '#66e0ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(26, 42, 110, 44);
+      ctx.strokeRect(136, 54, 46, 32);
+      const beamAlpha = (Math.sin(t * 0.25) > 0) ? 0.45 : 0.08;
+      ctx.fillStyle = `rgba(102, 224, 255, ${beamAlpha})`;
+      ctx.beginPath();
+      ctx.moveTo(182, 66); ctx.lineTo(leftW - 10, 38); ctx.lineTo(leftW - 10, 94);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#66e0ff';
+      ctx.fillText('BORDER RADAR // 老周維修卡車暗號確認', 22, 24);
+    } else if (key === 'young_hawk' || key === 'loyal_director') {
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 2.5;
+      const cx = leftW / 2, cy = h / 2 + 8;
+      ctx.strokeRect(cx - 75, cy - 24, 150, 48);
+      ctx.fillStyle = 'rgba(255, 215, 0, 0.14)';
+      ctx.fillRect(cx - 75, cy - 24, 150 * Math.max(0.2, holdPct), 48);
+      ctx.fillStyle = '#ffd700';
+      ctx.fillText(key === 'young_hawk' ? 'SPECIAL TRIBUNAL // 第一區特調處委任鋼印' : 'SUPREME DIRECTOR // 審查總局最高金印', 22, 24);
+    } else if (key === 'southern_post' || key === 'silent_watchman') {
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(24, 54); ctx.lineTo(leftW - 12, 54);
+      ctx.moveTo(24, 82); ctx.lineTo(leftW - 12, 82);
+      ctx.stroke();
+      const shift = (t * 2.5) % 24;
+      for (let rx = 28 - shift; rx < leftW - 14; rx += 24) {
+        ctx.beginPath(); ctx.moveTo(rx, 48); ctx.lineTo(rx, 88); ctx.stroke();
+      }
+      ctx.fillStyle = theme.accent;
+      ctx.fillText(key === 'southern_post' ? 'SOUTHBOUND EXPRESS // 南溪鎮平調列車檢票' : 'ARCTIC LINE // 極北第 7 觀測站專列發車', 22, 24);
+    } else if (key === 'black_gold_tycoon') {
+      ctx.strokeStyle = '#ffaa00';
+      ctx.lineWidth = 2;
+      for (let b = 0; b < 14; b++) {
+        const bh = 10 + ((b * 9 + Math.floor(t * 0.4)) % 38);
+        ctx.strokeRect(28 + b * 24, 92 - bh, 16, bh);
+      }
+      ctx.fillStyle = '#ffaa00';
+      ctx.fillText(`OFFSHORE TRANSFER // 離岸資金 ₡${state.credits} 加密清算`, 22, 24);
+    } else if (key === 'double_agent_ghost') {
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let x = 22; x < leftW; x += 6) {
+        const y1 = h / 2 + 8 + Math.sin((x + t * 4) * 0.08) * 16;
+        const y2 = h / 2 + 8 - Math.sin((x + t * 4) * 0.08) * 16;
+        ctx.strokeRect(x, y1, 2, 2);
+        ctx.strokeRect(x, y2, 2, 2);
+      }
+      ctx.fillStyle = '#00f5d4';
+      ctx.fillText('GHOST PROTOCOL // 內務部與反抗軍雙重密鑰同步', 22, 24);
+    } else {
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 22; x < leftW; x += 5) {
+        const y = h / 2 + 8 + Math.sin((x + t * 4.5) * 0.06) * 16;
+        x === 22 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.fillText('SHIFT 07 COMPLETE // 國宅 404B 續聘指紋認證', 22, 24);
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // 3. 重繪 12 結局三幕式電影動畫（修復穿幫與空白門框 Bug）
+  // --------------------------------------------------------------------------
+  const _origOpenEndingCinema = openEndingCinema;
+  openEndingCinema = function(key, fromArchive = false) {
+    state.endingAnim.staticBurst = 0;
+    _origOpenEndingCinema(key, fromArchive);
+  };
+
+  const _origRenderEndingCinema = renderEndingCinemaCanvas;
+  renderEndingCinemaCanvas = function() {
+    const canvas = document.getElementById('ending-cinema-canvas');
+    if (!canvas || !state.endingAnim.active) return;
+    const key = state.endingAnim.key;
+    const customKeys = ['border_ferryman', 'young_hawk', 'southern_post', 'loyal_director', 'double_agent_ghost', 'silent_watchman'];
+
+    if (!customKeys.includes(key)) {
+      _origRenderEndingCinema();
+      return;
+    }
+
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const { primary, dim, danger } = getThemeColors();
+    const actTicks = 420;
+
+    state.endingAnim.tick++;
+    if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 2) {
+      state.endingAnim.act++;
+      state.endingAnim.staticBurst = 16;
+      updateEndingCinemaUI();
+    }
+
+    const t = state.endingAnim.tick;
+    const act = state.endingAnim.act;
+    const localT = t % actTicks;
+    const data = ENDINGS_DATA[key] || ENDINGS_DATA.winter_survivor;
+
+    ctx.fillStyle = '#010703';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    const zoom = 1 + (localT / actTicks) * 0.045;
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-w / 2, -h / 2);
+
+    ctx.strokeStyle = dim;
+    ctx.lineWidth = 1;
+    for (let y = 36; y < h - 70; y += 34) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    if (act === 0) {
+      if (key === 'border_ferryman') {
+        ctx.strokeStyle = '#66e0ff';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(110, 120, 210, 88);
+        ctx.strokeRect(320, 144, 85, 64);
+        [155, 365].forEach(wx => {
+          ctx.beginPath(); ctx.arc(wx, 214, 18, 0, Math.PI * 2); ctx.stroke();
+        });
+        const flash = (Math.floor(t / 18) % 3 !== 0);
+        if (flash) {
+          ctx.fillStyle = 'rgba(102, 224, 255, 0.25)';
+          ctx.beginPath();
+          ctx.moveTo(405, 165); ctx.lineTo(590, 125); ctx.lineTo(590, 205);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#66e0ff';
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText('ALLEY 404B // 老周維修卡車三長兩短車燈暗號', 105, 82);
+      } else if (key === 'young_hawk' || key === 'loyal_director') {
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(140, 74, 360, 175);
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.12)';
+        ctx.fillRect(156, 92, 328, 36);
+        ctx.fillStyle = '#ffd700';
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText(key === 'young_hawk' ? 'SPECIAL APPOINTMENT // 第一區特調處委任狀' : 'SUPREME DIRECTIVE // 審查總局最高任命書', 168, 115);
+        ctx.beginPath();
+        const sigW = Math.min(220, localT * 1.4);
+        for (let sx = 0; sx < sigW; sx += 8) {
+          const sy = 195 + Math.sin(sx * 0.15) * 9;
+          sx === 0 ? ctx.moveTo(200 + sx, sy) : ctx.lineTo(200 + sx, sy);
+        }
+        ctx.stroke();
+      } else if (key === 'southern_post') {
+        ctx.strokeStyle = '#7dff9b';
+        ctx.lineWidth = 2.5;
+        const slideY = Math.max(96, 180 - localT * 0.8);
+        ctx.strokeRect(160, slideY, 320, 130);
+        ctx.strokeRect(360, slideY + 18, 96, 44);
+        ctx.fillStyle = '#7dff9b';
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText('TRANSFER ORDER // 南溪鎮郵電所平調介紹信', 180, slideY + 46);
+        ctx.font = '13px Courier New';
+        ctx.fillText('隨附：城南站 ➔ 南溪鎮 軟座車票 x 3 張', 180, slideY + 92);
+      } else {
+        ctx.strokeStyle = '#00f5d4';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(130, 76, 380, 170);
+        ctx.fillStyle = '#00f5d4';
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText(key === 'double_agent_ghost' ? 'GHOST NODE // 最高權限加密後門已寫入' : 'CLEAN RECORD // 零冤案審查終端已封存', 155, 115);
+      }
+    } else if (act === 1) {
+      if (key === 'border_ferryman') {
+        ctx.fillStyle = '#020912';
+        ctx.fillRect(58, 44, w - 116, 228);
+        ctx.strokeStyle = '#66e0ff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(58, 44, w - 116, 228);
+        const beamX = w / 2 + Math.sin(t * 0.035) * 160;
+        ctx.fillStyle = 'rgba(102, 224, 255, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 48); ctx.lineTo(beamX - 55, 268); ctx.lineTo(beamX + 55, 268);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#66e0ff';
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText('SECTOR NORTH BORDER // 熄燈穿越零下二十度界河防線', 84, 78);
+        ctx.font = '13px Courier New';
+        ctx.fillText('> 憑藉老周三十年前的電信局維修通行證通過第一道哨卡', 84, 132);
+        ctx.fillText('> 妹妹小語裹緊防寒毯躲在後車廂電纜捲筒後方', 84, 166);
+        ctx.fillText('> 探照燈光束擦過車尾，界河對岸的燈火已清晰可見', 84, 200);
+      } else if (key === 'southern_post') {
+        ctx.fillStyle = '#031208';
+        ctx.fillRect(58, 44, w - 116, 228);
+        ctx.strokeStyle = '#7dff9b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(82, 66, 230, 180);
+        ctx.fillStyle = '#ffcc00';
+        ctx.beginPath(); ctx.arc(255, 112, 22, 0, Math.PI * 2); ctx.fill();
+        const poleX = 300 - ((t * 4.2) % 210);
+        ctx.beginPath(); ctx.moveTo(poleX, 66); ctx.lineTo(poleX, 246); ctx.stroke();
+        ctx.fillStyle = '#e8fff0';
+        ctx.font = 'bold 14px Courier New';
+        ctx.fillText('【開往南方的慢車】', 332, 92);
+        ctx.font = '12px Courier New';
+        ctx.fillText('車窗外的積雪漸漸融化，', 332, 126);
+        ctx.fillText('露出了綠油油的麥田。', 332, 152);
+        ctx.fillText('小語靠在母親肩頭熟睡，', 332, 178);
+        ctx.fillText('呼吸平穩而均勻。', 332, 204);
+      } else {
+        ctx.fillStyle = '#020b05';
+        ctx.fillRect(64, 48, w - 128, 220);
+        ctx.strokeStyle = data.stampColor || primary;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(64, 48, w - 128, 220);
+        ctx.fillStyle = data.stampColor || primary;
+        ctx.font = 'bold 16px Courier New';
+        ctx.fillText('ARCHIVE RECORD // 終局人事與城市檔案', 88, 82);
+        ctx.fillStyle = '#ffcc00';
+        ctx.font = 'bold 14px Courier New';
+        const hl = data.headline || data.title;
+        ctx.fillText(hl.slice(0, 26), 88, 124);
+        ctx.fillStyle = primary;
+        ctx.font = '12px Courier New';
+        ctx.fillText(`最終結算：逮捕 ${state.totalArrestedAllDays} 人 ｜ 和諧 ${Math.round(state.harmony)}% ｜ 餘額 ₡${state.credits}`, 88, 168);
+        ctx.fillText(`歸檔狀態：${data.stamp}`, 88, 202);
+      }
+    } else {
+      if (key === 'border_ferryman') {
+        ctx.strokeStyle = '#66e0ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(40, 195); ctx.lineTo(w - 40, 195);
+        ctx.stroke();
+        ctx.fillStyle = '#ffcc00';
+        ctx.beginPath();
+        ctx.arc(w / 2, 195, 58, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#66e0ff';
+        ctx.font = 'bold 16px Courier New';
+        ctx.fillText('FREE BORDER TOWN // 界河彼岸的自由晨曦', 135, 84);
+      } else if (key === 'southern_post') {
+        ctx.strokeStyle = '#7dff9b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(180, 96, 280, 125);
+        ctx.fillStyle = '#ffcc00';
+        ctx.beginPath(); ctx.arc(510, 82, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7dff9b';
+        ctx.font = 'bold 16px Courier New';
+        ctx.fillText('NANXI POST OFFICE // 南溪鎮郵電所的溫暖春天', 118, 72);
+      } else if (key === 'young_hawk' || key === 'loyal_director' || key === 'double_agent_ghost') {
+        const eyeLookX = Math.sin(t * 0.03) * 14;
+        const eyeColor = key === 'double_agent_ghost' ? '#00f5d4' : '#ffd700';
+        ctx.strokeStyle = eyeColor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(w / 2, 145, 148, 66, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(w / 2 + eyeLookX, 145, 36, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = eyeColor;
+        ctx.beginPath(); ctx.arc(w / 2 + eyeLookX, 145, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText(
+          key === 'young_hawk'
+            ? 'FIRST DISTRICT OVERSEER // 俯瞰全城的黑衣鷹犬'
+            : 'PANOPTICON OVERSEER // 監視塔最高權限',
+          135, 240
+        );
+      } else if (key === 'silent_watchman') {
+        ctx.strokeStyle = '#4ef5c8';
+        ctx.lineWidth = 3;
+        for (let wv = 0; wv < 4; wv++) {
+          ctx.beginPath();
+          for (let x = 20; x < w - 20; x += 12) {
+            const y = 78 + wv * 26 + Math.sin(x * 0.02 + t * 0.04 + wv) * 16;
+            x === 20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#4ef5c8';
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText('ARCTIC AURORA // 極北第 7 號氣象觀測站', 135, 232);
+      }
+    }
+
+    ctx.restore();
+
+    if (state.endingAnim.staticBurst && state.endingAnim.staticBurst > 0) {
+      state.endingAnim.staticBurst--;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      for (let s = 0; s < 140; s++) {
+        ctx.fillRect(Math.random() * w, Math.random() * h, 18, 2);
+      }
+    }
+
+    drawCinemaLetterboxAndHUD(ctx, w, h, t, primary, danger, 'ARCHIVE ● EPILOGUE REEL');
+  };
+})();
