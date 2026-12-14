@@ -300,7 +300,7 @@ function showToast(msg, type = 'normal') {
       child.remove();
     }
   }
-  while (container.children.length >= 2) {
+  while (container.children.length >= 1) {
     container.firstElementChild.remove();
   }
   const el = document.createElement('div');
@@ -4861,7 +4861,7 @@ renderNightWindowCanvas = function() {
       { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查零失誤率成為了全塔第一，內務部為你頒發了「模範忠誠獎章」，而你把它隨手丟進了鍋爐房的灰燼裡。' }
     ],
     rebellion_victory: [
-      { tag: '📻 自由新奧托里亞廣播電台', text: '你留守在主控室里，將過去七天攔截的所有黑幕檔案與起義宣言向十二個行政區循環播送了整整三天三夜。' },
+      { tag: '📻 自由新奧托里亞廣播電台', text: '你留守在主控室里，將這段時日攔截的所有黑幕檔案與起義宣言向十二個行政區循環播送了整整三天三夜。' },
       { tag: '🏠 母親與妹妹小語', text: '臨時自治委員會成立後第一時間開放了第一區醫藥倉庫，小語終於用上了足量的支氣管擴張劑，第一次在陽光下奔跑。' },
       { tag: '🚛 老周與工人糾察隊', text: '老周帶著電信局與紡織廠工人接管了中央變電站，他拍著你的肩膀大笑：「林默，這條線路這次終於通向光明了！」' },
       { tag: '🧥 陳科長的末路', text: '試圖焚燒內務部秘密檔案逃往港口時，被昔日受他迫害的《晨星報》記者當場截獲，如今正關押在曾經審訊別人的地下室裡。' },
@@ -4903,7 +4903,7 @@ renderNightWindowCanvas = function() {
       { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查紀錄本乾淨得令人震撼——零誤殺、零冤案，成為後來許多新進審查員私下傳閱的傳說。' }
     ],
     winter_survivor: [
-      { tag: '🕯️ 國宅 404B 的平凡日常', text: '你既沒有改變世界，也沒有出賣靈魂，只是用七天的疲憊與妥協，換來了壁爐裡微弱卻真實的火光與桌上的熱湯。' },
+      { tag: '🕯️ 國宅 404B 的平凡日常', text: '你既沒有改變世界，也沒有出賣靈魂，只是用連日來的疲憊與妥協，換來了壁爐裡微弱卻真實的火光與桌上的熱湯。' },
       { tag: '🏠 母親與妹妹小語', text: '開春融雪那天，小語裹著厚圍巾走到樓下曬太陽，母親輕輕撫摸著你熬夜生出白髮的鬢角，什麼也沒說。' },
       { tag: '✉️ 鄰居王大姐', text: '兩家人依然在走廊裡互相借鹽、分擔柴火，在這個冰冷的體制縫隙裡，底層鄰里間的微溫成了彼此唯一的依靠。' },
       { tag: '🚛 老周與陳科長', text: '老周繼續在電信局修補著老舊電纜，陳科長依舊在塔樓裡巡視，這座城市的齒輪在經歷短暫震顫後又恢復了緩慢轉動。' },
@@ -5753,8 +5753,8 @@ renderNightWindowCanvas = function() {
       {
         tag: '國宅 404B 室內生活切片',
         text: avgFam >= 55
-          ? '煤爐裡的火光在牆壁上投下搖晃的暖影。母親把你這七天省吃儉用換來的藥瓶整齊排在木架上，小語則趴在窗台邊，哈出一口白氣，在結霜的玻璃上畫了一隻展翅的飛鳥。這七天的每一次煎熬與妥協，終於換來了屋簷下片刻的安穩。'
-          : '寒風從老舊窗框的縫隙裡鑽進屋內，吹得桌上的油燈明滅不定。母親把僅剩的一條厚毛毯全蓋在小語身上，自己披著舊大衣坐在床沿守夜；這七天的薪水幾乎全填進了房租與物價的無底洞，活下去本身就已耗盡全部力氣。'
+          ? '煤爐裡的火光在牆壁上投下搖晃的暖影。母親把你連日省吃儉用換來的藥瓶整齊排在木架上，小語則趴在窗台邊，哈出一口白氣，在結霜的玻璃上畫了一隻展翅的飛鳥。這些日子的每一次煎熬與妥協，終於換來了屋簷下片刻的安穩。'
+          : '寒風從老舊窗框的縫隙裡鑽進屋內，吹得桌上的油燈明滅不定。母親把僅剩的一條厚毛毯全蓋在小語身上，自己披著舊大衣坐在床沿守夜；連日來的薪水幾乎全填進了房租與物價的無底洞，活下去本身就已耗盡全部力氣。'
       },
       {
         tag: '新奧托里亞街頭剪影',
@@ -6328,20 +6328,22 @@ renderNightWindowCanvas = function() {
       const arrestCnt = state.totalArrestedAllDays || 0;
       const moralCnt = state.moralAllowedCount || 0;
 
+      const actualDay = Math.max(1, state.day || 1);
+      const dayLabel = String(actualDay).padStart(2, '0');
       compBox.innerHTML = `
-        <div style="font-weight:bold; color:#ffe866; letter-spacing:0.6px;">🪪 #NA-404-771 終身監管檔案首尾對照（DAY 01 ➔ DAY 0${state.day || 7}）</div>
+        <div style="font-weight:bold; color:#ffe866; letter-spacing:0.6px;">🪪 #NA-404-771 終身監管檔案首尾對照（DAY 01 ➔ DAY ${dayLabel}）</div>
         <div class="dossier-comp-grid">
           <div class="dossier-comp-col">
             <div style="font-weight:bold; color:#a8dadc;">【第 1 日入職基準】</div>
             <div>• 身分：戴罪戴鐐見習審查員</div>
-            <div>• 初始餘額：₡25（負債邊緣）</div>
-            <div>• 母親／小語狀態：72% / 65%</div>
+            <div>• 初始餘額：₡45（配給起點）</div>
+            <div>• 母親／小語狀態：80% / 80%</div>
             <div>• 系統評語：亟待觀察的前報社殘黨</div>
           </div>
           <div class="dossier-comp-col">
-            <div style="font-weight:bold; color:#ffd166;">【第 ${state.day || 7} 日終局結算】</div>
+            <div style="font-weight:bold; color:#ffd166;">【第 ${actualDay} 日終局結算】</div>
             <div>• 累積逮捕 ${arrestCnt} 人｜良心放行 ${moralCnt} 次</div>
-            <div>• 結餘資金：₡${state.credits}｜和諧度：${state.harmony}%</div>
+            <div>• 結餘資金：₡${state.credits}｜和諧度：${Math.round(state.harmony)}%</div>
             <div>• 母親／小語最終狀態：${momHp}% / ${sisHp}%</div>
             <div>• 終期定性：${(ENDINGS_DATA[key] && ENDINGS_DATA[key].title) || '已歸檔'}</div>
           </div>
@@ -6355,7 +6357,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.50 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
+// v6.60 電影過場與終章落款引擎（單一主控、6幕世界觀導讀、氛圍特寫構圖、THE END）
 // =========================================================================
 (function initV630CinemaEngine() {
   const twTimers = { cutscene: null, ending: null };
@@ -7709,7 +7711,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.50 全流程敘事沉浸升級、12結局專屬指紋儀式、封包佇列防下滑與新手防漏看系統
+// v6.60 全流程敘事沉浸升級、12結局專屬指紋儀式、封包佇列防下滑與新手防漏看系統
 // =========================================================================
 (function initV640FullPolish() {
   // -----------------------------------------------------------------------
@@ -8154,12 +8156,20 @@ renderNightWindowCanvas = function() {
       bodyEl.appendChild(grid);
     }
 
-    // 充實七日關鍵抉擇軌跡（若玩家無特殊分支，自動彙整生存紀錄避免空白）
+    // 動態更新抉擇軌跡標題與實際天數紀錄（絕不出現第 1 天卻寫第 1~7 日）
+    const actualEndDay = Math.max(1, state.day || 1);
+    const tlHeading = document.getElementById('ending-timeline-heading');
+    if (tlHeading) {
+      tlHeading.textContent = actualEndDay === 1
+        ? '📜 第 1 日關鍵抉擇軌跡'
+        : `📜 第 1～${actualEndDay} 日關鍵抉擇軌跡`;
+    }
     const timelineEl = document.getElementById('ending-timeline-list');
     if (timelineEl && (!state.decisionLog || state.decisionLog.length === 0)) {
+      const spanText = actualEndDay === 1 ? '第 1 日執勤期間' : `第 1～${actualEndDay} 日執勤期間`;
       const autoLogs = [
-        `第 1～${state.day} 日：累計放行良民 ${state.stats ? state.stats.safeAllowedCount : 0} 件、塗銷違禁 ${state.stats ? state.stats.purgedCount : 0} 件。`,
-        state.totalBribesTaken > 0 ? `暗中收受了 ${state.totalBribesTaken} 筆體制外黑金酬謝。` : '七日執勤期間未收受任何黑金賄賂。',
+        `${spanText}：累計放行良民 ${state.stats ? state.stats.safeAllowedCount : 0} 件、塗銷違禁 ${state.stats ? state.stats.purgedCount : 0} 件。`,
+        state.totalBribesTaken > 0 ? `暗中收受了 ${state.totalBribesTaken} 筆體制外黑金酬謝。` : `${spanText}未收受任何黑金賄賂。`,
         `最終存檔編號 #NA-404-771 已於終端機永久封存。`
       ];
       timelineEl.innerHTML = autoLogs.map(item => `<div>• ${item}</div>`).join('');
@@ -8192,7 +8202,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v6.50 物資購買累計追蹤 & 開發者模式結局完整行為自動模擬器
+// v6.60 物資購買累計追蹤 & 開發者模式結局完整行為自動模擬器
 // =========================================================================
 (function initV650DevSimulatorAndFixes() {
   // 追蹤玩家實際購買過的物資次數，避免第 1 天未買物資卻出現「購回煤塊」結算文字
@@ -8311,5 +8321,48 @@ renderNightWindowCanvas = function() {
     state.stats.purgedCount = 24;
     state.stats.rewrittenCount = (endingKey === 'rebellion_victory' || endingKey === 'double_agent_ghost') ? 6 : 2;
     state.stats.arrestedCount = state.totalArrestedAllDays;
+  };
+})();
+
+
+// =========================================================================
+// v6.60 開發者模式結局數據與抉擇軌跡強制同步鎖（防止結算覆寫模擬統計）
+// =========================================================================
+(function initV660DevSyncLock() {
+  const _v650EnterDev = enterDevNightBeforeEnding;
+  enterDevNightBeforeEnding = function(endingKey) {
+    _v650EnterDev(endingKey);
+    // 備份一份模擬快照，進入結局頁時強制還原，確保首尾對照表與抉擇軌跡 100% 一致
+    state._devSimulatedSnapshot = {
+      endingKey,
+      day: state.day,
+      harmony: state.harmony,
+      credits: state.credits,
+      momHealth: state.family.momHealth,
+      sisHealth: state.family.sisHealth,
+      totalArrestedAllDays: state.totalArrestedAllDays,
+      moralAllowedCount: state.moralAllowedCount,
+      totalBribesTaken: state.totalBribesTaken,
+      stats: { ...state.stats },
+      decisionLog: [...state.decisionLog]
+    };
+  };
+
+  const _v650TriggerEnding = triggerEnding;
+  triggerEnding = function(key) {
+    if (state._devSimulatedSnapshot && state._devSimulatedSnapshot.endingKey === key) {
+      const snap = state._devSimulatedSnapshot;
+      state.day = snap.day;
+      state.harmony = snap.harmony;
+      state.credits = snap.credits;
+      state.family.momHealth = snap.momHealth;
+      state.family.sisHealth = snap.sisHealth;
+      state.totalArrestedAllDays = snap.totalArrestedAllDays;
+      state.moralAllowedCount = snap.moralAllowedCount;
+      state.totalBribesTaken = snap.totalBribesTaken;
+      state.stats = { ...snap.stats };
+      state.decisionLog = [...snap.decisionLog];
+    }
+    _v650TriggerEnding(key);
   };
 })();
