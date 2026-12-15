@@ -1363,4 +1363,174 @@
       }
     };
   }
+
+  // =======================================================================
+  // 七、v11.1 全結局過場全幅高清化與大氣光影增強（修正非真結局僅佔左上角問題）
+  // =======================================================================
+  const _v11RenderCinema = renderEndingCinemaCanvas;
+  renderEndingCinemaCanvas = function() {
+    const canvas = document.getElementById('ending-cinema-canvas');
+    if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+
+    const ctx = syncHighResCanvas(canvas, 1920, 1080);
+    const exactKey = getExact18RouteKey(state.endingAnim.exactRouteKey || state.endingAnim.key);
+
+    if (exactKey === 'twin_stars_dawn') {
+      return _v11RenderCinema.apply(this, arguments);
+    }
+
+    // 先暫時把 canvas 邏輯繪製座標縮放 6 倍（320x190 -> 1920x1080），讓所有舊版 17 條結局分鏡滿版高清呈現！
+    const w = canvas.width;
+    const h = canvas.height;
+    const baseKey = toBaseDictKey(exactKey);
+    const savedKey = state.endingAnim.key;
+    state.endingAnim.key = baseKey;
+
+    ctx.save();
+    ctx.clearRect(0, 0, w, h);
+    ctx.scale(w / 320, h / 190);
+    _prevRenderCinema.apply(this, arguments);
+    ctx.restore();
+
+    state.endingAnim.key = savedKey;
+
+    // 疊加電影級大氣光影、專屬粒子特效與上下寬銀幕標題列
+    const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+    const t = state.endingAnim.tick || 0;
+    const ov = ROUTE_OVERRIDES_18[exactKey];
+    const meta = (typeof ENDING_ARCHIVE_META !== 'undefined') ? ENDING_ARCHIVE_META.find(m => m.key === exactKey) : null;
+    const endData = (typeof ENDINGS_DATA !== 'undefined' && (ENDINGS_DATA[exactKey] || ENDINGS_DATA[baseKey])) || {};
+    const v630 = (typeof ENDINGS_V630 !== 'undefined' && (ENDINGS_V630[exactKey] || ENDINGS_V630[baseKey])) || {};
+
+    let accent = ov ? ov.accent : '#33ff66';
+    let tint = 'rgba(0, 0, 0, 0)';
+    let particleType = 'snow';
+
+    if (exactKey.includes('harmony_zero') || exactKey === 'tribunal_liquidation') {
+      accent = exactKey === 'tribunal_liquidation' ? '#c77dff' : '#ff4d4d';
+      tint = exactKey === 'tribunal_liquidation' ? 'rgba(88, 28, 135, 0.22)' : 'rgba(127, 29, 29, 0.20)';
+      particleType = 'ash';
+    } else if (exactKey.startsWith('family_perished')) {
+      accent = exactKey === 'family_perished_mom' ? '#48cae4' : '#94a3b8';
+      tint = 'rgba(15, 23, 42, 0.26)';
+      particleType = 'heavy_snow';
+    } else if (exactKey.startsWith('rebellion_')) {
+      accent = exactKey === 'rebellion_bloodless' ? '#00f5d4' : (exactKey === 'rebellion_redemption' ? '#f4a261' : '#ffd166');
+      tint = 'rgba(234, 88, 12, 0.16)';
+      particleType = 'embers';
+    } else if (exactKey === 'loyal_director' || exactKey === 'young_hawk') {
+      accent = '#ffd166';
+      tint = 'rgba(180, 83, 9, 0.14)';
+      particleType = 'dust';
+    } else if (exactKey === 'black_gold_tycoon') {
+      accent = '#fbbf24';
+      tint = 'rgba(245, 158, 11, 0.16)';
+      particleType = 'gold';
+    } else if (exactKey === 'double_agent_ghost' || exactKey === 'border_ferryman' || exactKey === 'southern_post') {
+      accent = '#38bdf8';
+      tint = 'rgba(14, 116, 144, 0.16)';
+      particleType = 'snow';
+    } else if (exactKey === 'truth_martyr') {
+      accent = '#f87171';
+      tint = 'rgba(220, 38, 38, 0.22)';
+      particleType = 'sparks';
+    }
+
+    ctx.save();
+    // 1. 氛圍色調罩層與頂部柔光
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, w, h);
+    const topGlow = ctx.createRadialGradient(w * 0.5, h * 0.18, 40, w * 0.5, h * 0.25, w * 0.55);
+    topGlow.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
+    topGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. 電影級前景景深粒子（火星 / 飛雪 / 金粉 / 灰燼）
+    const count = particleType === 'heavy_snow' ? 75 : 46;
+    for (let i = 0; i < count; i++) {
+      let px, py, sz;
+      if (particleType === 'embers' || particleType === 'sparks') {
+        px = ((i * 137 + Math.sin(t * 0.04 + i) * 42) % w + w) % w;
+        py = h - ((t * 2.4 + i * 67) % h);
+        sz = particleType === 'sparks' ? 4 : 5;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(251, 146, 60, 0.8)';
+      } else if (particleType === 'gold') {
+        px = (i * 151 + Math.sin(t * 0.02 + i) * 28) % w;
+        py = (i * 89 + t * 1.1) % h;
+        sz = 5;
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.78)';
+      } else {
+        const wind = particleType === 'heavy_snow' ? 2.6 : 1.3;
+        px = ((i * 173 - t * wind) % w + w) % w;
+        py = (i * 97 + t * (particleType === 'heavy_snow' ? 2.4 : 1.4)) % h;
+        sz = particleType === 'heavy_snow' ? 5 : 3.5;
+        ctx.fillStyle = particleType === 'ash' ? 'rgba(203, 213, 225, 0.52)' : 'rgba(248, 250, 252, 0.78)';
+      }
+      ctx.fillRect(px, py, sz, sz);
+    }
+
+    // 3. 微妙 CRT 掃描線質感
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let sy = 0; sy < h; sy += 6) {
+      ctx.fillRect(0, sy, w, 2);
+    }
+    ctx.restore();
+
+    const roman4 = ['ACT I / IV', 'ACT II / IV', 'ACT III / IV', 'THE END'];
+    const routeLabel = meta ? `${meta.num}. ${meta.name}` : (endData.title || exactKey);
+    const actTitle = (ov && ov.cinema && ov.cinema.actTitles[act])
+      || (v630.actTitles && v630.actTitles[act])
+      || routeLabel;
+    drawCinematicFrameChrome(ctx, w, h, `${roman4[act]} // ${routeLabel}`, actTitle, accent);
+  };
+
+  // =======================================================================
+  // 八、v11.1 審核失敗超大顯眼警告橫幅與全螢幕紅框警示
+  // =======================================================================
+  let _auditSpotlightTimer = null;
+  function showAuditFailureSpotlight(rawMsg) {
+    const cleanText = String(rawMsg || '').replace(/^🚨\s*/, '');
+    let box = document.getElementById('audit-failure-spotlight');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'audit-failure-spotlight';
+      document.body.appendChild(box);
+    }
+    box.innerHTML = `
+      <div class="afs-kicker">⚠️ AUDIT VIOLATION // 真理部審查失誤警報</div>
+      <div class="afs-main">🚨 ${cleanText}</div>
+      <div class="afs-sub">請立即核對今日禁詞與封包印鑑，避免和諧指數持續崩跌！</div>
+    `;
+    box.style.display = 'block';
+    box.style.animation = 'none';
+    void box.offsetWidth;
+    box.style.animation = 'auditAlertPop 0.32s ease-out';
+
+    document.body.classList.add('audit-red-flash');
+    if (_auditSpotlightTimer) clearTimeout(_auditSpotlightTimer);
+    _auditSpotlightTimer = setTimeout(() => {
+      if (box) box.style.display = 'none';
+      document.body.classList.remove('audit-red-flash');
+    }, 3400);
+  }
+
+  if (typeof showToast === 'function') {
+    const _origShowToast = showToast;
+    showToast = function(msg, type = 'normal') {
+      _origShowToast.call(this, msg, type);
+      const isAuditError = type === 'danger' || /警報|嚴重失職|違規漏放|誤捕|誤刪|審查失誤|特命違規|竄改失敗|扣罰/.test(String(msg));
+      if (isAuditError) {
+        const container = document.getElementById('toast-container');
+        if (container && container.lastElementChild) {
+          container.lastElementChild.classList.add('danger');
+        }
+        const ws = document.getElementById('game-workstation');
+        if (ws && !ws.classList.contains('hidden')) {
+          showAuditFailureSpotlight(msg);
+        }
+      }
+    };
+  }
+
 })();
