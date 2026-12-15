@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v9.10</title>
+  <link rel="stylesheet" href="style.css?v=10.0" />
+</head>
+<body>
+  <div id="crt-scanlines"></div>
+  <div id="stamp-arm-overlay"></div>
+  <div id="toast-container"></div>
+
+  <!-- 每日清晨《真理報》動態頭條快閃幕 -->
+  <div id="morning-press-overlay" class="modal-backdrop hidden">
+    <div class="crt-box" style="width:92%; max-width:540px; padding:14px; border:2px solid var(--crt-warn); background:rgba(2,10,4,0.98); display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-warn); padding-bottom:5px; font-size:0.75rem; color:var(--crt-warn);">
+        <span id="press-day-label">📰 《真理報》清晨特刊 // DAY 2</span>
+        <span>[全城內網同步推播]</span>
+      </div>
+      <div id="press-headline-main" style="font-size:0.96rem; font-weight:bold; line-height:1.45; color:var(--crt-primary);"></div>
+      <div id="press-headline-sub" style="font-size:0.76rem; line-height:1.5; opacity:0.9; border-left:2px solid var(--crt-warn); padding-left:8px;"></div>
+      <button id="btn-dismiss-press" class="crt-btn crt-btn-solid" style="align-self:flex-end; padding:5px 12px; font-size:0.74rem; margin-top:4px;">▶ 開始今日執勤</button>
+    </div>
+  </div>
+
+  <div id="crt-monitor-root">
+    <!-- ==================== 階段 1/4：終端開機自檢 ==================== -->
+    <section id="intro-stage-boot" class="stage-panel crt-box" style="margin: auto 0; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px; font-size:0.74rem;">
+        <span>[ NEO-AUTORIA // TERMINAL OS v9.10 ]</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button id="btn-toggle-mute-boot" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🔊 音效:開</button>
+          <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/12</span>
+          <button id="btn-dev-boot" class="crt-btn crt-btn-warn" style="padding:2px 6px; font-size:0.66rem;">🛠 DEV</button>
+        </div>
+      </div>
+
+      <div class="crt-box" style="padding:9px; background:rgba(1,9,3,0.92); display:flex; flex-direction:column; gap:7px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="font-size:0.66rem; line-height:1.15; letter-spacing:1px; color:var(--crt-primary); font-weight:bold; white-space:pre;">  ╔═══════════════╗
+  ║  ◢◤  [◉]  ◥◣  ║
+  ║  MINISTRY OF  ║
+  ║  TRUTH // 404 ║
+  ╚═══════════════╝</div>
+          <div style="flex:1; display:flex; flex-direction:column; gap:3px; font-size:0.71rem;">
+            <div style="color:var(--crt-warn); font-weight:bold;">新奧托里亞聯邦・中央監視塔</div>
+            <div style="opacity:0.9;">BIOS: KR-1984 SURVEILLANCE OS</div>
+            <div style="opacity:0.9;">AUDIO: 5-VOICE CRT SYNTH ENGINE</div>
+            <div style="color:var(--crt-danger);">ANKLE MONITOR #NA-404-771 [LOCKED]</div>
+          </div>
+        </div>
+
+        <div style="border-top:1px dashed var(--crt-border); padding-top:5px; display:flex; flex-direction:column; gap:3px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.69rem;">
+            <span>SYSTEM DIAGNOSTIC // 核心模組載入進度</span>
+            <span id="boot-progress-pct" style="color:var(--crt-warn); font-weight:bold;">0%</span>
+          </div>
+          <div id="boot-ascii-bar" style="font-size:0.76rem; letter-spacing:1px; color:var(--crt-primary);">[□□□□□□□□□□]</div>
+        </div>
+      </div>
+
+      <div id="boot-log-lines" style="display:flex; flex-direction:column; gap:7px; font-size:0.77rem; line-height:1.48; padding:2px; min-height:165px;"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border-top:1px solid var(--crt-border); padding-top:8px;">
+        <button id="btn-open-archive-boot" class="crt-btn" style="font-size:0.7rem;">🏆 十二結局檔案庫</button>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-skip-boot" class="crt-btn">⏭ 跳過自檢</button>
+          <button id="btn-to-cutscene" class="crt-btn crt-btn-solid">▶ 播放機密影像</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 階段 2/4：全幅電影寬銀幕八幕過場動畫 ==================== -->
+    <section id="intro-stage-cutscene" class="cinema-stage-panel crt-box hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding:2px 4px 5px 4px; font-size:0.74rem; flex-shrink:0;">
+        <span>🎞️ CLASSIFIED REEL // 1984 冬季機密膠卷</span>
+        <span id="cutscene-act-indicator" style="color:var(--crt-warn); font-weight:bold;">ACT I / VIII</span>
+      </div>
+
+      <div class="cinema-viewport-frame">
+        <canvas id="cutscene-canvas" width="1920" height="1080"></canvas>
+        <div class="cinema-overlay-caption">
+          <div id="cutscene-title" style="color:var(--crt-warn); font-weight:bold; font-size:0.9rem; letter-spacing:0.6px; text-shadow:0 2px 6px #000;"></div>
+          <div id="cutscene-subtitle" style="font-size:0.8rem; line-height:1.48; color:#e6ffed; text-shadow:0 1px 4px #000;"></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; flex-shrink:0;">
+        <div id="act-prog-0" style="height:5px; border:1px solid var(--crt-border); background:var(--crt-primary);"></div>
+        <div id="act-prog-1" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-2" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-3" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-4" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-5" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-6" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-7" style="height:5px; border:1px solid var(--crt-border);"></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; flex-shrink:0;">
+        <button id="btn-cutscene-prev" class="crt-btn" style="padding:8px 4px;">◀ 上一幕</button>
+        <button id="btn-cutscene-pause" class="crt-btn" style="padding:8px 4px;">⏸ 暫停</button>
+        <button id="btn-cutscene-next" class="crt-btn" style="padding:8px 4px;">下一幕 ▶</button>
+        <button id="btn-cutscene-finish" class="crt-btn crt-btn-solid" style="padding:8px 4px;">⏭ 進入檔案</button>
+      </div>
+    </section>
+
+    <!-- ==================== 階段 3/4：絕密人事檔案與聯邦派任令 ==================== -->
+    <section id="intro-stage-dossier" class="stage-panel crt-box hidden" style="overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; font-size:0.71rem; opacity:0.85;">
+        <span>[ NEO-AUTORIA // TERMINAL OS v9.10 ]</span>
+        <span>STAGE 3/4 // PERSONNEL FILE</span>
+      </div>
+
+      <div style="text-align:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px;">
+        <div style="font-size:1.02rem; font-weight:bold; letter-spacing:1px;">🪪 絕密人事檔案與聯邦派任令 //</div>
+        <div style="font-size:0.86rem; margin-top:2px;">1984 冬季特別訓令</div>
+      </div>
+
+      <div class="crt-box" style="padding:8px; display:flex; flex-direction:column; gap:7px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:bold;">
+          <span>👤 審查員人事檔案卡</span>
+          <span style="color:var(--crt-danger);">[電子拘束腳鐐監控中]</span>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center;">
+          <div class="dossier-portrait-box">
+            <div style="width:28px; height:28px; border-radius:50% !important; background:var(--crt-primary); display:flex; justify-content:center; align-items:center; gap:5px;">
+              <span style="width:6px; height:2px; background:#020804;"></span>
+              <span style="width:6px; height:2px; background:#020804;"></span>
+            </div>
+            <div style="width:50px; height:18px; background:var(--crt-primary); margin-top:7px; clip-path:ellipse(50% 60% at 50% 100%);"></div>
+            <div style="position:absolute; top:36px; left:0; right:0; height:2px; background:var(--crt-primary); opacity:0.65;"></div>
+            <span style="font-size:0.54rem; margin-top:4px;">ID #NA-404-771</span>
+          </div>
+          <div style="font-size:0.78rem; line-height:1.58;">
+            <div>姓名：<strong>林默</strong> (LIN MO)</div>
+            <div>編號：#NA-404-771</div>
+            <div>原職：停刊《晨星報》校對員</div>
+            <div>現職：真理部第 404 號見習審查員</div>
+          </div>
+        </div>
+
+        <div style="border:1px dashed var(--crt-border); padding:6px 8px; font-size:0.74rem; line-height:1.48;">
+          <div style="color:var(--crt-warn); font-weight:bold; margin-bottom:2px;">⚠️ 政審備註與家庭羈絆：</div>
+          <div>• 直系家屬：患風濕之母、患重度氣喘之妹 (小語)</div>
+          <div>• 生存配額：每日需繳納 ₡35 國宅房租，另需額外購買煤塊與退燒藥。</div>
+          <div>• 機位備註：404 號終端原為停刊《晨星報》緊急廣播中繼台，機箱右側仍保留紅銅物理覆寫閘門。</div>
+          <div>• 警告：若拒絕執行審查或和諧指數歸零，全家將立即流放極北礦區！</div>
+        </div>
+      </div>
+
+      <div class="crt-box" style="padding:8px; font-size:0.77rem; line-height:1.54; display:flex; flex-direction:column; gap:5px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.72rem; border-bottom:1px dashed var(--crt-border); padding-bottom:3px;">
+          <span>🎙️ 1984年冬・第 404 號工位就職前夜</span>
+          <span>23:55 PM</span>
+        </div>
+        <p>「林默，歡迎來到真理部第 404 號監視工位。」</p>
+        <p>三天前深夜，你任職的《晨星報》在印刷揭露配給黑幕與麵包長龍的特刊前夕遭真理部突襲查封，總編沈默舟當場被押入北境看守所審訊。</p>
+        <p>為了換取妹妹小語的進口氣喘噴霧，以及母親過冬的暖氣煤塊，你被迫簽下這份替內務部與真理部過濾「不和諧言論」的戴罪監管協議。大夜班（23:00–06:00）的鐘聲已經敲響了...</p>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--crt-border); padding-top:8px;">
+        <span style="font-size:0.71rem; color:var(--crt-warn);">提示：你的每一個決定都將牽動母親、妹妹與全城的命運</span>
+        <button id="btn-enter-lobby" class="crt-btn crt-btn-solid" style="padding:8px 14px; font-size:0.82rem; margin-left:auto;">
+          ▶ 戴上監聽耳機，進入總部大廳
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 階段 4/4：總部大廳 ==================== -->
+    <section id="intro-stage-lobby" class="stage-panel crt-box hidden">
+      <div class="crt-btn-solid" style="padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="font-size:0.8rem; font-weight:bold; line-height:1.38;">
+          新奧托里亞聯邦 // 中央監視塔第 404 號審查終端
+        </div>
+        <button id="btn-rewatch-cutscene" class="crt-btn" style="flex-shrink:0; font-size:0.7rem;">
+          🎬 重看影像
+        </button>
+      </div>
+
+      <div class="crt-box" style="padding:9px; font-size:0.78rem; line-height:1.58;">
+        <div style="color:var(--crt-warn); font-weight:bold; margin-bottom:3px;">🪪 審查員身份核備 // OPERATOR PROFILE</div>
+        <div>姓名代號：林默（原《晨星報》校對員） ｜ 拘束編號：#NA-404-771</div>
+        <div>家庭負擔：母親重度風濕（急需取暖煤塊） ＋ 妹妹小語慢性氣喘（急需進口噴霧）</div>
+        <div>七日十二結局目標：每日應對不同主題執勤日，解鎖全部 12 種終局命運（含中途可選分支）！</div>
+      </div>
+
+      <div class="crt-box" style="padding:9px; font-size:0.77rem; line-height:1.58;">
+        <div style="color:var(--crt-warn); font-weight:bold; margin-bottom:3px;">🛠️ 工位要領與快捷操作</div>
+        <div>1. 按 <strong>[Tab]</strong> 可循環切換封包；<strong>[Enter] / [→]</strong>、雙擊或右滑可快速放行良民。</div>
+        <div>2. <strong>[2] 竄改通稿</strong> 支援雙模式：選「忠誠潤飾」不增起義信號，選「藏頭暗碼」暗助起義！</div>
+        <div>3. 連擊達 <strong>COMBO x2.0</strong> 進入超頻狂熱：音階升高且所有終端指令負荷減半！</div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button id="btn-open-guide-lobby" class="crt-btn" style="padding:9px;">📖 終端操作手冊</button>
+        <button id="btn-toggle-theme-lobby" class="crt-btn crt-btn-solid" style="padding:9px;">🖥️ 切換螢幕磷光色調</button>
+      </div>
+
+      <button id="btn-start-tut-lobby" class="crt-btn crt-btn-warn" style="padding:10px; font-size:0.84rem; width:100%;">
+        🎓 啟動互動式實機教學（6 項核心操作）
+      </button>
+
+      <button id="btn-start-shift-1" class="crt-btn crt-btn-solid" style="padding:11px; font-size:0.88rem; width:100%;">
+        ⚡ 立即上崗（第 1 日早班）
+      </button>
+    </section>
+
+    <!-- ==================== 主執勤畫面（無捲動自適應工位） ==================== -->
+    <main id="game-workstation" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0; gap:4px; overflow:hidden;">
+      <!-- 互動教學橫幅 (v5.30 高顯眼度教練指令卡) -->
+      <div id="tutorial-hud-banner" class="crt-box tut-command-card hidden">
+        <div class="tut-card-header">
+          <span id="tut-step-badge" class="tut-badge">🎯 訓練任務 1/6</span>
+          <span id="tut-step-title" class="tut-title">識別暗號與塗銷刪除</span>
+          <div style="display:flex; gap:5px; margin-left:auto;">
+            <button id="btn-retry-tut-step" class="crt-btn crt-btn-warn" style="padding:3px 8px; font-size:0.7rem;">↻ 重試本步</button>
+            <button id="btn-exit-tutorial" class="crt-btn crt-btn-danger" style="padding:3px 8px; font-size:0.7rem;">⏭ 跳過教學</button>
+          </div>
+        </div>
+        <div id="tut-progress-dots" style="display:grid; grid-template-columns:repeat(6, 1fr); gap:5px; margin:6px 0;">
+          <div class="tut-dot" data-tut-dot="1"></div>
+          <div class="tut-dot" data-tut-dot="2"></div>
+          <div class="tut-dot" data-tut-dot="3"></div>
+          <div class="tut-dot" data-tut-dot="4"></div>
+          <div class="tut-dot" data-tut-dot="5"></div>
+          <div class="tut-dot" data-tut-dot="6"></div>
+        </div>
+        <div id="tut-step-desc" class="tut-action-text"></div>
+      </div>
+
+      <!-- 頂部標題與六鍵快捷列 -->
+      <header class="classic-top-header">
+        <div class="brand-title-line">
+          <span>≡ 真理部終端 // <span id="ui-day-theme-badge" style="color:var(--crt-warn);">第1日・常規監聽</span></span>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <span id="ui-martyr-alert" class="hidden" style="font-size:0.62rem; color:var(--crt-danger); border:1px solid var(--crt-danger); padding:1px 4px; animation:tutPulse 0.9s infinite alternate;">⚠ 廣播覆寫就緒</span>
+            <button id="btn-hud-mute" class="crt-btn" style="padding:1px 5px; font-size:0.62rem;">🔊</button>
+            <span id="ui-shift-timer" style="font-size:0.76rem; color:var(--crt-warn);">TIME: 65s</span>
+          </div>
+        </div>
+        <div class="top-action-pills">
+          <button id="btn-hud-tutorial" class="crt-btn crt-btn-warn">🎓 教學</button>
+          <button id="btn-hud-guide" class="crt-btn">📖 手冊</button>
+          <button id="btn-hud-theme" class="crt-btn">🎨 色調</button>
+          <button id="btn-hud-highlight" class="crt-btn">🖍️ 禁詞</button>
+          <button id="btn-bullet-time" class="crt-btn crt-btn-warn">⚡ 降速</button>
+          <button id="btn-dev-hud" class="crt-btn crt-btn-warn">🛠 DEV</button>
+        </div>
+      </header>
+
+      <!-- 通訊流監控視窗 -->
+      <section id="stream-wrapper">
+        <div id="danger-threshold-line">
+          <span>▲ 聯邦廣播警戒線（越線即向全城廣播） ▲</span>
+          <span id="ui-combo-badge">COMBO x1.00</span>
+        </div>
+        <div id="pinned-rules-strip">
+          <span style="color:var(--crt-warn); font-weight:bold; flex-shrink:0;">🚫 今日禁詞：</span>
+          <span id="ui-pinned-banned-words" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">罷工 / 缺糧 / 麵包減半 / 停電 / [暗號]修水管</span>
+        </div>
+        <div id="minister-decree-bar" class="hidden">
+          <span id="minister-decree-text"></span>
+          <span id="minister-decree-timer" style="font-weight:bold; flex-shrink:0;"></span>
+        </div>
+        <div id="stream-container"></div>
+      </section>
+
+      <!-- 四格狀態儀表板 -->
+      <div class="stats-four-grid">
+        <div class="crt-box stat-cell">
+          <span class="stat-label">執勤天數</span>
+          <span id="ui-day" class="stat-val">第 1 天</span>
+        </div>
+        <div class="crt-box stat-cell">
+          <span class="stat-label">和諧指數</span>
+          <span id="ui-harmony" class="stat-val">70%</span>
+          <div class="mini-bar-track"><div id="bar-harmony" class="mini-bar-fill" style="width:70%;"></div></div>
+        </div>
+        <div id="cell-ink-box" class="crt-box stat-cell">
+          <span id="ui-ink-label" class="stat-label">終端算力</span>
+          <span id="ui-ink" class="stat-val">100%</span>
+          <div class="mini-bar-track"><div id="bar-ink" class="mini-bar-fill" style="width:100%;"></div></div>
+        </div>
+        <div class="crt-box stat-cell">
+          <span class="stat-label">聯邦幣</span>
+          <span id="ui-credits" class="stat-val">₡45</span>
+        </div>
+      </div>
+
+      <!-- 中間雙欄：左側外景監視窗 ＋ 右側檔案核查器（含常駐快速放行鍵） -->
+      <div class="middle-console-split">
+        <div class="crt-box outside-view-box">
+          <div class="outside-header">
+            <span>🪟 外景</span>
+            <span id="ui-city-status" style="color:var(--crt-warn);">戒嚴</span>
+          </div>
+          <canvas id="cityscape-canvas" width="90" height="76"></canvas>
+        </div>
+
+        <div id="forensics-panel" class="crt-box dossier-inspector-box">
+          <div class="inspector-top-row">
+            <div style="display:flex; align-items:center; gap:5px;">
+              <span>📁 檔案核查器</span>
+              <span id="forensics-mode-tag" class="vip-green-badge">待命中</span>
+              <span id="ui-rebel-wave-meter" title="暗網起義波動訊號" style="font-size:0.61rem; color:var(--crt-warn); border:1px dashed var(--crt-warn); padding:0 4px;">📡 暗網:0/10</span>
+            </div>
+            <button id="btn-fixed-quick-allow" class="crt-btn crt-btn-solid" style="padding:1px 7px; font-size:0.65rem;" disabled>[Enter] ✔ 放行</button>
+          </div>
+          <div style="display:flex; align-items:flex-start; gap:8px;">
+            <div id="portrait-slot-box" style="flex-shrink:0; width:56px; height:56px; border:1px solid var(--crt-primary); background:#020704; position:relative; box-shadow:inset 0 0 8px rgba(0,0,0,0.85);">
+              <canvas id="portrait-canvas" width="224" height="224" style="width:56px; height:56px; display:block; image-rendering:pixelated;"></canvas>
+              <div id="portrait-name-tag" style="position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.82); color:var(--crt-warn); font-size:0.52rem; text-align:center; line-height:1.15; padding:1px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">SIGNAL</div>
+            </div>
+            <div id="forensics-body" style="flex:1; min-width:0; font-size:0.72rem; line-height:1.42;">
+            點擊封包或按 <strong>[Tab]</strong> 鎖定目標；無違規可按右上角「<strong>✔ 放行</strong>」或 <strong>[Enter]</strong>，異常請按 <strong>[1] 🔍 核查</strong>！
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部 2x2 終端網管指令台 -->
+      <div class="stamp-pad-grid">
+        <button id="btn-stamp-inspect" class="crt-btn stamp-action-btn">
+          <span class="stamp-main-title">[1] 🔍 核查卷宗</span>
+          <span class="stamp-sub-desc" data-short="戶籍/IP路由・剝盾">調閱戶籍/IP路由 (剝盾/識破偽造)</span>
+        </button>
+        <button id="btn-stamp-rewrite" class="crt-btn stamp-action-btn">
+          <span class="stamp-main-title">[2] ✎ 竄改通稿</span>
+          <span class="stamp-sub-desc" data-short="忠誠潤飾 或 藏頭暗碼">改寫牢騷 (可選忠誠潤飾或藏頭暗碼)</span>
+        </button>
+        <button id="btn-stamp-arrest" class="crt-btn crt-btn-warn stamp-action-btn">
+          <span class="stamp-main-title">[3] 🚨 簽發逮捕</span>
+          <span class="stamp-sub-desc" data-short="取證抓捕間諜/通緝">取證後抓捕間諜與通緝犯 (₡42~₡55)</span>
+        </button>
+        <button id="btn-stamp-purge" class="crt-btn crt-btn-danger stamp-action-btn">
+          <span class="stamp-main-title">[4] ✖ 塗銷刪除</span>
+          <span class="stamp-sub-desc" data-short="刪除違禁・加密連按2次">消滅違禁與暗號 (加密需連按 2 次)</span>
+        </button>
+      </div>
+
+      <!-- 底部可向上展開的今日和諧禁令手冊 -->
+      <div id="bottom-manual-bar" class="crt-box">
+        <div id="manual-drawer-content" class="hidden"></div>
+        <div class="manual-toggle-header">
+          <span>📖 今日《真理報》社論與暗號對照</span>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <span id="ui-today-cipher-pill" class="forensic-tag-badge">暗號：修水管</span>
+            <button id="btn-toggle-manual" class="crt-btn" style="padding:2px 7px; font-size:0.66rem;">▲ 展開詳情</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== 下班結算與黑市升級畫面 ==================== -->
+    <section id="night-shop-screen" class="stage-panel crt-box hidden" style="overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px;">
+        <span id="night-summary-title" style="font-weight:bold; font-size:0.86rem;">🌙 第 1 日班次結算 // 生存配給與黑市交易</span>
+        <span id="night-harmony-status" style="font-size:0.75rem; color:var(--crt-warn);">和諧度：70%</span>
+      </div>
+
+      <div id="night-report-box" class="crt-box" style="padding:8px 10px; font-size:0.75rem; line-height:1.52;"></div>
+
+      <div id="night-rent-breakdown" class="crt-box" style="padding:8px 10px; font-size:0.74rem; line-height:1.52; border-color:var(--crt-warn);"></div>
+      <div id="night-audit-penalties" class="crt-box hidden" style="padding:8px 10px; font-size:0.74rem; line-height:1.52; border-color:var(--crt-danger); background:rgba(38,4,4,0.88);"></div>
+
+      <!-- 國宅 404B 家屬健康狀態欄 -->
+      <div id="family-status-panel" class="crt-box" style="padding:8px 10px; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.77rem; font-weight:bold; border-bottom:1px dashed var(--crt-border); padding-bottom:4px;">
+          <span>🏠 國宅 404B 家屬健康與過冬狀態</span>
+          <span style="font-size:0.69rem; color:var(--crt-warn);">每夜自然消耗 -18%</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; font-size:0.71rem;">
+          <div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+              <span>母親(風濕)</span>
+              <span id="val-mom-hp">80%</span>
+            </div>
+            <div class="mini-bar-track"><div id="bar-mom-hp" class="mini-bar-fill" style="width:80%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+              <span>小語(氣喘)</span>
+              <span id="val-sis-hp">80%</span>
+            </div>
+            <div class="mini-bar-track"><div id="bar-sis-hp" class="mini-bar-fill" style="width:80%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+              <span>全家體力</span>
+              <span id="val-fam-food">80%</span>
+            </div>
+            <div class="mini-bar-track"><div id="bar-fam-food" class="mini-bar-fill" style="width:80%;"></div></div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <canvas id="night-window-canvas" width="112" height="68" style="border:1px solid var(--crt-border); background:#010602; flex-shrink:0;"></canvas>
+          <div id="family-status-note" style="flex:1; font-size:0.73rem; line-height:1.48; padding:5px 7px; border:1px dashed var(--crt-border); background:rgba(1,8,3,0.85);"></div>
+        </div>
+      </div>
+
+      <!-- 生存配給與秘密賄賂框 -->
+      <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:8px;">
+        <div id="bribe-offer-box" style="border:1px dashed var(--crt-warn); padding:8px; display:flex; flex-direction:column; gap:6px;">
+          <div id="bribe-offer-text" style="color:var(--crt-warn); font-size:0.76rem; line-height:1.45;"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btn-accept-bribe" class="crt-btn crt-btn-warn" style="padding:6px 11px;">💰 收下賄賂</button>
+            <button id="btn-reject-bribe" class="crt-btn" style="padding:6px 11px;">🛡️ 嚴詞拒絕 (+5% 和諧度)</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
+          <button id="btn-buy-coal" class="crt-btn" style="padding:7px 12px;">🔥 買暖氣煤塊 (₡22) <span id="status-coal" style="font-size:0.69rem; opacity:0.8;">[未購]</span></button>
+          <button id="btn-buy-meds" class="crt-btn" style="padding:7px 12px;">💊 買進口氣喘藥 (₡28) <span id="status-meds" style="font-size:0.69rem; opacity:0.8;">[未購]</span></button>
+          <button id="btn-buy-meat" class="crt-btn" style="padding:7px 12px;">🥫 買黑市肉罐頭 (₡18) <span id="status-meat" style="font-size:0.69rem; opacity:0.8;">[未購]</span></button>
+          <button id="btn-buy-curtain" class="crt-btn crt-btn-warn" style="padding:7px 12px;">🪟 裝設雙層防風窗簾 (₡45・永久減緩夜間消耗) <span id="status-curtain" style="font-size:0.69rem; opacity:0.85;">[未裝設]</span></button>
+        </div>
+
+        <!-- 突發事件解鎖：暗中資助反抗軍選項 -->
+        <div id="rebel-funding-box" class="hidden" style="border:1px solid var(--crt-primary); background:rgba(51,255,102,0.06); padding:8px; margin-top:2px; display:flex; flex-direction:column; gap:6px;">
+          <div style="font-size:0.77rem; font-weight:bold; color:var(--crt-primary);">
+            ✊ [突發密電已接通] 地下反抗軍秘密物資募款
+          </div>
+          <div style="font-size:0.73rem; line-height:1.45; opacity:0.92;">
+            舊《晨星報》聯絡人傳來暗號：工廠區起義小組急需無線電零件與醫療包。暗中資助可大幅推進起義進度（當前起義信號：<span id="rebel-signal-count">0</span>）。
+          </div>
+          <button id="btn-fund-rebellion" class="crt-btn crt-btn-solid" style="padding:7px 12px; align-self:flex-start;">
+            ✊ 暗中資助反抗軍 (-₡30 / 起義信號 +2)
+          </button>
+        </div>
+      </div>
+
+      <div style="font-size:0.88rem; font-weight:bold; padding:2px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <span>當前持有現金：<span id="night-credits-display">₡45</span></span>
+        <span id="night-after-rent-display" style="color:var(--crt-warn);">扣租(₡35)後可支配：₡10</span>
+      </div>
+
+      <!-- 地下機房硬體與內部手冊改裝 -->
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:5px;">
+          <div style="font-size:0.88rem; font-weight:bold;">《內部禁詞批註手冊》 <span id="lv-neural">(Lv.0)</span></div>
+          <div style="font-size:0.74rem; line-height:1.42; opacity:0.9;">部分高危隱晦反諷與通緝犯封包在通訊流中自動標示警示虛線框。</div>
+          <button id="btn-upg-neural" class="crt-btn crt-btn-solid" style="width:100%; padding:8px; font-size:0.82rem;">購買 (₡45)</button>
+        </div>
+
+        <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:5px;">
+          <div style="font-size:0.88rem; font-weight:bold;">雙迴路電傳繼電器 <span id="lv-cooling">(Lv.0)</span></div>
+          <div style="font-size:0.74rem; line-height:1.42; opacity:0.9;">終端算力上限永久 +50，且算力自動冷卻恢復速度提升 45%。</div>
+          <button id="btn-upg-cooling" class="crt-btn crt-btn-solid" style="width:100%; padding:8px; font-size:0.82rem;">購買 (₡40)</button>
+        </div>
+
+        <div class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:5px;">
+          <div style="font-size:0.88rem; font-weight:bold;">磁帶錄音機慢放踏板 <span id="lv-overclock">(Lv.0)</span></div>
+          <div style="font-size:0.74rem; line-height:1.42; opacity:0.9;">每日執勤時可按「⚡ 降速」或 [Space]，讓全頻道滾動減速 70%（持續 6 秒）。</div>
+          <button id="btn-upg-overclock" class="crt-btn crt-btn-solid" style="width:100%; padding:8px; font-size:0.82rem;">購買 (₡55)</button>
+        </div>
+      </div>
+
+      <!-- v9.10 深夜國宅 404B 暖爐陪伴與家書互動 -->
+      <div id="night-hearth-panel" class="crt-box" style="padding:9px; border-color:var(--crt-warn); display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.84rem; font-weight:bold; color:var(--crt-warn);">🕯️ 國宅 404B 深夜暖爐陪伴</span>
+          <span id="hearth-status-badge" style="font-size:0.68rem; color:var(--crt-primary); border:1px solid var(--crt-primary); padding:1px 5px;">今晚可陪伴 (1/1)</span>
+        </div>
+        <div style="display:flex; align-items:flex-start; gap:9px;">
+          <canvas id="hearth-portrait-canvas" width="256" height="256" style="width:64px; height:64px; flex-shrink:0; border:1px solid var(--crt-warn); background:#050806; image-rendering:pixelated;"></canvas>
+          <div id="hearth-dialogue-text" style="font-size:0.74rem; line-height:1.46; opacity:0.95;">
+            煤爐裡跳動著微弱的橘紅火光，母親正低頭縫補你大衣的袖口，小語抱著舊布偶靠在桌邊等你忙完。
+          </div>
+        </div>
+        <button id="btn-hearth-interact" class="crt-btn crt-btn-warn" style="width:100%; padding:7px; font-size:0.78rem;">
+          🕯️ 陪伴母親與小語夜話（獲得明日專注算力 +5% 士氣增益）
+        </button>
+      </div>
+
+      <button id="btn-next-day" class="crt-btn crt-btn-solid" style="width:100%; padding:11px; font-size:0.9rem; margin-top:2px;">
+        ▶ 繳納房租並開始下一日執勤
+      </button>
+
+      <button id="btn-emergency-advance" class="crt-btn crt-btn-danger hidden" style="width:100%; padding:9px; font-size:0.82rem;">
+        ⚠️ 現金不足繳租：向真理部申請緊急預支 (+₡35 / 和諧 -8%)
+      </button>
+    </section>
+
+    <!-- ==================== 終局鎖定：生物辨識指紋長按判決舞台 ==================== -->
+    <section id="final-verdict-screen" class="verdict-stage-panel crt-box hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-danger); padding-bottom:6px; font-size:0.76rem;">
+        <span style="color:var(--crt-danger); font-weight:bold;">🔏 CLASSIFIED SEAL // 終局機要鋼印認證</span>
+        <span id="verdict-status-code" style="color:var(--crt-warn); font-weight:bold;">[終局鎖定・不可撤銷]</span>
+      </div>
+
+      <div class="crt-box" style="padding:8px 10px; border-color:var(--crt-danger); background:rgba(30, 3, 3, 0.9);">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; margin-bottom:4px;">
+          <span style="color:var(--crt-warn);">⏱️ 系統強制執行倒數：</span>
+          <strong id="verdict-countdown-text" style="color:var(--crt-danger); font-size:0.95rem;">12.0s</strong>
+        </div>
+        <div class="mini-bar-track" style="height:8px; border-color:var(--crt-danger);">
+          <div id="verdict-timer-bar" class="mini-bar-fill" style="width:100%; background:var(--crt-danger);"></div>
+        </div>
+      </div>
+
+      <div id="verdict-packet-card" class="crt-box" style="padding:10px; border:2px solid var(--crt-danger); background:rgba(15, 2, 2, 0.92); display:flex; flex-direction:column; gap:7px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.73rem; border-bottom:1px dashed var(--crt-danger); padding-bottom:4px;">
+          <strong id="verdict-packet-sender" style="color:var(--crt-danger);">發訊源：中央監視塔最高指令中心</strong>
+          <span id="verdict-packet-channel" style="color:var(--crt-warn);">[最高優先級・全頻段鎖定]</span>
+        </div>
+        <canvas id="verdict-ritual-canvas" width="1160" height="224"></canvas>
+        <div id="verdict-packet-body" style="font-size:0.84rem; line-height:1.56; color:#fff2cc;"></div>
+        <div id="verdict-packet-meta" style="font-size:0.72rem; color:var(--crt-warn); border-top:1px dashed var(--crt-border); padding-top:4px;"></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:7px; margin-top:auto;">
+        <div id="verdict-ritual-hint" style="text-align:center; font-size:0.73rem; color:var(--crt-warn);">
+          ▼ 請按住下方黃銅機要鑰匙與鋼印 2.2 秒完成最終簽署 ▼
+        </div>
+        <button id="btn-verdict-step1" class="crt-btn crt-btn-warn verdict-mega-btn hidden" style="min-height:52px;">
+          <span id="verdict-step1-main">[ 1. 解除安全鎖 ]</span>
+          <span id="verdict-step1-sub" style="font-size:0.71rem; font-weight:normal; opacity:0.9;">轉動前置機要銅匙後方可蓋下最終鋼印</span>
+        </button>
+
+        <!-- 指紋生物辨識長按按鈕 -->
+        <button id="btn-execute-final-verdict" class="crt-btn crt-btn-danger verdict-mega-btn biometric-hold-btn">
+          <div id="biometric-fill-bg" class="biometric-fill-overlay"></div>
+          <div id="biometric-laser-line" class="biometric-laser"></div>
+          <div class="biometric-content-layer">
+            <div class="fingerprint-ring-icon">
+              <span class="fp-circle"></span>
+              <span class="fp-core"></span>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px;">
+              <span id="verdict-btn-main" style="font-size:0.92rem;">長按機要鑰匙與鋼印：執行最終判決</span>
+              <span id="verdict-btn-sub" style="font-size:0.7rem; font-weight:normal; opacity:0.92;">按住滑鼠左鍵、手指或 [Enter/Space] 不放 (0%)</span>
+            </div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 全銀幕三幕式電影分鏡過場 ==================== -->
+    <section id="ending-cinema-screen" class="cinema-stage-panel crt-box hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding:2px 4px 5px 4px; font-size:0.74rem; flex-shrink:0;">
+        <span id="end-cinema-header">🎞️ EPILOGUE REEL // 終局三幕式電影紀錄</span>
+        <span id="end-cinema-act-badge" style="color:var(--crt-warn); font-weight:bold;">ACT I / III</span>
+      </div>
+
+      <div class="cinema-viewport-frame">
+        <canvas id="ending-cinema-canvas" width="1920" height="1080"></canvas>
+        <div class="cinema-overlay-caption">
+          <div id="end-cinema-title" style="color:var(--crt-warn); font-weight:bold; font-size:0.9rem; letter-spacing:0.6px; text-shadow:0 2px 6px #000;"></div>
+          <div id="end-cinema-subtitle" style="font-size:0.8rem; line-height:1.48; color:#e6ffed; text-shadow:0 1px 4px #000;"></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; flex-shrink:0;">
+        <div id="end-prog-0" style="height:5px; border:1px solid var(--crt-border); background:var(--crt-primary);"></div>
+        <div id="end-prog-1" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="end-prog-2" style="height:5px; border:1px solid var(--crt-border);"></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 1.2fr; gap:6px; flex-shrink:0;">
+        <button id="btn-end-cinema-prev" class="crt-btn" style="padding:8px 4px;">◀ 上一幕</button>
+        <button id="btn-end-cinema-next" class="crt-btn" style="padding:8px 4px;">下一幕 ▶</button>
+        <button id="btn-end-cinema-finish" class="crt-btn crt-btn-solid" style="padding:8px 4px;">📜 查看終局檔案</button>
+      </div>
+    </section>
+
+    <!-- ==================== 十二大結局重型鋼印與因果解密檔案畫面 ==================== -->
+    <section id="ending-screen" class="stage-panel crt-box hidden" style="overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid currentColor; padding-bottom:6px; flex-shrink:0; gap:6px; opacity:0.92;">
+        <span id="ending-archive-header" style="font-weight:bold; font-size:0.8rem;">🏁 終局存檔 // NEO-AUTORIA ARCHIVE</span>
+        <div style="display:flex; gap:4px;">
+          <button id="btn-rewatch-end-cinema" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🎬 重看三幕電影</button>
+          <button id="btn-open-archive-ending" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🏆 圖鑑 <span id="ending-archive-count">0/12</span></button>
+          <button id="btn-dev-ending" class="crt-btn crt-btn-warn" style="padding:2px 6px; font-size:0.66rem;">🛠 預覽12結局</button>
+        </div>
+      </div>
+
+      <div id="ending-header-dossier" class="crt-box" style="padding:7px 10px; background:rgba(1,9,3,0.82); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="display:flex; flex-direction:column; gap:2px;">
+          <div id="ending-doc-code" style="color:var(--crt-warn); font-size:0.71rem; font-weight:bold;">🪪 #NA-404-771 ｜ 終局歸檔</div>
+          <div id="ending-title" style="font-size:0.95rem; font-weight:bold;"></div>
+        </div>
+        <span id="ending-doc-subject" class="hidden"></span>
+        <div id="ending-stamp-seal" style="border:2px double var(--crt-danger); color:var(--crt-danger); padding:3px 8px; font-size:0.78rem; font-weight:bold; transform:rotate(-4deg); flex-shrink:0;">【終局歸檔】</div>
+      </div>
+
+      <div id="ending-body" class="crt-box" style="padding:10px; font-size:0.78rem; line-height:1.62;"></div>
+
+      <div id="ending-epilogue-wrapper" class="crt-box" style="padding:9px; display:flex; flex-direction:column; gap:6px;">
+        <div id="ending-epilogue-heading" style="font-size:0.76rem; font-weight:bold; color:var(--crt-warn); border-bottom:1px dashed currentColor; padding-bottom:3px;">
+          📂 附錄殘卷與人物去向
+        </div>
+        <div id="ending-epilogue-cards" class="epilogue-artifact-stack"></div>
+      </div>
+
+      <div class="crt-box" style="padding:8px 10px; display:flex; flex-direction:column; gap:4px;">
+        <div style="font-size:0.75rem; font-weight:bold; opacity:0.9; border-bottom:1px dashed currentColor; padding-bottom:3px;">
+          <span id="ending-timeline-heading">📜 本輪關鍵抉擇軌跡</span>
+        </div>
+        <div id="ending-timeline-list" style="font-size:0.72rem; line-height:1.52; display:flex; flex-direction:column; gap:3px; opacity:0.92;"></div>
+      </div>
+
+      <button id="btn-restart-game" class="crt-btn crt-btn-solid" style="width:100%; padding:11px; font-size:0.88rem;">
+        ↻ 重啟終端檔案（無縫返回大廳挑戰其他結局）
+      </button>
+    </section>
+  </div>
+
+  <!-- ==================== 內建操作手冊彈窗 ==================== -->
+  <div id="modal-guide" class="modal-backdrop hidden">
+    <div class="modal-window">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px;">
+        <span style="font-weight:bold;">📖 真理部第 404 號終端操作手冊</span>
+        <button id="btn-close-guide" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
+      </div>
+      <button id="btn-guide-start-tut" class="crt-btn crt-btn-warn" style="width:100%; padding:8px;">
+        🎓 立即啟動 6 步互動式實機教學
+      </button>
+      <div id="guide-tabs-row" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
+        <button class="crt-btn crt-btn-solid" data-tab="0">1. 審查原則</button>
+        <button class="crt-btn" data-tab="1">2. 數位鑒偽</button>
+        <button class="crt-btn" data-tab="2">3. 十二結局</button>
+      </div>
+      <div id="guide-tab-body" class="crt-box" style="padding:10px; font-size:0.78rem; line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 十二大結局圖鑑檔案庫彈窗 ==================== -->
+  <div id="modal-archive" class="modal-backdrop hidden">
+    <div class="modal-window">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button id="btn-tab-endings" class="crt-btn crt-btn-solid" style="padding:3px 8px; font-size:0.74rem;">🏆 終局圖鑑 (<span id="modal-archive-prog">0/13</span>)</button>
+          <button id="btn-tab-dossier" class="crt-btn crt-btn-warn" style="padding:3px 8px; font-size:0.74rem;">🔐 絕密殘卷室 (<span id="modal-dossier-prog">0/8</span>)</button>
+        </div>
+        <button id="btn-close-archive" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
+      </div>
+      <div id="archive-list-container" style="display:flex; flex-direction:column; gap:6px; font-size:0.75rem;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 開發者模式控制台彈窗 (DEVELOPER MODE v5.20) ==================== -->
+  <div id="modal-dev" class="modal-backdrop hidden">
+    <div class="modal-window" style="border-color:var(--crt-warn);">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-warn); padding-bottom:6px;">
+        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v9.10 [快捷鍵: ~ 或 F9]</span>
+        <button id="btn-close-dev" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
+      </div>
+
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn);">① 全狀態與隱藏路線變數即時設定</div>
+      <div class="dev-grid-2">
+        <div class="dev-control-row">
+          <span>執勤天數 (Day 1~7)：<strong id="dev-val-day">1</strong></span>
+          <input id="dev-inp-day" class="crt-range" type="range" min="1" max="7" value="1" />
+        </div>
+        <div class="dev-control-row">
+          <span>和諧指數 (0~100%)：<strong id="dev-val-harmony">70%</strong></span>
+          <input id="dev-inp-harmony" class="crt-range" type="range" min="0" max="100" value="70" />
+        </div>
+        <div class="dev-control-row">
+          <span>聯邦幣 (₡0~₡999)：<strong id="dev-val-credits">₡45</strong></span>
+          <div style="display:flex; gap:4px;">
+            <input id="dev-inp-credits" type="number" min="0" max="999" value="45" style="width:72px; background:#010803; color:var(--crt-primary); border:1px solid var(--crt-border); padding:2px 4px; font-size:0.75rem;" />
+            <button id="btn-dev-add-credits" class="crt-btn" style="padding:2px 6px; font-size:0.68rem;">+₡200</button>
+          </div>
+        </div>
+        <div class="dev-control-row">
+          <span>起義信號 (0~10)：<strong id="dev-val-rebel">0</strong></span>
+          <input id="dev-inp-rebel" class="crt-range" type="range" min="0" max="10" value="0" />
+        </div>
+        <div class="dev-control-row">
+          <span>母親健康 (0~100%)：<strong id="dev-val-mom">80%</strong></span>
+          <input id="dev-inp-mom" class="crt-range" type="range" min="0" max="100" value="80" />
+        </div>
+        <div class="dev-control-row">
+          <span>妹妹小語健康 (0~100%)：<strong id="dev-val-sis">80%</strong></span>
+          <input id="dev-inp-sis" class="crt-range" type="range" min="0" max="100" value="80" />
+        </div>
+        <div class="dev-control-row">
+          <span>全家體力/營養 (0~100%)：<strong id="dev-val-food">80%</strong></span>
+          <input id="dev-inp-food" class="crt-range" type="range" min="0" max="100" value="80" />
+        </div>
+        <div class="dev-control-row">
+          <span>道德放行次數 (0~10)：<strong id="dev-val-moral">0</strong></span>
+          <input id="dev-inp-moral" class="crt-range" type="range" min="0" max="10" value="0" />
+        </div>
+        <div class="dev-control-row">
+          <span>累計逮捕人數 (0~10)：<strong id="dev-val-arrested">0</strong></span>
+          <input id="dev-inp-arrested" class="crt-range" type="range" min="0" max="10" value="0" />
+        </div>
+        <div class="dev-control-row">
+          <span>累計收賄次數 (0~7)：<strong id="dev-val-bribes">0</strong></span>
+          <input id="dev-inp-bribes" class="crt-range" type="range" min="0" max="7" value="0" />
+        </div>
+        <div class="dev-control-row">
+          <span>時間流速倍率：<strong id="dev-val-speed">1.0x</strong></span>
+          <div style="display:flex; gap:3px;">
+            <button class="crt-btn" data-dev-speed="0">⏸</button>
+            <button class="crt-btn" data-dev-speed="0.5">0.5x</button>
+            <button class="crt-btn crt-btn-solid" data-dev-speed="1">1.0x</button>
+            <button class="crt-btn" data-dev-speed="2">2.0x</button>
+          </div>
+        </div>
+        <div class="dev-control-row">
+          <span>終端快捷強化 (<strong id="dev-val-combo">x1.00</strong>)：</span>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button id="btn-dev-max-ink" class="crt-btn" style="padding:2px 5px; font-size:0.64rem;">⚡滿算力</button>
+            <button id="btn-dev-fever-combo" class="crt-btn crt-btn-warn" style="padding:2px 5px; font-size:0.64rem;">🔥狂熱</button>
+            <button id="btn-dev-max-upg" class="crt-btn crt-btn-solid" style="padding:2px 5px; font-size:0.64rem;">🔧滿改裝</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">② 戰場封包投放與班次控制</div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
+        <button class="crt-btn" data-dev-spawn="moral" style="font-size:0.68rem; padding:5px;">投放：道德兩難</button>
+        <button class="crt-btn" data-dev-spawn="impostor" style="font-size:0.68rem; padding:5px;">投放：冒牌高官</button>
+        <button class="crt-btn" data-dev-spawn="wanted_criminal" style="font-size:0.68rem; padding:5px;">投放：潛伏通緝犯</button>
+        <button class="crt-btn" data-dev-spawn="hex_trap" style="font-size:0.68rem; padding:5px;">投放：Hex暗碼</button>
+        <button class="crt-btn" data-dev-spawn="image_trap" style="font-size:0.68rem; padding:5px;">投放：高噪點圖檔</button>
+        <button id="btn-dev-clear-stream" class="crt-btn crt-btn-danger" style="font-size:0.68rem; padding:5px;">🧹 清空螢幕封包</button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
+        <button id="btn-dev-trigger-decree" class="crt-btn crt-btn-danger" style="font-size:0.68rem; padding:6px;">📢 部長突發特命</button>
+        <button id="btn-dev-unlock-rebel" class="crt-btn crt-btn-warn" style="font-size:0.68rem; padding:6px;">✊ 解鎖反抗軍接頭</button>
+        <button id="btn-dev-end-shift" class="crt-btn crt-btn-solid" style="font-size:0.68rem; padding:6px;">🌙 立即下班進結算</button>
+      </div>
+
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">③ 十五大結局與高階分支預覽（含革命法庭清算／不流血光復／戴罪立功／第4～5夜分支）</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+        <button class="crt-btn crt-btn-danger" data-dev-ending="harmony_zero">🌙 I-A. 鐵幕清洗（和諧歸零）</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="tribunal_liquidation">⚖️ I-B. 鐵幕清洗（革命法庭清算）</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="family_perished">🌙 II-A. 寒夜永訣（雙親均逝）</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="family_perished_mom">🕯️ II-B. 寒夜永訣（母親獨逝）</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="family_perished_sis">🖤 II-C. 寒夜永訣（小語獨逝）</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="rebellion_victory">✊ III-A. 全城解放（標準 10pt）</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="rebellion_bloodless">🕊️ III-B. 全城解放（不流血光復 14pt）</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="rebellion_redemption">🔧 III-C. 全城解放（戴罪立功 16pt）</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="loyal_director">🌙 IV. 鋼鐵齒輪（純忠誠高官）</button>
+        <button class="crt-btn" data-dev-ending="winter_survivor">🌙 V. 風雪餘生（灰色倖存者）</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="black_gold_tycoon">🌙 VI. 黑金巨鱷（貪腐寡頭）</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="double_agent_ghost">🕵️ VII. 雙面幽靈（極限 12pt+88%）</button>
+        <button class="crt-btn crt-btn-danger" data-dev-ending="truth_martyr">📡 VIII. 真理殉道者（強制廣播）</button>
+        <button class="crt-btn" data-dev-ending="silent_watchman">🌙 IX. 無聲的守夜人（零逮捕純善）</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="border_ferryman">🚛 X. 邊境擺渡人（第5夜老周）</button>
+        <button class="crt-btn crt-btn-warn" data-dev-ending="young_hawk">✒️ XI. 體制的年輕鷹犬（第4夜陳科長）</button>
+        <button class="crt-btn crt-btn-solid" data-dev-ending="southern_post" style="grid-column:span 2;">🎫 XII. 南方郵電所（第5夜王大姐）</button>
+      
+        <button class="crt-btn crt-btn-solid" data-dev-ending="twin_stars_dawn" style="font-size:0.7rem; padding:6px; grid-column:span 2; border-color:#ffd166; color:#ffd166; font-weight:bold;">🌟 XIII. 晨星破曉・雙星並輝（隱藏真結局 // TRUE ENDING）</button>
+      </div>
+
+      <div style="font-size:0.78rem; font-weight:bold; color:#ffd166; margin-top:4px;">④ v9.10 絕密殘卷室、四條多日人物線與班中危機測試</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+        <button id="btn-dev-unlock-dossiers" class="crt-btn crt-btn-solid">🔓 一鍵解鎖全部 8 份絕密卷宗</button>
+        <button id="btn-dev-reset-dossiers" class="crt-btn crt-btn-danger">🔒 重置絕密殘卷進度</button>
+        <button id="btn-dev-four-arcs-good" class="crt-btn crt-btn-solid">🌟 一鍵設為「四線全善終」狀態</button>
+        <button id="btn-dev-trigger-crisis" class="crt-btn crt-btn-warn">⚡ 立即觸發今日班中危機事件</button>
+        <button id="btn-dev-reset-hearth" class="crt-btn">🕯️ 重置今晚 404B 陪伴冷卻</button>
+        <button id="btn-dev-spawn-serial" class="crt-btn">🎻 投放今日多日追蹤故事封包</button>
+      </div>
+    </div>
+  </div>
+  <!-- ==================== v9.10 模組化腳本架構（5 個獨立模組） ==================== -->
+  <script src="01-data.js?v=10.0"></script>
+  <script src="02-audio.js?v=10.0"></script>
+  <script src="03-core-gameplay.js?v=10.0"></script>
+  <script src="04-narrative-and-cinema.js?v=10.0"></script>
+  <script src="05-master-director.js?v=10.0"></script>
+
+  <!-- ==================== v9.10 終端機班中緊急插播危機彈窗 ==================== -->
+  <div id="modal-mid-crisis" class="modal-backdrop hidden" style="z-index:9600;">
+    <div class="modal-window" style="border-color:var(--crt-danger); box-shadow:0 0 28px rgba(255,77,77,0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-danger); padding-bottom:6px;">
+        <span id="crisis-header-tag" style="font-weight:bold; color:var(--crt-danger); font-size:0.84rem;">🚨 緊急插播 // 班次突發危機</span>
+        <span style="font-size:0.7rem; color:var(--crt-warn);">[系統已自動凍結通訊流]</span>
+      </div>
+      <div style="display:flex; align-items:flex-start; gap:10px; margin-top:4px;">
+        <canvas id="crisis-portrait-canvas" width="224" height="224" style="width:56px; height:56px; flex-shrink:0; border:1px solid var(--crt-danger); background:#080404; image-rendering:pixelated;"></canvas>
+        <div style="flex:1;">
+          <div id="crisis-title" style="font-weight:bold; font-size:0.9rem; color:var(--crt-warn); margin-bottom:4px;"></div>
+          <div id="crisis-desc" style="font-size:0.77rem; line-height:1.5; opacity:0.95;"></div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+        <button id="btn-crisis-opt-a" class="crt-btn crt-btn-solid" style="width:100%; text-align:left; padding:8px 10px; font-size:0.78rem; line-height:1.38;"></button>
+        <button id="btn-crisis-opt-b" class="crt-btn crt-btn-warn" style="width:100%; text-align:left; padding:8px 10px; font-size:0.78rem; line-height:1.38;"></button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
