@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.60</title>
+  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v8.70</title>
   <link rel="stylesheet" href="style.css?v=8.30" />
 </head>
 <body>
@@ -28,7 +28,7 @@
     <!-- ==================== 階段 1/4：終端開機自檢 ==================== -->
     <section id="intro-stage-boot" class="stage-panel crt-box" style="margin: auto 0; gap:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px; font-size:0.74rem;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v8.60 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v8.70 ]</span>
         <div style="display:flex; align-items:center; gap:6px;">
           <button id="btn-toggle-mute-boot" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🔊 音效:開</button>
           <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/12</span>
@@ -75,24 +75,26 @@
     <section id="intro-stage-cutscene" class="cinema-stage-panel crt-box hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding:2px 4px 5px 4px; font-size:0.74rem; flex-shrink:0;">
         <span>🎞️ CLASSIFIED REEL // 1984 冬季機密膠卷</span>
-        <span id="cutscene-act-indicator" style="color:var(--crt-warn); font-weight:bold;">ACT I / IV</span>
+        <span id="cutscene-act-indicator" style="color:var(--crt-warn); font-weight:bold;">ACT I / VIII</span>
       </div>
 
       <div class="cinema-viewport-frame">
-        <canvas id="cutscene-canvas" width="1280" height="760"></canvas>
+        <canvas id="cutscene-canvas" width="1920" height="1080"></canvas>
         <div class="cinema-overlay-caption">
           <div id="cutscene-title" style="color:var(--crt-warn); font-weight:bold; font-size:0.9rem; letter-spacing:0.6px; text-shadow:0 2px 6px #000;"></div>
           <div id="cutscene-subtitle" style="font-size:0.8rem; line-height:1.48; color:#e6ffed; text-shadow:0 1px 4px #000;"></div>
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; flex-shrink:0;">
+      <div style="display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; flex-shrink:0;">
         <div id="act-prog-0" style="height:5px; border:1px solid var(--crt-border); background:var(--crt-primary);"></div>
         <div id="act-prog-1" style="height:5px; border:1px solid var(--crt-border);"></div>
         <div id="act-prog-2" style="height:5px; border:1px solid var(--crt-border);"></div>
         <div id="act-prog-3" style="height:5px; border:1px solid var(--crt-border);"></div>
         <div id="act-prog-4" style="height:5px; border:1px solid var(--crt-border);"></div>
         <div id="act-prog-5" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-6" style="height:5px; border:1px solid var(--crt-border);"></div>
+        <div id="act-prog-7" style="height:5px; border:1px solid var(--crt-border);"></div>
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; flex-shrink:0;">
@@ -106,7 +108,7 @@
     <!-- ==================== 階段 3/4：絕密人事檔案與聯邦派任令 ==================== -->
     <section id="intro-stage-dossier" class="stage-panel crt-box hidden" style="overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; font-size:0.71rem; opacity:0.85;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v8.60 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v8.70 ]</span>
         <span>STAGE 3/4 // PERSONNEL FILE</span>
       </div>
 
@@ -308,7 +310,7 @@
           </div>
           <div style="display:flex; align-items:flex-start; gap:8px;">
             <div id="portrait-slot-box" style="flex-shrink:0; width:56px; height:56px; border:1px solid var(--crt-primary); background:#020704; position:relative; box-shadow:inset 0 0 8px rgba(0,0,0,0.85);">
-              <canvas id="portrait-canvas" width="112" height="112" style="width:56px; height:56px; display:block; image-rendering:pixelated;"></canvas>
+              <canvas id="portrait-canvas" width="224" height="224" style="width:56px; height:56px; display:block; image-rendering:pixelated;"></canvas>
               <div id="portrait-name-tag" style="position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.82); color:var(--crt-warn); font-size:0.52rem; text-align:center; line-height:1.15; padding:1px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">SIGNAL</div>
             </div>
             <div id="forensics-body" style="flex:1; min-width:0; font-size:0.72rem; line-height:1.42;">
@@ -455,14 +457,14 @@
         </div>
       </div>
 
-      <!-- v8.60 深夜國宅 404B 暖爐陪伴與家書互動 -->
+      <!-- v8.70 深夜國宅 404B 暖爐陪伴與家書互動 -->
       <div id="night-hearth-panel" class="crt-box" style="padding:9px; border-color:var(--crt-warn); display:flex; flex-direction:column; gap:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="font-size:0.84rem; font-weight:bold; color:var(--crt-warn);">🕯️ 國宅 404B 深夜暖爐陪伴</span>
           <span id="hearth-status-badge" style="font-size:0.68rem; color:var(--crt-primary); border:1px solid var(--crt-primary); padding:1px 5px;">今晚可陪伴 (1/1)</span>
         </div>
         <div style="display:flex; align-items:flex-start; gap:9px;">
-          <canvas id="hearth-portrait-canvas" width="128" height="128" style="width:64px; height:64px; flex-shrink:0; border:1px solid var(--crt-warn); background:#050806; image-rendering:pixelated;"></canvas>
+          <canvas id="hearth-portrait-canvas" width="256" height="256" style="width:64px; height:64px; flex-shrink:0; border:1px solid var(--crt-warn); background:#050806; image-rendering:pixelated;"></canvas>
           <div id="hearth-dialogue-text" style="font-size:0.74rem; line-height:1.46; opacity:0.95;">
             煤爐裡跳動著微弱的橘紅火光，母親正低頭縫補你大衣的袖口，小語抱著舊布偶靠在桌邊等你忙完。
           </div>
@@ -503,7 +505,7 @@
           <strong id="verdict-packet-sender" style="color:var(--crt-danger);">發訊源：中央監視塔最高指令中心</strong>
           <span id="verdict-packet-channel" style="color:var(--crt-warn);">[最高優先級・全頻段鎖定]</span>
         </div>
-        <canvas id="verdict-ritual-canvas" width="580" height="112"></canvas>
+        <canvas id="verdict-ritual-canvas" width="1160" height="224"></canvas>
         <div id="verdict-packet-body" style="font-size:0.84rem; line-height:1.56; color:#fff2cc;"></div>
         <div id="verdict-packet-meta" style="font-size:0.72rem; color:var(--crt-warn); border-top:1px dashed var(--crt-border); padding-top:4px;"></div>
       </div>
@@ -543,7 +545,7 @@
       </div>
 
       <div class="cinema-viewport-frame">
-        <canvas id="ending-cinema-canvas" width="1280" height="760"></canvas>
+        <canvas id="ending-cinema-canvas" width="1920" height="1080"></canvas>
         <div class="cinema-overlay-caption">
           <div id="end-cinema-title" style="color:var(--crt-warn); font-weight:bold; font-size:0.9rem; letter-spacing:0.6px; text-shadow:0 2px 6px #000;"></div>
           <div id="end-cinema-subtitle" style="font-size:0.8rem; line-height:1.48; color:#e6ffed; text-shadow:0 1px 4px #000;"></div>
@@ -642,7 +644,7 @@
   <div id="modal-dev" class="modal-backdrop hidden">
     <div class="modal-window" style="border-color:var(--crt-warn);">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-warn); padding-bottom:6px;">
-        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v8.60 [快捷鍵: ~ 或 F9]</span>
+        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v8.70 [快捷鍵: ~ 或 F9]</span>
         <button id="btn-close-dev" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
       </div>
 
@@ -748,7 +750,7 @@
         <button class="crt-btn crt-btn-solid" data-dev-ending="twin_stars_dawn" style="font-size:0.7rem; padding:6px; grid-column:span 2; border-color:#ffd166; color:#ffd166; font-weight:bold;">🌟 XIII. 晨星破曉・雙星並輝（隱藏真結局 // TRUE ENDING）</button>
       </div>
 
-      <div style="font-size:0.78rem; font-weight:bold; color:#ffd166; margin-top:4px;">④ v8.60 絕密殘卷室、四條多日人物線與班中危機測試</div>
+      <div style="font-size:0.78rem; font-weight:bold; color:#ffd166; margin-top:4px;">④ v8.70 絕密殘卷室、四條多日人物線與班中危機測試</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
         <button id="btn-dev-unlock-dossiers" class="crt-btn crt-btn-solid" style="font-size:0.67rem; padding:5px;">🔓 一鍵解鎖全部 8 份絕密卷宗</button>
         <button id="btn-dev-reset-dossiers" class="crt-btn crt-btn-danger" style="font-size:0.67rem; padding:5px;">🔒 重置絕密殘卷進度</button>
@@ -762,7 +764,7 @@
 
   <script src="engine.js?v=8.30"></script>
 
-  <!-- ==================== v8.60 終端機班中緊急插播危機彈窗 ==================== -->
+  <!-- ==================== v8.70 終端機班中緊急插播危機彈窗 ==================== -->
   <div id="modal-mid-crisis" class="modal-backdrop hidden" style="z-index:9600;">
     <div class="modal-window" style="border-color:var(--crt-danger); box-shadow:0 0 28px rgba(255,77,77,0.35);">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-danger); padding-bottom:6px;">
@@ -770,7 +772,7 @@
         <span style="font-size:0.7rem; color:var(--crt-warn);">[系統已自動凍結通訊流]</span>
       </div>
       <div style="display:flex; align-items:flex-start; gap:10px; margin-top:4px;">
-        <canvas id="crisis-portrait-canvas" width="112" height="112" style="width:56px; height:56px; flex-shrink:0; border:1px solid var(--crt-danger); background:#080404; image-rendering:pixelated;"></canvas>
+        <canvas id="crisis-portrait-canvas" width="224" height="224" style="width:56px; height:56px; flex-shrink:0; border:1px solid var(--crt-danger); background:#080404; image-rendering:pixelated;"></canvas>
         <div style="flex:1;">
           <div id="crisis-title" style="font-weight:bold; font-size:0.9rem; color:var(--crt-warn); margin-bottom:4px;"></div>
           <div id="crisis-desc" style="font-size:0.77rem; line-height:1.5; opacity:0.95;"></div>

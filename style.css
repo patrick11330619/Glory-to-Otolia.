@@ -1883,3 +1883,62 @@ body.in-tutorial-mode #game-workstation.tut-focus-active #bottom-manual-bar {
   border: 1px solid rgba(51, 255, 102, 0.25);
   opacity: 0.35;
 }
+
+
+/* ==================== v8.70 電腦寬螢幕桌面佈局與高解析度渲染優化 ==================== */
+@media (min-width: 1024px) {
+  body {
+    padding: 12px 24px;
+    background: radial-gradient(circle at 50% 45%, #06140c 0%, #010402 100%);
+  }
+
+  #crt-monitor-root {
+    max-width: 1360px !important;
+    border: 2px solid var(--crt-primary);
+    border-radius: 6px;
+    box-shadow: 0 0 48px rgba(51, 255, 102, 0.16), inset 0 0 64px rgba(0, 0, 0, 0.85);
+  }
+
+  #crt-monitor-root.in-game-lock {
+    padding: 8px 14px;
+    gap: 6px;
+  }
+
+  .cinema-viewport-frame canvas {
+    aspect-ratio: 16 / 9 !important;
+    max-height: 62dvh !important;
+    image-rendering: auto !important;
+  }
+
+  .cinema-overlay-caption {
+    padding: 14px 20px !important;
+    min-height: 94px !important;
+  }
+
+  #cutscene-title,
+  #end-cinema-title {
+    font-size: 1.06rem !important;
+  }
+
+  #cutscene-subtitle,
+  #end-cinema-subtitle {
+    font-size: 0.92rem !important;
+    line-height: 1.58 !important;
+  }
+
+  .middle-console-split {
+    min-height: 132px;
+    gap: 10px;
+  }
+
+  .dossier-inspector-box {
+    min-height: 132px;
+    max-height: 170px;
+    font-size: 0.84rem;
+  }
+
+  .packet-card {
+    padding: 9px 12px;
+    font-size: 0.84rem;
+  }
+}

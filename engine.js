@@ -12275,7 +12275,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v8.60 全量過場動畫統一調度引擎（徹底消除多層覆寫放錯與分鏡錯位）
+// v8.70 全量過場動畫統一調度引擎（徹底消除多層覆寫放錯與分鏡錯位）
 // =========================================================================
 (function initNeoAutoriaV850UnifiedCinema() {
   function resolveExactBranchId(baseKey) {
@@ -12793,7 +12793,7 @@ renderNightWindowCanvas = function() {
 
 
 // =========================================================================
-// v8.60 單一真實來源（Single Source of Truth）結局路由、狀態淨化與管線收斂引擎
+// v8.70 單一真實來源（Single Source of Truth）結局路由、狀態淨化與管線收斂引擎
 // =========================================================================
 (function initNeoAutoriaV860CleanCore() {
   // 1. 統一重置所有跨局與 DEV 暫存旗標（杜絕前一次預覽或上一局狀態污染新局）
@@ -13020,4 +13020,267 @@ renderNightWindowCanvas = function() {
       }
     };
   }
+})();
+
+
+// =========================================================================
+// v8.70 電腦高解析度 HiDPI 渲染引擎 ＋ 開頭 8 幕史詩導讀 ＋ 分支過場直達鎖
+// =========================================================================
+(function initNeoAutoriaV870DesktopAndCinema() {
+  // 1. 動態適配電腦高 DPI 螢幕（devicePixelRatio），提升畫布銳利度與高解析度細節層
+  function syncHighResCanvas(canvas, baseW = 1920, baseH = 1080) {
+    if (!canvas) return null;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(baseW * (dpr > 1 ? 1.25 : 1));
+    const targetH = Math.round(baseH * (dpr > 1 ? 1.25 : 1));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    return canvas.getContext('2d');
+  }
+
+  // 2. 開頭 8 幕完整世界觀與劇情脈絡導讀（補齊總編託付與鄰里暗線伏筆）
+  const INTRO_ACTS_8 = [
+    {
+      title: '第一幕：1984 寒冬・高牆之下的新奧托里亞',
+      subtitle: '1984 年寒冬，極權國家新奧托里亞實施全面言論封鎖與「和諧評分」配給制；沒有通過審查的文字，連同寫字的人都會在深夜消失。'
+    },
+    {
+      title: '第二幕：《晨星報》查封夜・燃燒的鉛字',
+      subtitle: '三天前深夜，你任職的獨立報社《晨星報》在印刷揭露配給黑幕的特刊前夕遭真理部查封；輪轉機被貼上封條，特警衝進排字間焚毀鉛版。'
+    },
+    {
+      title: '第三幕：密室託付・總編的銅鑰與暗碼表',
+      subtitle: '被特警押走前的一瞬，總編沈默舟趁濃煙掩護將一枚刻著晨星徽記的黃銅鑰匙與《修水管暗碼對照頁》塞進你的大衣內袋：「活下去，替黑夜留一扇窗。」'
+    },
+    {
+      title: '第四幕：國宅 404B・斷暖與見底的藥瓶',
+      subtitle: '家裡的無煙煤已經見底，母親靠深夜縫補勉強撐著，患有重度氣喘的妹妹小語在寒夜裡抱著舊布偶低聲咳嗽；沒有薪水與配給券，你們撐不過這個冬天。'
+    },
+    {
+      title: '第五幕：寒夜敲門聲・鄰里暗線的微光',
+      subtitle: '凌晨兩點，隔壁 402B 的王大姐悄悄從門縫遞來半碗熱小米粥，樓下電信局老維修工老周也留下紙條：「若在機房聽見三短一長電流聲，那是自己人。」'
+    },
+    {
+      title: '第六幕：#NA-404-771・戴罪監管協議',
+      subtitle: '內務部陳科長以母親與小語的配給資格為籌碼，強迫你簽下戴罪監管協議；右腳踝上的電子腳鐐內建生物定位與高壓脈衝模組，一旦越界便會立即電擊鎖死。'
+    },
+    {
+      title: '第七幕：404 號終端機・紅章與暗網低語',
+      subtitle: '你的任務是審查全城通訊封包——攔截違禁言論換取微薄薪資買煤買藥；但字裡行間也藏著地下反抗軍「晨星殘響」的加密求救訊號。'
+    },
+    {
+      title: '第八幕：雪夜跨河橋・七日審判開始',
+      subtitle: '為了讓家人活過寒冬，還是冒死替黑夜留下一絲火種？你踏進 404 號隔離間坐上轉椅——高解析度磷光螢幕亮起，七日審查正式開始。'
+    }
+  ];
+
+  // 3. 升級開頭 8 幕 UI 與導覽控制
+  updateCutsceneUI = function() {
+    const totalActs = INTRO_ACTS_8.length;
+    const act = Math.max(0, Math.min(totalActs - 1, state.cutscene.act || 0));
+    state.cutscene.act = act;
+    const roman = ['ACT I / VIII', 'ACT II / VIII', 'ACT III / VIII', 'ACT IV / VIII', 'ACT V / VIII', 'ACT VI / VIII', 'ACT VII / VIII', 'ACT VIII / VIII'];
+    const indEl = document.getElementById('cutscene-act-indicator');
+    const titleEl = document.getElementById('cutscene-title');
+    const subEl = document.getElementById('cutscene-subtitle');
+    const pauseBtn = document.getElementById('btn-cutscene-pause');
+    const nextBtn = document.getElementById('btn-cutscene-next');
+
+    if (indEl) indEl.textContent = roman[act];
+    if (titleEl) titleEl.textContent = INTRO_ACTS_8[act].title;
+    if (subEl && typeof runTypewriter === 'function') runTypewriter(subEl, INTRO_ACTS_8[act].subtitle, 'cutscene');
+    if (pauseBtn) pauseBtn.textContent = state.cutscene.paused ? '▶ 繼續' : '⏸ 暫停';
+    if (nextBtn) nextBtn.textContent = act === totalActs - 1 ? '進入檔案 ▶' : '下一幕 ▶';
+
+    for (let i = 0; i < totalActs; i++) {
+      const bar = document.getElementById(`act-prog-${i}`);
+      if (bar) bar.style.background = i <= act ? 'var(--crt-primary)' : 'transparent';
+    }
+  };
+
+  const rebindCutsceneBtn = (id, handler) => {
+    const el = document.getElementById(id);
+    if (!el || !el.parentNode) return;
+    const clone = el.cloneNode(true);
+    el.parentNode.replaceChild(clone, el);
+    clone.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handler();
+    });
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    rebindCutsceneBtn('btn-cutscene-prev', () => {
+      state.cutscene.act = Math.max(0, (state.cutscene.act || 0) - 1);
+      state.cutscene.tick = state.cutscene.act * 540 + 1;
+      updateCutsceneUI();
+    });
+    rebindCutsceneBtn('btn-cutscene-next', () => {
+      if ((state.cutscene.act || 0) < INTRO_ACTS_8.length - 1) {
+        state.cutscene.act += 1;
+        state.cutscene.tick = state.cutscene.act * 540 + 1;
+        updateCutsceneUI();
+      } else if (typeof switchIntroStage === 'function') {
+        switchIntroStage('intro-stage-dossier');
+      }
+    });
+  });
+
+  // 4. 高解析度開頭 8 幕渲染器（疊加細膩光影、電影膠卷暗角與新增第 3、第 5 幕專屬分鏡）
+  const _v870PrevCutsceneRender = renderCutsceneCanvas;
+  renderCutsceneCanvas = function() {
+    const canvas = document.getElementById('cutscene-canvas');
+    const stageEl = document.getElementById('intro-stage-cutscene');
+    if (!canvas || !stageEl || stageEl.classList.contains('hidden')) return;
+
+    const ctx = syncHighResCanvas(canvas, 1920, 1080);
+    if (!ctx) return;
+
+    if (!state.cutscene.paused) {
+      state.cutscene.tick++;
+      if (state.cutscene.tick % 540 === 0 && state.cutscene.act < INTRO_ACTS_8.length - 1) {
+        state.cutscene.act++;
+        updateCutsceneUI();
+      }
+    }
+
+    const act = Math.max(0, Math.min(INTRO_ACTS_8.length - 1, state.cutscene.act || 0));
+    const t = state.cutscene.tick;
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const legacyActMap = { 0: 0, 1: 1, 3: 2, 5: 3, 6: 4, 7: 5 };
+    if (act in legacyActMap) {
+      const realAct = state.cutscene.act;
+      const wasPaused = state.cutscene.paused;
+      state.cutscene.act = legacyActMap[act];
+      state.cutscene.paused = true;
+      _v870PrevCutsceneRender.apply(this, arguments);
+      state.cutscene.act = realAct;
+      state.cutscene.paused = wasPaused;
+    } else {
+      ctx.save();
+      ctx.clearRect(0, 0, w, h);
+      const sx = w / 320;
+      const sy = h / 190;
+      ctx.scale(sx, sy);
+
+      if (act === 2) {
+        // 第 3 幕：印刷廠後巷濃煙中，總編沈默舟交託銅鑰與《修水管暗碼對照頁》
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 190);
+        skyGrad.addColorStop(0, '#0a0e17');
+        skyGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, 320, 190);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 134, 320, 56);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 0.08);
+        ctx.fillStyle = `rgba(239, 68, 68, ${0.18 + pulse * 0.14})`;
+        ctx.beginPath(); ctx.arc(54, 72, 46, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#334155'; ctx.fillRect(118, 92, 16, 42);
+        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(164, 96, 16, 38);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(142, 108, 14, 9);
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(149, 104, 3 + pulse * 1.5, 0, Math.PI * 2); ctx.fill();
+      } else if (act === 4) {
+        // 第 5 幕：國宅 404B 走廊微光，王大姐端熱粥與老周留下通訊紙條
+        ctx.fillStyle = '#0d131a';
+        ctx.fillRect(0, 0, 320, 190);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(36, 24, 248, 122);
+        const cone = ctx.createRadialGradient(160, 34, 6, 160, 96, 110);
+        cone.addColorStop(0, 'rgba(253, 224, 71, 0.26)');
+        cone.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = cone;
+        ctx.fillRect(36, 24, 248, 122);
+        ctx.fillStyle = '#451a03'; ctx.fillRect(126, 46, 68, 100);
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(146, 56, 28, 10);
+        ctx.fillStyle = '#6d597a'; ctx.fillRect(92, 102, 16, 44);
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(112, 118, 10, 6);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(150, 143, 18, 3);
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.62);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    const barH = Math.round(h * 0.085);
+    ctx.fillStyle = '#040805';
+    ctx.fillRect(0, 0, w, barH);
+    ctx.fillRect(0, h - barH, w, barH);
+
+    const roman = ['ACT I / VIII', 'ACT II / VIII', 'ACT III / VIII', 'ACT IV / VIII', 'ACT V / VIII', 'ACT VI / VIII', 'ACT VII / VIII', 'ACT VIII / VIII'][act];
+    ctx.fillStyle = '#ffd166';
+    ctx.font = `bold ${Math.round(h * 0.032)}px "Courier New", monospace`;
+    ctx.fillText(`${roman} // 1984 HD ARCHIVE REEL — #NA-404-771`, Math.round(w * 0.025), Math.round(barH * 0.66));
+    ctx.fillStyle = '#a8dadc';
+    ctx.fillText(INTRO_ACTS_8[act].title, Math.round(w * 0.025), Math.round(h - barH * 0.34));
+    ctx.restore();
+  };
+
+  // 5. 高解析度結局過場升級 ＋ 鎖定精確 branchId（解決所有高階分支播錯畫面）
+  function resolveExactCinemaBranch(rawKey) {
+    const k = rawKey || (state.endingAnim && state.endingAnim.branchId) || (state.endingAnim && state.endingAnim.key) || 'winter_survivor';
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const cause = state._familyPerishedCause || 'both';
+    if (k === 'tribunal_liquidation' || (k === 'harmony_zero' && state._isTribunalLiquidation)) return 'tribunal_liquidation';
+    if (k === 'family_perished_mom' || (k === 'family_perished' && cause === 'mom')) return 'family_perished_mom';
+    if (k === 'family_perished_sis' || (k === 'family_perished' && cause === 'sis')) return 'family_perished_sis';
+    if (k === 'rebellion_bloodless' || (k === 'rebellion_victory' && state._rebellionSubBranch === 'bloodless')) return 'rebellion_bloodless';
+    if (k === 'rebellion_redemption' || (k === 'rebellion_victory' && state._rebellionSubBranch === 'redemption')) return 'rebellion_redemption';
+    if (k === 'rebellion_victory' && (state.totalArrestedAllDays || 0) === 0 && sig >= 12) return 'rebellion_bloodless';
+    if (k === 'rebellion_victory' && ((state.arrestedRebelCount || 0) >= 1 || (state.totalArrestedAllDays || 0) >= 2) && sig >= 14) return 'rebellion_redemption';
+    return k;
+  }
+
+  const _v870PrevOpenCinema = openEndingCinema;
+  openEndingCinema = function(rawKey, fromArchive = false) {
+    const exactBranch = resolveExactCinemaBranch(rawKey);
+    _v870PrevOpenCinema.call(this, exactBranch, fromArchive);
+    if (state.endingAnim) {
+      state.endingAnim.branchId = exactBranch;
+    }
+    if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+  };
+
+  const _v870PrevUpdateEndUI = updateEndingCinemaUI;
+  updateEndingCinemaUI = function() {
+    const saved = state.endingAnim && state.endingAnim.branchId;
+    _v870PrevUpdateEndUI.apply(this, arguments);
+    if (state.endingAnim && saved) state.endingAnim.branchId = saved;
+  };
+
+  const _v870PrevEndingRender = renderEndingCinemaCanvas;
+  renderEndingCinemaCanvas = function() {
+    const canvas = document.getElementById('ending-cinema-canvas');
+    if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+
+    const ctx = syncHighResCanvas(canvas, 1920, 1080);
+    const branchId = resolveExactCinemaBranch(state.endingAnim.branchId || state.endingAnim.key);
+    const origKey = state.endingAnim.key;
+    state.endingAnim.key = branchId;
+    _v870PrevEndingRender.apply(this, arguments);
+    state.endingAnim.key = origKey;
+
+    if (ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.save();
+      const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.65);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  };
 })();
