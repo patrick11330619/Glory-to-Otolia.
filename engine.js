@@ -13284,3 +13284,253 @@ renderNightWindowCanvas = function() {
     }
   };
 })();
+// =========================================================================
+// v8.80 全 18 路線過場動畫單一總控引擎（徹底切斷舊層包裝鏈干擾・真結局零回退鎖定）
+// =========================================================================
+(function initNeoAutoriaV880MasterCinemaLock() {
+  // 1. 取得唯一精確路線鍵名（18 條路線一對一映射，絕不降級為基礎鍵）
+  function getExact18RouteKey(rawKey) {
+    const k = rawKey
+      || (state.endingAnim && state.endingAnim.exactRouteKey)
+      || (state.verdict && state.verdict.exactRouteKey)
+      || state.devLockedEndingKey
+      || (state.endingAnim && state.endingAnim.key)
+      || 'winter_survivor';
+
+    const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const cause = state._familyPerishedCause || 'both';
+
+    if (k === 'tribunal_liquidation' || (k === 'harmony_zero' && state._isTribunalLiquidation)) {
+      return 'tribunal_liquidation';
+    }
+    if (k === 'family_perished_mom' || (k === 'family_perished' && cause === 'mom')) {
+      return 'family_perished_mom';
+    }
+    if (k === 'family_perished_sis' || (k === 'family_perished' && cause === 'sis')) {
+      return 'family_perished_sis';
+    }
+    if (k === 'rebellion_bloodless' || (k === 'rebellion_victory' && state._rebellionSubBranch === 'bloodless')) {
+      return 'rebellion_bloodless';
+    }
+    if (k === 'rebellion_redemption' || (k === 'rebellion_victory' && state._rebellionSubBranch === 'redemption')) {
+      return 'rebellion_redemption';
+    }
+    if (k === 'rebellion_victory') {
+      if ((state.totalArrestedAllDays || 0) === 0 && sig >= 12) return 'rebellion_bloodless';
+      if (((state.arrestedRebelCount || 0) >= 1 || (state.totalArrestedAllDays || 0) >= 2) && sig >= 14) return 'rebellion_redemption';
+    }
+    return k;
+  }
+
+  // 將精確路線鍵轉為基礎字典鍵（供 VERDICT_CONFIGS / ENDINGS_DATA 查底稿用）
+  function toBaseDictKey(exactKey) {
+    if (exactKey === 'tribunal_liquidation') return 'harmony_zero';
+    if (exactKey === 'family_perished_mom' || exactKey === 'family_perished_sis') return 'family_perished';
+    if (exactKey === 'rebellion_bloodless' || exactKey === 'rebellion_redemption') return 'rebellion_victory';
+    return exactKey;
+  }
+
+  // 2. 鎖定 DEV 預覽入口（確保真結局 XIII 與全部 18 按鈕寫入精確鍵名）
+  if (typeof enterDevNightBeforeEnding === 'function') {
+    const _v880PrevDev = enterDevNightBeforeEnding;
+    enterDevNightBeforeEnding = function(rawEndingKey) {
+      const exactKey = getExact18RouteKey(rawEndingKey);
+      _v880PrevDev.call(this, rawEndingKey);
+      state.devLockedEndingKey = exactKey;
+      if (state._devSimulatedSnapshot) {
+        state._devSimulatedSnapshot.endingKey = exactKey;
+      }
+    };
+  }
+
+  // 3. 鎖定終局前夕過渡與指紋判決台（全程攜帶 exactRouteKey，防止被舊層洗成 winter_survivor）
+  const _v880PrevShowMidnight = showDay7MidnightTransition;
+  showDay7MidnightTransition = function(title, desc, targetEnding) {
+    const exactKey = getExact18RouteKey(targetEnding);
+    const baseKey = toBaseDictKey(exactKey);
+    _v880PrevShowMidnight.call(this, title, desc, baseKey);
+    state._lockedVerdictExactKey = exactKey;
+  };
+
+  const _v880PrevEnterVerdict = enterFinalVerdictStage;
+  enterFinalVerdictStage = function(endingKey) {
+    const exactKey = getExact18RouteKey(state._lockedVerdictExactKey || endingKey);
+    const baseKey = toBaseDictKey(exactKey);
+    _v880PrevEnterVerdict.call(this, baseKey);
+    state.verdict.endingKey = baseKey;
+    state.verdict.exactRouteKey = exactKey;
+  };
+
+  // 4. 鎖定 openEndingCinema（無論從判決台、重看按鈕或檔案室進入，一律鎖死 exactRouteKey）
+  const _v880PrevOpenCinema = openEndingCinema;
+  openEndingCinema = function(rawKey, fromArchive = false) {
+    const exactKey = getExact18RouteKey(fromArchive ? rawKey : (state.verdict?.exactRouteKey || rawKey));
+    const baseKey = toBaseDictKey(exactKey);
+
+    if (exactKey === 'tribunal_liquidation') state._isTribunalLiquidation = true;
+    if (exactKey === 'family_perished_mom') state._familyPerishedCause = 'mom';
+    if (exactKey === 'family_perished_sis') state._familyPerishedCause = 'sis';
+    if (exactKey === 'rebellion_bloodless') state._rebellionSubBranch = 'bloodless';
+    if (exactKey === 'rebellion_redemption') state._rebellionSubBranch = 'redemption';
+
+    _v880PrevOpenCinema.call(this, baseKey, fromArchive);
+
+    if (state.endingAnim) {
+      state.endingAnim.key = baseKey;
+      state.endingAnim.exactRouteKey = exactKey;
+      state.endingAnim.branchId = exactKey;
+    }
+    state._lockedVerdictExactKey = null;
+    if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+  };
+
+  // 5. 統一高解析度全 18 路線過場繪圖（真結局 XIII 與全特殊路線獨立高精細繪製，不經過任何舊層轉手）
+  const _v880LegacyRender = renderEndingCinemaCanvas;
+  renderEndingCinemaCanvas = function() {
+    const canvas = document.getElementById('ending-cinema-canvas');
+    if (!canvas || !state.endingAnim || !state.endingAnim.active) return;
+
+    const exactKey = getExact18RouteKey(state.endingAnim.exactRouteKey || state.endingAnim.key);
+    state.endingAnim.exactRouteKey = exactKey;
+
+    // 針對真結局 XIII【晨星破曉・雙星並輝】提供獨立 4 幕高解析度全景演出（徹底繞過舊版層）
+    if (exactKey === 'twin_stars_dawn') {
+      const devModal = document.getElementById('modal-dev');
+      if ((!devModal || devModal.classList.contains('hidden')) && state.devTimeScale !== 0) {
+        state.endingAnim.tick++;
+        if (state.endingAnim.tick % 480 === 0 && state.endingAnim.act < 3) {
+          state.endingAnim.act++;
+          state.endingAnim.staticBurst = 12;
+          if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+        }
+      }
+
+      const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      const t = state.endingAnim.tick;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.save();
+      ctx.clearRect(0, 0, w, h);
+      const sx = w / 320;
+      const sy = h / 190;
+      ctx.scale(sx, sy);
+
+      if (act === 0) {
+        // 第 1 幕：零點雙星・B2 防爆閘門全線轉綠、雙星金色諧振波擴散全城
+        const g = ctx.createLinearGradient(0, 0, 0, 190);
+        g.addColorStop(0, '#050a18');
+        g.addColorStop(1, '#132238');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 320, 190);
+
+        const pulse = (t % 48) * 1.1;
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(160, 44, 10 + pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(0, 245, 212, 0.55)';
+        ctx.beginPath(); ctx.arc(160, 44, 24 + pulse * 0.8, 0, Math.PI * 2); ctx.stroke();
+
+        // 雙星交會光核
+        ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(154, 44, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#00f5d4'; ctx.beginPath(); ctx.arc(166, 44, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        // B2 防爆閘門綠燈與地面
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(22, 68, 56, 72);
+        ctx.fillStyle = '#00f5d4'; ctx.fillRect(44, 86, 12, 22);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 140, 320, 50);
+
+        // 灰鴿、老周、林默並肩站在主控台前，陳科長將釋放令與徽章留在桌案
+        ctx.fillStyle = '#2d3142'; ctx.fillRect(88, 104, 14, 36);
+        ctx.fillStyle = '#2b4c7e'; ctx.fillRect(116, 104, 14, 36);
+        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(146, 104, 14, 36);
+        ctx.fillStyle = '#3f2e21'; ctx.fillRect(224, 118, 48, 22);
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(236, 113, 18, 5);
+        ctx.fillStyle = '#ffd166'; ctx.fillRect(258, 114, 5, 4);
+      } else if (act === 1) {
+        // 第 2 幕：雪融時分・北境專列進站，總編沈默舟與林默舉起《晨星報》復刊特刊
+        const g = ctx.createLinearGradient(0, 0, 0, 190);
+        g.addColorStop(0, '#ea580c');
+        g.addColorStop(0.55, '#fb923c');
+        g.addColorStop(1, '#fde047');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 320, 190);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 136, 320, 54);
+
+        // 北境專列車廂
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(10, 82, 76, 54);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(10, 114, 76, 5);
+        ctx.fillStyle = '#fde047'; ctx.fillRect(72, 94, 9, 9);
+
+        // 總編沈默舟與舉報紙的林默
+        ctx.fillStyle = '#475569'; ctx.fillRect(98, 100, 14, 36);
+        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(124, 100, 14, 36);
+        ctx.fillStyle = '#fffbeb'; ctx.fillRect(136, 104, 12, 10);
+
+        // 母親、小語與端熱粥的王大姐重逢
+        ctx.fillStyle = '#588157'; ctx.fillRect(188, 100, 14, 36);
+        ctx.fillStyle = '#457b9d'; ctx.fillRect(212, 104, 13, 32);
+        ctx.fillStyle = '#6d597a'; ctx.fillRect(244, 100, 14, 36);
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(236, 114, 8, 5);
+      } else if (act === 2) {
+        // 第 3 幕：星火長明・拆除高牆升起晨星旗幟，蘇菲母女演奏《晨星小夜曲》
+        const g = ctx.createLinearGradient(0, 0, 0, 190);
+        g.addColorStop(0, '#0284c7');
+        g.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 320, 190);
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(262, 30, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#65a30d'; ctx.fillRect(0, 134, 320, 56);
+
+        // 晨星赤紅旗幟
+        ctx.fillStyle = '#64748b'; ctx.fillRect(132, 118, 56, 16);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(158, 66, 2, 52);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(160, 66, 32, 18);
+        ctx.fillStyle = '#fde047'; ctx.fillRect(171, 72, 7, 7);
+
+        // 蘇菲母女小提琴合奏
+        ctx.fillStyle = '#3a5a40'; ctx.fillRect(78, 98, 14, 36);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(92, 106, 9, 4);
+        ctx.fillStyle = '#457b9d'; ctx.fillRect(106, 102, 13, 32);
+
+        // 飛越天際的白鴿
+        for (let b = 0; b < 6; b++) {
+          const bx = 36 + b * 46 + ((t * 0.45) % 36);
+          const by = 32 + (b % 2) * 14 + Math.sin(t * 0.12 + b) * 3;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, by, 8, 3);
+        }
+      } else {
+        // 第 4 幕：THE END 終章落款（雙星交會破曉天際線）
+        ctx.fillStyle = '#071124';
+        ctx.fillRect(0, 0, 320, 190);
+        ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(152, 38, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#00f5d4'; ctx.beginPath(); ctx.arc(168, 42, 5, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 12; i++) {
+          const bh = 42 + ((i * 23) % 46);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(i * 28, 172 - bh, 24, bh);
+          ctx.fillStyle = '#fde047'; ctx.fillRect(i * 28 + 6, 180 - bh, 4, 4);
+          ctx.fillRect(i * 28 + 14, 186 - bh, 4, 4);
+        }
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('THE END — TRUE ENDING XIII', 160, 84);
+        ctx.fillStyle = '#e0fbfc';
+        ctx.font = 'bold 10px "Courier New", monospace';
+        ctx.fillText('THE MORNING STAR // TWIN STARS DAWN', 160, 102);
+        ctx.textAlign = 'left';
+      }
+
+      ctx.restore();
+      return;
+    }
+
+    // 其餘 17 條路線強制以精確 exactKey 呼叫渲染器，確保不退回基礎版
+    const prevKey = state.endingAnim.key;
+    state.endingAnim.key = exactKey;
+    _v880LegacyRender.apply(this, arguments);
+    state.endingAnim.key = prevKey;
+  };
+})();
