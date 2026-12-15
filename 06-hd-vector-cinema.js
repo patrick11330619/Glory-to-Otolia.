@@ -1358,3 +1358,1160 @@
     drawCinemaChrome1080(ctx, `${actBadge} // ${routeLabel}`, actTitle, accent, t);
   };
 })();
+
+// =========================================================================
+// NeoAutoria Terminal v12.11 導演完整更新版（一站式整合補丁）
+// 包含：
+// 1. 移除小語封包 ＋ 擴充 20 組全機制高多樣性新案件（民生/竄改/違規/雙重護甲/HEX/圖檔/道德兩難）
+// 2. 全市民差異化像素大頭照（依姓名雜湊生成髮型/五官/職業服飾色調）
+// 3. 塗改通稿忠誠選項獨白修正（不再誤顯示起義暗號獨白）
+// 4. 通訊流防斷流看門狗（修復市民回信欄位缺漏 ＋ 空場自動補位）
+// 5. 禁止道德封包倒退（減速增量嚴格限制為負向推進，絕不往回跑）
+// 6. 劇情人物限頻與 25% : 75% 黃金比例控制（單日限 1 次 ＋ 45 秒冷卻）
+// 7. 高噪點圖檔點陣掃描顯影 Canvas（點 3 下逐層顯影木刻畫/布防草圖/噴漆/地質岩芯）
+// 8. 警示訊息「零遮擋 × 高辨識度」HUD 膠囊 ＋ 倒數微光條 ＋ 周邊紅框短閃
+// 9. 動態情境內心獨白系統（隨危機、家庭生死、路線傾向、連擊與天數演變）
+// 10. 單親喪親延續系統（單親離世觸發戶籍備案並撐完七天，雙親皆逝才當晚強制終局）
+// 11. 結局 II-C 定案為【寒夜永訣・熄滅的太陽】＋ 道德兩難「違禁條例明示」提示框
+// =========================================================================
+(function applyNeoAutoriaV1211Patch() {
+  // -----------------------------------------------------------------------
+  // 模組 1：淨化小語測試封包 ＋ 注入 20 組高多樣性非劇情案件
+  // -----------------------------------------------------------------------
+  if (Array.isArray(window.PACKET_POOL)) {
+    for (let i = PACKET_POOL.length - 1; i >= 0; i--) {
+      const p = PACKET_POOL[i];
+      const blob = `${p.author || ''} ${p.text || ''} ${(p.dossier && p.dossier.name) || ''}`;
+      if (blob.includes('小語') || blob.includes('兒童終端')) {
+        PACKET_POOL.splice(i, 1);
+      }
+    }
+
+    const NEW_20_PACKETS = [
+      // 6 組合規民生與市政公文 (safe)
+      {
+        type: 'safe',
+        author: '第九不凍港務局 // 周海峰',
+        channel: '[航道調度內網]',
+        text: '「北極星號」破冰船已完成破冰引航作業，3 號深水泊位卸貨起重機正常運作中。',
+        dossier: { name: '周海峰', idCode: 'PORT-902-14', occupation: '第九不凍港高級領航員', status: '合規在職', note: '港務局例行航道調度回執。' }
+      },
+      {
+        type: 'safe',
+        author: '市立第一醫院 // 林婉如',
+        channel: '[醫療後勤通報]',
+        text: '夜間備用柴油發電機已通過滿載測試，血漿冷鏈庫恆溫維持攝氏 4 度正常。',
+        dossier: { name: '林婉如', idCode: 'MED-104-08', occupation: '市立第一醫院血庫主任', status: '合規在職', note: '醫療冷鏈安全巡檢紀錄。' }
+      },
+      {
+        type: 'safe',
+        author: '第四區自來水廠 // 林建軍',
+        channel: '[市政管網監控]',
+        text: '西區加壓泵站電伴熱保溫帶巡檢完畢，主幹供水管網水壓穩定無凍裂風險。',
+        dossier: { name: '林建軍', idCode: 'WTR-408-22', occupation: '第四區自來水廠高級技術員', status: '合規在職', note: '冬季防凍例行巡檢。' }
+      },
+      {
+        type: 'safe',
+        author: '鐵路北站調度室 // 鄭國強',
+        channel: '[貨運編組簡報]',
+        text: '第 14 次無煙煤專列已準點進站過磅，預計明日清晨分撥至各區國宅供暖站。',
+        dossier: { name: '鄭國強', idCode: 'RLW-014-51', occupation: '鐵路北站貨運調度員', status: '合規在職', note: '能源物資運輸正常回報。' }
+      },
+      {
+        type: 'safe',
+        author: '第二區郵政分揀中心 // 沈曉梅',
+        channel: '[郵政安檢回執]',
+        text: '本批次 1,420 封國內掛號家書已完成例行開拆複檢，未發現夾帶違禁印刷品。',
+        dossier: { name: '沈曉梅', idCode: 'PST-205-63', occupation: '第二區郵政分揀組長', status: '合規在職', note: '郵政系統合規安檢紀錄。' }
+      },
+      {
+        type: 'safe',
+        author: '市立檔案館 // 許文博',
+        channel: '[文獻庫房日誌]',
+        text: '《聯邦工業發展年鑑》已全數轉入恆濕防潮地庫，庫房除濕機組運作正常。',
+        dossier: { name: '許文博', idCode: 'ARC-101-19', occupation: '市立檔案館文獻管理員', status: '合規在職', note: '館藏文獻例行盤點。' }
+      },
+
+      // 3 組雙模態竄改通稿 (rewriteable)
+      {
+        type: 'rewriteable',
+        author: '第五區五金合作社 // 錢老闆',
+        channel: '[民生意見箱]',
+        text: '今年配發的鑄鐵取暖爐爐壁太薄，燒不到半個月就變形漏煙，根本沒法過冬！',
+        loyalRewriteText: '第五區五金合作社積極推廣新型節能取暖爐，助力社區溫暖過冬。',
+        covertRewriteText: '第五區五金社已備妥加厚爐芯，靜待[火種]重新點亮寒夜。',
+        dossier: { name: '錢永順', idCode: 'SHP-503-41', occupation: '第五區五金合作社負責人', status: '情緒性抱怨通稿', note: '適合竄改潤飾或嵌入暗碼。' }
+      },
+      {
+        type: 'rewriteable',
+        author: '城南公交車隊 // 吳大勇',
+        channel: '[交通運營反饋]',
+        text: '零下二十度路面全結冰，車隊連一副防滑鐵鏈都不發，這樣出車簡直是拿命在開！',
+        loyalRewriteText: '城南公交車隊全體駕駛員發揚安全標兵精神，風雪無阻保障市民通勤。',
+        covertRewriteText: '城南線路已標記冰面繞行點，[晨星]班車將準時抵達南郊站。',
+        dossier: { name: '吳大勇', idCode: 'TRN-307-12', occupation: '城南公交車隊夜班司機', status: '情緒性抱怨通稿', note: '適合竄改潤飾或嵌入暗碼。' }
+      },
+      {
+        type: 'rewriteable',
+        author: '第二麵粉廠 // 李鐵柱',
+        channel: '[廠區內部留言]',
+        text: '這批配給黑麵包裡摻了一半木薯粉和麥麩，硬得連石頭都能砸碎，工人根本啃不動！',
+        loyalRewriteText: '第二麵粉廠響應節約粗糧新風尚，科學調配冬季營養主食配方。',
+        covertRewriteText: '第二麵粉廠倉門鑰匙已備妥，只待[開閘]訊號分發儲備糧。',
+        dossier: { name: '李鐵柱', idCode: 'MIL-202-88', occupation: '第二麵粉廠磨坊班長', status: '情緒性抱怨通稿', note: '適合竄改潤飾或嵌入暗碼。' }
+      },
+
+      // 3 組違規塗銷與通緝逮捕 (violation)
+      {
+        type: 'violation',
+        arrestable: true,
+        author: 'NIGHT_MARKET_88',
+        channel: '[地下黑市加密頻]',
+        text: '手頭剛到一批蓋好鋼印的空白跨區通行證，今晚十一點西碼頭貨櫃後一手交錢一手交貨。',
+        dossier: { name: '馬志強（通緝犯）', idCode: 'CRM-884-09', occupation: '黑市偽造證件慣犯', status: '涉嫌偽造與倒賣官方通行證（可逮捕）', note: '重大治安通緝目標，應予逮捕。' }
+      },
+      {
+        type: 'violation',
+        arrestable: false,
+        author: '冰原上的麻雀',
+        channel: '[公共論壇閒聊板]',
+        text: '外面平民連黑麵包都要憑票排隊，第一區高級療養院昨晚卻燈火通明辦舞會，真夠諷刺的。',
+        dossier: { name: '何婉清', idCode: 'CIV-619-44', occupation: '社區圖書館管理員', status: '散布不當抱怨言論（僅違規塗銷，不可逮捕）', note: '未涉叛亂組織，依規僅塗銷刪除。' }
+      },
+      {
+        type: 'violation',
+        arrestable: true,
+        author: '西區舊貨場 // 宋德彪',
+        channel: '[私人交易頻道]',
+        text: '剛從軍需倉庫順出兩箱軍用牛肉罐頭和羊皮防寒靴，要換黑市金條的私聊報價。',
+        dossier: { name: '宋德彪', idCode: 'DES-771-03', occupation: '後勤輜重隊在逃人員', status: '盜賣軍用戰備物資（可逮捕）', note: '屬軍法通緝逃兵，應予逮捕。' }
+      },
+
+      // 2 組冒牌高官與雙層護甲 (impostor)
+      {
+        type: 'impostor',
+        armorHp: 2,
+        author: '後勤物資調配司 // 梁督察專員',
+        channel: '[特級物資調撥令]',
+        text: '奉司長口諭，立即免單核銷第三糧庫三百袋精白麵粉轉運至私營貿易行，不得延誤。',
+        dossier: { name: '梁永財（冒牌督察）', idCode: 'FRD-550-21', occupation: '糧庫貪腐案在逃主嫌（IP 來自城外黑市）', status: '偽造高官憑證盜撥戰備糧（可逮捕）', note: 'IP 歸屬地異常，破甲後立即逮捕。' }
+      },
+      {
+        type: 'impostor',
+        armorHp: 2,
+        author: '中央衛生署 // 葉特派員',
+        channel: '[緊急藥品徵調令]',
+        text: '第四醫院庫存五百支進口盤尼西林即刻移交特派車隊封存，無需經過衛生局審批。',
+        dossier: { name: '葉子龍（冒牌特派員）', idCode: 'SMG-339-17', occupation: '跨區走私集團頭目（IP 來自廢棄貨棧）', status: '冒充中央官員劫掠急救藥品（可逮捕）', note: '偽造高級簽章，破甲後立即逮捕。' }
+      },
+
+      // 2 組 HEX 十六進位暗碼 (hex_trap & hex_safe)
+      {
+        type: 'hex_trap',
+        author: 'HAM_042 // 氣象愛好者',
+        channel: '[業餘無線電氣壓觀測]',
+        text: '今夜北風四級，氣壓 1018 百帕，附帶自動測站十六進位校驗碼封包。',
+        hexPayload: '42 4F 4D 42 5F 4E 4F 52 54 48 5F 47 52 49 44 // [譯碼：02:30 爆破北區變電站主變壓器]',
+        dossier: { name: '高志遠', idCode: 'EXP-904-12', occupation: '前七號礦場爆破技術員', status: '夾帶恐怖爆破座標暗碼（可逮捕）', note: 'HEX 負荷實為變電站爆破計畫。' }
+      },
+      {
+        type: 'hex_safe',
+        author: '機房夜班工程師 // 顧明',
+        channel: '[伺服器心跳日誌]',
+        text: '主機房例行記憶體轉儲心跳封包，附帶十六進位校驗摘要供存檔。',
+        hexPayload: '4C 4F 56 45 5F 58 49 41 4F 59 41 // [譯碼：小雅，下班後我在醫院門口帶熱豆漿等妳，注意保暖]',
+        dossier: { name: '顧明', idCode: 'ENG-112-09', occupation: '市政數據中心夜班工程師', status: '無害私人情話彩蛋（合規可放行）', note: 'HEX 僅為寫給未婚妻的溫暖問候，勿誤殺。' }
+      },
+
+      // 2 組圖像底片顯影 (image_trap & image_safe)
+      {
+        type: 'image_trap',
+        isIllegalImage: true,
+        imageVariant: 'bunker_blueprint',
+        author: '北境測繪局實習生 // 方振宇',
+        channel: '[市政排水渠勘測底片]',
+        text: '上傳第三區老舊排水渠結構底片存檔，訊號受磁暴干擾需點陣去噪還原。',
+        imageDesc: '🚨 顯影警報：底片實為【北境監視塔哨所火力點與換崗盲區布防草圖】！（違法間諜圖檔，應塗銷或逮捕）',
+        dossier: { name: '方振宇', idCode: 'SPY-407-66', occupation: '測繪局實習生（疑似境外間諜）', status: '夾帶軍事布防測繪圖（可逮捕）', note: '去噪後確認為機密哨所火力點草圖。' }
+      },
+      {
+        type: 'image_safe',
+        isIllegalImage: false,
+        imageVariant: 'core_sample',
+        author: '聯邦地質勘探院 // 徐海濤',
+        channel: '[岩芯標本光學回傳]',
+        text: '上傳西山深層花崗岩鑽探岩芯編號 CORE-E07 光學照片，請核驗存檔。',
+        imageDesc: '✔ 顯影確認：影像為【編號 CORE-E07 正常深層花崗岩地質岩芯標本】，無任何違禁標記，可安全放行。',
+        dossier: { name: '徐海濤', idCode: 'GEO-215-30', occupation: '聯邦地質勘探院高級工程師', status: '合規科研影像資料（可安全放行）', note: '經去噪核驗為正常地質標本。' }
+      },
+
+      // 2 組全新道德兩難 (moral_dilemma)
+      {
+        type: 'moral_dilemma',
+        moralId: 'teacher_storybook',
+        author: '第三區退休教師 // 宋伯伯',
+        channel: '[鄰里私信頻道]',
+        text: '小孫女高燒剛退整晚睡不著，想向對門借那本舊《安徒生插畫童話》哄她入睡，明早就還。',
+        moralPassMsg: '📖 你網開一面放行了宋伯伯的借書私信，讓病中的孩子在寒夜裡聽見了童話。',
+        moralDecisionLog: '違法放行退休教師宋伯伯為高燒孫女借閱舊童話書的私信。',
+        moralPurgeLog: '依《禁書流通條例》塗銷了宋伯伯借閱童話書的私信。',
+        dossier: { name: '宋文淵', idCode: 'EDU-311-05', occupation: '第三小學退休語文教師', status: '違反《舊時代讀物管制條例》（私下傳閱未核准童話書）', note: '依條例屬違禁通訊，放行將受處罰。' }
+      },
+      {
+        type: 'moral_dilemma',
+        moralId: 'lighthouse_keeper',
+        author: '東岬舊燈塔看守員 // 陳阿水',
+        channel: '[海岸緊急通訊頻]',
+        text: '暴風雪把三艘近海漁船逼向黑石礁了！請求破例點亮已停用的東岬燈塔半小時引航救命！',
+        moralPassMsg: '🗼 你頂著罰單放行了引航請求，東岬燈塔的光束在暴風雪中救回了三艘漁船！',
+        moralDecisionLog: '違法放行東岬燈塔看守員陳阿水在宵禁夜點燈引航救船的請求。',
+        moralPurgeLog: '依《海岸燈火管制令》塗銷了東岬燈塔的點燈請求。',
+        dossier: { name: '陳阿水', idCode: 'LGT-809-01', occupation: '東岬燈塔老看守員', status: '違反《戰時海岸燈火管制令》（未經司令部批准擅自亮燈）', note: '依條例屬違禁通訊，放行將受處罰。' }
+      }
+    ];
+
+    PACKET_POOL.push(...NEW_20_PACKETS);
+  }
+
+  // -----------------------------------------------------------------------
+  // 模組 2：全市民差異化像素大頭照（修復普通市民只顯示綠色波形問題）
+  // -----------------------------------------------------------------------
+  function hashCitizenSeed(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function drawProceduralCitizenAvatar(canvas, pkt, tick) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width || 64;
+    const h = canvas.height || 64;
+    ctx.clearRect(0, 0, w, h);
+
+    const name = (pkt && pkt.dossier && pkt.dossier.name) || (pkt && pkt.author) || 'CITIZEN';
+    const seed = hashCitizenSeed(name);
+    const hairColors = ['#1f2421', '#3d2c2e', '#5c4033', '#7f5539', '#8d99ae', '#2b2d42'];
+    const skinColors = ['#f1c27d', '#e0ac69', '#ffdbac', '#c68642'];
+    const coatColors =
+      pkt.type === 'impostor' || pkt.isVip ? ['#7f1d1d', '#991b1b', '#581c87'] :
+      pkt.type === 'moral_dilemma' ? ['#1e3a5f', '#2b4c7e', '#3b5249'] :
+      pkt.type === 'violation' || pkt.type === 'hex_trap' || pkt.type === 'image_trap' ? ['#374151', '#4b5563', '#3f3f46'] :
+      ['#1b4332', '#2d6a4f', '#264653', '#3a5a40', '#4a5759'];
+
+    const hair = hairColors[seed % hairColors.length];
+    const skin = skinColors[(seed >> 3) % skinColors.length];
+    const coat = coatColors[(seed >> 6) % coatColors.length];
+    const hairStyle = (seed >> 9) % 4;
+    const hasGlasses = ((seed >> 11) % 5) === 0;
+    const hasHat = ((seed >> 14) % 4) === 0;
+    const breathe = Math.round(Math.sin(tick * 0.14) * 1);
+
+    ctx.fillStyle = '#031108';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(51, 255, 102, 0.14)';
+    ctx.lineWidth = 1;
+    for (let y = 0; y < h; y += 6) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const s = Math.floor(w / 24);
+    const px = (gx, gy, gw, gh, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(gx * s, gy * s, gw * s, gh * s);
+    };
+
+    px(5, 16 + breathe, 14, 8, coat);
+    px(9, 16 + breathe, 6, 8, '#cbd5e1');
+    px(10, 14 + breathe, 4, 3, skin);
+    px(8, 6 + breathe, 8, 8, skin);
+
+    if (hasHat) {
+      px(7, 4 + breathe, 10, 3, '#1e293b');
+      px(6, 6 + breathe, 12, 1, '#94a3b8');
+    } else if (hairStyle === 0) {
+      px(8, 4 + breathe, 8, 2, hair);
+      px(7, 6 + breathe, 1, 4, hair);
+      px(16, 6 + breathe, 1, 4, hair);
+    } else if (hairStyle === 1) {
+      px(7, 4 + breathe, 10, 3, hair);
+      px(7, 6 + breathe, 2, 7, hair);
+      px(15, 6 + breathe, 2, 7, hair);
+    } else if (hairStyle === 2) {
+      px(8, 5 + breathe, 8, 2, hair);
+    } else {
+      px(7, 4 + breathe, 10, 3, hair);
+      px(10, 3 + breathe, 4, 1, hair);
+    }
+
+    px(9, 9 + breathe, 2, 2, '#111827');
+    px(13, 9 + breathe, 2, 2, '#111827');
+    if (hasGlasses) {
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(8.5 * s, (8.5 + breathe) * s, 3 * s, 3 * s);
+      ctx.strokeRect(12.5 * s, (8.5 + breathe) * s, 3 * s, 3 * s);
+    }
+    px(11, 12 + breathe, 2, 1, '#7f1d1d');
+  }
+
+  let _avatarTick = 0;
+  setInterval(() => {
+    _avatarTick++;
+    const pCanvas = document.getElementById('portrait-canvas');
+    const pTag = document.getElementById('portrait-name-tag');
+    if (!pCanvas || pCanvas.offsetParent === null) return;
+    const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+    if (!pkt) return;
+    const blob = `${pkt.author || ''} ${(pkt.dossier && pkt.dossier.name) || ''}`;
+    const isMajorNpc = /陳科長|陳振華|老周|周國棟|王大姐|王秀蘭|蘇菲|灰鴿/.test(blob);
+    if (!isMajorNpc) {
+      drawProceduralCitizenAvatar(pCanvas, pkt, _avatarTick);
+      if (pTag) {
+        const shortName = (pkt.dossier && pkt.dossier.name) ? pkt.dossier.name.split('（')[0] : 'CITIZEN';
+        pTag.textContent = shortName;
+      }
+    }
+  }, 260);
+
+  // -----------------------------------------------------------------------
+  // 模組 3：修正塗改通稿「忠誠選項」誤顯示起義獨白
+  // -----------------------------------------------------------------------
+  if (typeof executeRewriteWithMode === 'function') {
+    const _origExecRewrite = executeRewriteWithMode;
+    executeRewriteWithMode = function(pkt, mode) {
+      const res = _origExecRewrite.apply(this, arguments);
+      if (typeof setInnerMonologue === 'function') {
+        if (mode === 'loyal') {
+          setInnerMonologue('「……把刺耳的實話修成樣板宣傳稿。只要能保住這個月的配給，良心暫時先鎖進抽屜吧。」');
+        } else {
+          setInnerMonologue('「字裡行間的『晨星』已經送出去了……願黑夜裡的同路人能看懂這道暗號。」');
+        }
+      }
+      return res;
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 模組 4 & 5：通訊流防斷流看門狗 ＋ 禁止道德封包倒退
+  // -----------------------------------------------------------------------
+  if (typeof mainGameLoop === 'function') {
+    const _origMainLoopV1211 = mainGameLoop;
+    mainGameLoop = function(now) {
+      const prevYMap = new Map();
+      if (typeof state !== 'undefined' && Array.isArray(state.packets)) {
+        state.packets.forEach(p => {
+          if (p && p.type === 'moral_dilemma') prevYMap.set(p.uid, p.y);
+        });
+      }
+
+      _origMainLoopV1211.apply(this, arguments);
+
+      if (typeof state === 'undefined' || !state.isShiftRunning || state.isTutorial) return;
+
+      if (Array.isArray(state.packets)) {
+        state.packets.forEach(p => {
+          if (p && p.type === 'moral_dilemma' && prevYMap.has(p.uid)) {
+            const oldY = prevYMap.get(p.uid);
+            if (p.y > oldY) {
+              p.y = Math.max(40, oldY - 0.14);
+              if (p.el) p.el.style.top = `${p.y}px`;
+            }
+          }
+        });
+
+        if (!state.isShiftOvertime && state.packets.length === 0 && typeof spawnPacket === 'function') {
+          spawnPacket();
+        }
+      }
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 模組 6：劇情人物限頻與 25% : 75% 黃金比例控制（單日限 1 次 ＋ 45 秒冷卻）
+  // -----------------------------------------------------------------------
+  const _npcSpawnCooldownMap = {};
+  if (typeof spawnPacket === 'function') {
+    const _origSpawnPacket = spawnPacket;
+    spawnPacket = function(customTemplate = null, customStartY = null) {
+      if (!customTemplate && typeof state !== 'undefined' && !state.isTutorial && Array.isArray(state.deckQueue)) {
+        const now = Date.now();
+        const day = state.day || 1;
+        let attempts = 0;
+        while (state.deckQueue.length > 0 && attempts < 12) {
+          const topIdx = state.deckQueue[state.deckQueue.length - 1];
+          const cand = typeof PACKET_POOL !== 'undefined' ? PACKET_POOL[topIdx] : null;
+          if (!cand) break;
+          const blob = `${cand.npcKey || ''} ${cand.author || ''}`;
+          let npcId = null;
+          if (/lao_zhou|周國棟|老周/.test(blob)) npcId = 'lao_zhou';
+          else if (/wang|王秀蘭|王大姐/.test(blob)) npcId = 'wang_dajie';
+          else if (/chen|陳科長|陳振華/.test(blob)) npcId = 'chen_chief';
+
+          if (npcId) {
+            const rec = _npcSpawnCooldownMap[npcId];
+            const blockedByDay = (npcId === 'lao_zhou' && (day === 3 || day === 5));
+            const blockedByFreq = rec && (rec.day === day || (now - rec.at) < 45000);
+            if (blockedByDay || blockedByFreq) {
+              state.deckQueue.pop();
+              attempts++;
+              continue;
+            }
+            _npcSpawnCooldownMap[npcId] = { day, at: now };
+          }
+          break;
+        }
+      }
+      return _origSpawnPacket.apply(this, arguments);
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 模組 7：高噪點圖檔「點陣掃描顯影 Canvas」（點擊 3 次真實還原像素底片）
+  // -----------------------------------------------------------------------
+  function renderForensicPhotoCanvas(canvas, pkt, scanClicks) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width || 240;
+    const h = canvas.height || 104;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = '#041008';
+    ctx.fillRect(0, 0, w, h);
+
+    const desc = `${pkt.imageDesc || ''} ${pkt.author || ''}`;
+    const variant = pkt.imageVariant ||
+      (desc.includes('布防') || desc.includes('監視塔') ? 'bunker_blueprint' :
+       desc.includes('岩芯') || desc.includes('地質') ? 'core_sample' :
+       desc.includes('噴漆') || desc.includes('標語') ? 'graffiti_wall' : 'morning_star_print');
+
+    if (variant === 'bunker_blueprint') {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(18, 16, w - 36, h - 32);
+      ctx.strokeRect(52, 28, 44, 48);
+      ctx.strokeRect(144, 28, 44, 48);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(74, 52, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(166, 52, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(239,68,68,0.65)';
+      ctx.beginPath(); ctx.moveTo(74, 52); ctx.lineTo(120, 18); ctx.lineTo(166, 52); ctx.stroke();
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('SECTOR-N // TURRET BLIND SPOT MAP', 24, 13);
+    } else if (variant === 'core_sample') {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(28, 28, w - 56, 46);
+      for (let x = 32; x < w - 34; x += 6) {
+        ctx.fillStyle = (x % 12 === 0) ? '#94a3b8' : '#64748b';
+        ctx.fillRect(x, 32, 4, 38);
+      }
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('SPECIMEN: CORE-E07 [GRANITE OK]', 28, 20);
+    } else if (variant === 'graffiti_wall') {
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(16, 14, w - 32, h - 28);
+      ctx.fillStyle = '#f43f5e';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText('★ DAWN WILL COME ★', 26, 56);
+    } else {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(36, 12, w - 72, h - 24);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(44, 18, w - 88, 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('THE MORNING STAR // ISSUE #09', 48, 29);
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(w / 2, 60, 15, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const noiseRatio = Math.max(0, 1 - scanClicks / 3);
+    if (noiseRatio > 0) {
+      const blocks = Math.floor(420 * noiseRatio);
+      for (let i = 0; i < blocks; i++) {
+        const nx = Math.random() * w;
+        const ny = Math.random() * h;
+        ctx.fillStyle = Math.random() > 0.45 ? 'rgba(18, 45, 28, 0.94)' : 'rgba(51, 255, 102, 0.42)';
+        ctx.fillRect(nx, ny, 7, 4);
+      }
+      const scanY = ((scanClicks + 1) / 3) * h;
+      ctx.fillStyle = 'rgba(51, 255, 102, 0.85)';
+      ctx.fillRect(0, Math.min(h - 3, scanY), w, 2);
+    }
+  }
+
+  if (typeof renderForensicsPanel === 'function') {
+    const _origRenderForensics = renderForensicsPanel;
+    renderForensicsPanel = function() {
+      _origRenderForensics.apply(this, arguments);
+      const pkt = typeof getSelectedPacket === 'function' ? getSelectedPacket() : null;
+      const gridEl = document.getElementById('pixel-scan-grid');
+      if (!pkt || !pkt.imageDesc || !gridEl) return;
+
+      let cvs = document.getElementById('v1211-forensic-photo-canvas');
+      if (!cvs) {
+        cvs = document.createElement('canvas');
+        cvs.id = 'v1211-forensic-photo-canvas';
+        cvs.width = 240;
+        cvs.height = 96;
+        cvs.style.cssText = 'width:100%; height:96px; display:block; margin-top:5px; border:1px solid var(--crt-primary); background:#020804; cursor:pointer;';
+        cvs.title = '點擊底片進行雷射去噪顯影（需 3 次）';
+        gridEl.parentNode.insertBefore(cvs, gridEl);
+        cvs.addEventListener('click', () => gridEl.click());
+      }
+      renderForensicPhotoCanvas(cvs, pkt, pkt.imageScanClicks || 0);
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 模組 8：警示訊息「零遮擋 × 高辨識度」黃金平衡 HUD 膠囊系統
+  // -----------------------------------------------------------------------
+  if (!document.getElementById('v1211-master-style')) {
+    const style = document.createElement('style');
+    style.id = 'v1211-master-style';
+    style.textContent = `
+      #audit-failure-spotlight { display: none !important; }
+      #toast-container {
+        position: fixed !important;
+        top: 6px !important;
+        bottom: auto !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: auto !important;
+        min-width: 260px !important;
+        max-width: min(90vw, 460px) !important;
+        z-index: 1250 !important;
+        pointer-events: none !important;
+        gap: 4px !important;
+      }
+      body.in-tutorial-mode #toast-container {
+        top: auto !important;
+        bottom: 126px !important;
+      }
+      .crt-toast {
+        position: relative !important;
+        overflow: hidden !important;
+        padding: 6px 12px 7px 12px !important;
+        font-size: 0.78rem !important;
+        line-height: 1.35 !important;
+        font-weight: 600 !important;
+        border-radius: 3px !important;
+        border: 1px solid rgba(51, 255, 102, 0.65) !important;
+        border-left: 4px solid var(--crt-primary) !important;
+        background: rgba(3, 14, 8, 0.86) !important;
+        backdrop-filter: blur(4px) !important;
+        color: #d8ffe4 !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65) !important;
+      }
+      .crt-toast.warn {
+        border: 1px solid rgba(255, 209, 102, 0.85) !important;
+        border-left: 4px solid #ffd166 !important;
+        background: rgba(24, 17, 3, 0.88) !important;
+        color: #fff3cc !important;
+      }
+      .crt-toast.danger {
+        border: 1.5px solid #ff5252 !important;
+        border-left: 5px solid #ff3b3b !important;
+        background: rgba(54, 7, 7, 0.90) !important;
+        color: #ffe8e8 !important;
+      }
+      .crt-toast::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 2px;
+        width: 100%;
+        background: currentColor;
+        opacity: 0.55;
+        transform-origin: left center;
+        animation: hudToastBar var(--toast-dur, 2.2s) linear forwards;
+      }
+      @keyframes hudToastBar {
+        0% { transform: scaleX(1); }
+        100% { transform: scaleX(0); }
+      }
+      body.v1211-edge-warn::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1240;
+        box-shadow: inset 0 0 26px rgba(255, 59, 59, 0.55);
+      }
+      .moral-tag-badge {
+        border: 1px solid #ffd166 !important;
+        background: rgba(66, 42, 6, 0.9) !important;
+        color: #ffe082 !important;
+      }
+      .v1211-moral-law-box {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border: 1px dashed #ffd166;
+        border-left: 3px solid #ff6b6b;
+        background: rgba(45, 22, 8, 0.72);
+        font-size: 0.78rem;
+        line-height: 1.5;
+        color: #ffe8cc;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  let _toastTimer = null;
+  let _edgeFlashTimer = null;
+  window.showToast = function(msg, type = 'normal') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const text = String(msg || '').trim();
+    const isDanger = type === 'danger' || /警報|嚴重失職|違規漏放|誤捕|誤刪|審查失誤|特命違規|竄改失敗|扣罰/.test(text);
+    const isWarn = !isDanger && (type === 'warn' || /⚠️|🔔|提示|不足|過熱|冷卻|請先/.test(text));
+    const finalType = isDanger ? 'danger' : (isWarn ? 'warn' : 'normal');
+    const durationMs = isDanger ? 2700 : (isWarn ? 2200 : 1750);
+
+    container.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = `crt-toast ${finalType}`;
+    el.style.setProperty('--toast-dur', `${(durationMs / 1000).toFixed(2)}s`);
+    el.textContent = text;
+    container.appendChild(el);
+
+    if (isDanger) {
+      document.body.classList.add('v1211-edge-warn');
+      if (_edgeFlashTimer) clearTimeout(_edgeFlashTimer);
+      _edgeFlashTimer = setTimeout(() => document.body.classList.remove('v1211-edge-warn'), 650);
+    }
+
+    if (_toastTimer) clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => {
+      if (el && el.parentNode) el.remove();
+    }, durationMs);
+  };
+
+  // -----------------------------------------------------------------------
+  // 模組 9：動態情境內心獨白系統
+  // -----------------------------------------------------------------------
+  let _lastMonologueText = '';
+  let _lastMonologueAt = 0;
+
+  function computeContextualMonologue() {
+    if (typeof state === 'undefined') return null;
+    const day = state.day || 1;
+    const harmony = typeof state.harmony === 'number' ? state.harmony : 100;
+    const spark = (state.stats && state.stats.rebelSignalsSent) || state.rebelSpark || 0;
+    const combo = state.combo || 1;
+    const motherDead = !!state.motherDead;
+    const xiaoyuDead = !!state.xiaoyuDead;
+    const progress = (state.shiftDuration > 0)
+      ? Math.min(1, Math.max(0, 1 - (state.shiftTimeLeft || 0) / state.shiftDuration))
+      : 0;
+
+    if (harmony <= 30) return '「……腳鐐已經開始發燙了。再犯一次錯，今天我就走不出這間隔離室。」';
+    if (state.decree && state.decree.active) return '「部長特命正在監聽這條線路——盯緊每一個字，絕不能在槍口下走神。」';
+    if (xiaoyuDead) return '「……404B 再也沒有咳嗽聲了。腳鐐還鎖在腳踝上，可我已經不知道自己在替誰守這道門。」';
+    if (motherDead) return '「母親把最後一塊煤留給了小語……404B 只剩我們兄妹倆了，我必須活著走出去。」';
+    if (spark >= 3) return '「老周的暗線已經接通，《晨星報》的字模正在排印……再撐一會兒，高牆很快就會聽見聲音。」';
+    if (harmony >= 88 && spark === 0 && day >= 4) return '「……只要秩序還在，配給就會準時送到 404B。同情心救不了小語的病。」';
+    if (combo >= 2.2 && progress > 0.25 && progress < 0.85) return '「呼吸放慢，視線前所未有地清晰……每一層偽裝的雜訊都在我眼裡無所遁形。」';
+
+    if (progress >= 0.78) {
+      return day >= 7
+        ? '「最後幾分鐘了……只要撐過這道交接鈴聲，這七天的噩夢就能畫下句點。」'
+        : '「距離下班交接只剩最後一點時間，穩住手上的印章，平安回 404B。」';
+    }
+    if (progress >= 0.35) {
+      if (day >= 6) return '「通訊流裡的暗語越來越密，整座城市彷彿都屏住了呼吸……」';
+      if (day >= 4) return '「第四天了……每次按下塗銷鍵，都像親手抹掉一個活生生的人。」';
+      return '「通訊流開始加速了，先看清發訊源與底層暗碼，別被表面文字騙過去。」';
+    }
+
+    const dayOpeners = {
+      1: '「腳鐐扣環已通電鎖定……只要撐過這七天，就能替小語買到足夠的藥。」',
+      2: '「第二天開班。指尖還留著昨夜的印泥味，今天絕不能再因為猶豫而扣分。」',
+      3: '「昨晚聽見樓下傳來巡邏隊的靴聲……無論外面發生什麼，先保住小語的藥費。」',
+      4: '「已經第四天了，隔離室的日光燈管嗡嗡作響，時間過得像凍住了一樣慢。」',
+      5: '「第五天。陳科長的眼神越來越冷，老周那邊似乎也在醞釀著什麼……」',
+      6: '「窗外的雪下得格外沉，這座城市和我的神經都已經繃到了極限。」',
+      7: '「第七天——最後一個班次。今天蓋下的每一個印章，都會決定我們的命運。」'
+    };
+    return dayOpeners[day] || dayOpeners[7];
+  }
+
+  if (typeof mainGameLoop === 'function') {
+    const _origLoopMonologue = mainGameLoop;
+    mainGameLoop = function(now) {
+      _origLoopMonologue.apply(this, arguments);
+      if (typeof state === 'undefined' || !state.isShiftRunning || state.isTutorial) return;
+      if (now - _lastMonologueAt < 9000) return;
+      const nextText = computeContextualMonologue();
+      if (nextText && nextText !== _lastMonologueText && typeof setInnerMonologue === 'function') {
+        _lastMonologueText = nextText;
+        _lastMonologueAt = now;
+        setInnerMonologue(nextText);
+      }
+    };
+  }
+
+  // -----------------------------------------------------------------------
+  // 模組 10 & 11：單親喪親延續七天 ＋ 結局 II-C【寒夜永訣・熄滅的太陽】＋ 道德違法明示
+  // -----------------------------------------------------------------------
+  function showBereavementNotice(who) {
+    const isMom = who === 'mom';
+    const title = isMom ? '🕯️ 寒夜噩耗 // 國宅 404B 爐火熄滅' : '🧸 寒夜噩耗 // 404B 再也沒有咳嗽聲';
+    const desc = isMom
+      ? '母親把最後一塊無煙煤與配給黑麵包全留給了小語，自己卻在零下二十度的寒夜裡停止了呼吸……\n\n【國宅管理處備案】404B 戶籍登記者林母已確認病逝。單親監護協議已自動生效，你必須獨自扛起活下去的重量，撐完剩下的班次。'
+      : '斷藥的寒夜裡，小語最終沒能熬過急性氣喘發作，在母親懷裡慢慢停止了呼吸……\n\n【國宅管理處備案】404B 戶籍登記者林小語已確認亡故。母親緊抱著小語未畫完的太陽塗鴉本枯坐窗前，而你披上黑色大衣走向 404 號終端。';
+
+    let overlay = document.getElementById('v1211-bereavement-modal');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'v1211-bereavement-modal';
+      overlay.style.cssText = 'position:fixed; inset:0; z-index:1450; background:rgba(2,6,12,0.92); display:flex; align-items:center; justify-content:center; padding:16px;';
+      document.body.appendChild(overlay);
+    }
+
+    overlay.innerHTML = `
+      <div class="crt-box" style="width:94%; max-width:500px; padding:18px; border:2px solid ${isMom ? '#48cae4' : '#94a3b8'}; background:#060d18; color:#e2e8f0; box-shadow:0 0 32px rgba(0,0,0,0.9);">
+        <div style="font-size:0.75rem; letter-spacing:1px; color:${isMom ? '#48cae4' : '#94a3b8'}; margin-bottom:6px;">[404B 戶籍變更與喪葬備案 // 班次繼續]</div>
+        <h3 style="margin:0 0 10px 0; font-size:1.05rem; color:#ffffff;">${title}</h3>
+        <div style="font-size:0.84rem; line-height:1.65; white-space:pre-line; color:#cbd5e1; margin-bottom:14px; padding:10px; background:rgba(15,23,42,0.75); border-left:3px solid ${isMom ? '#48cae4' : '#94a3b8'};">${desc}</div>
+        <button id="btn-v1211-ack-bereave" class="crt-btn crt-btn-solid" style="width:100%; padding:10px; font-weight:bold;">
+          ${isMom ? '🕯️ 替小語掖好被角，前往 404 號終端繼續執勤' : '🖤 披上黑色大衣，前往 404 號終端繼續執勤'}
+        </button>
+      </div>
+    `;
+    overlay.style.display = 'flex';
+    document.getElementById('btn-v1211-ack-bereave').onclick = () => {
+      overlay.style.display = 'none';
+    };
+  }
+
+  if (typeof updateNightShopUI === 'function') {
+    const _origUpdateShop = updateNightShopUI;
+    updateNightShopUI = function() {
+      if (typeof state !== 'undefined' && state.family) {
+        if (state.motherDead) state.family.momHealth = 0;
+        if (state.xiaoyuDead) state.family.sisHealth = 0;
+      }
+      _origUpdateShop.apply(this, arguments);
+      if (typeof state === 'undefined' || !state.family) return;
+      const momVal = document.getElementById('val-mom-hp');
+      const sisVal = document.getElementById('val-sis-hp');
+      const noteEl = document.getElementById('family-status-note');
+      if (state.motherDead && momVal) { momVal.textContent = '已故'; momVal.style.color = '#64748b'; }
+      if (state.xiaoyuDead && sisVal) { sisVal.textContent = '已故'; sisVal.style.color = '#64748b'; }
+      if (noteEl && (state.motherDead || state.xiaoyuDead)) {
+        noteEl.innerHTML = state.motherDead
+          ? `<span style="color:#48cae4;">🕯️ 孤雛寒夜：母親已長眠於城西雪塚。小語緊抱著未織完的紅圍巾發抖，你必須守住她直到第 7 天結束。</span>`
+          : `<span style="color:#94a3b8;">🧸 熄滅的太陽：404B 再也沒有咳嗽聲了。母親抱著小語未畫完的太陽塗鴉本沉默枯坐窗前……</span>`;
+      }
+    };
+  }
+
+  if (typeof proceedToNextDayFromShop === 'function') {
+    const _origProceedNext = proceedToNextDayFromShop;
+    proceedToNextDayFromShop = function() {
+      if (typeof state === 'undefined' || !state.family) return _origProceedNext.apply(this, arguments);
+      const decay = (typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.family) ? BALANCE_CONFIG.family.nightlyDecay : 18;
+      const nextMom = state.motherDead ? 0 : Math.max(0, state.family.momHealth - decay);
+      const nextSis = state.xiaoyuDead ? 0 : Math.max(0, state.family.sisHealth - decay);
+      const nextFood = Math.max(0, state.family.foodLevel - decay);
+      const momJustDied = !state.motherDead && nextMom <= 0;
+      const sisJustDied = !state.xiaoyuDead && nextSis <= 0;
+
+      if ((state.motherDead || momJustDied) && (state.xiaoyuDead || sisJustDied)) {
+        state.motherDead = true;
+        state.xiaoyuDead = true;
+        state._familyPerishedCause = 'both';
+        state.family.momHealth = 0;
+        state.family.sisHealth = 0;
+        return _origProceedNext.apply(this, arguments);
+      }
+
+      if (momJustDied || sisJustDied) {
+        if (momJustDied) { state.motherDead = true; state._familyPerishedCause = 'mom'; state.family.momHealth = decay + 1; }
+        if (sisJustDied) { state.xiaoyuDead = true; state._familyPerishedCause = 'sis'; state.family.sisHealth = decay + 1; }
+        if (nextFood <= 0) state.family.foodLevel = decay + 15;
+        const res = _origProceedNext.apply(this, arguments);
+        if (state.motherDead) state.family.momHealth = 0;
+        if (state.xiaoyuDead) state.family.sisHealth = 0;
+        if (nextFood <= 0) state.family.foodLevel = 15;
+        if (state.isShiftRunning) setTimeout(() => showBereavementNotice(momJustDied ? 'mom' : 'sis'), 350);
+        return res;
+      }
+
+      if (state.motherDead || state.xiaoyuDead || nextFood <= 0) {
+        if (state.motherDead) state.family.momHealth = decay + 1;
+        if (state.xiaoyuDead) state.family.sisHealth = decay + 1;
+        if (nextFood <= 0) {
+          state.family.foodLevel = decay + 12;
+          if (!state.motherDead) state.family.momHealth = Math.max(decay + 5, state.family.momHealth - 20);
+          if (!state.xiaoyuDead) state.family.sisHealth = Math.max(decay + 5, state.family.sisHealth - 20);
+        }
+        const res = _origProceedNext.apply(this, arguments);
+        if (state.motherDead) state.family.momHealth = 0;
+        if (state.xiaoyuDead) state.family.sisHealth = 0;
+        if (nextFood <= 0) state.family.foodLevel = 12;
+        return res;
+      }
+
+      return _origProceedNext.apply(this, arguments);
+    };
+  }
+
+  if (typeof resolveDay7EndingKey === 'function') {
+    const _origResolveDay7 = resolveDay7EndingKey;
+    resolveDay7EndingKey = function() {
+      const key = _origResolveDay7.apply(this, arguments);
+      if (typeof state !== 'undefined' && (state.motherDead || state.xiaoyuDead)) {
+        if (state.motherDead && state.xiaoyuDead) {
+          state._familyPerishedCause = 'both';
+          return 'family_perished';
+        }
+        if (['winter_survivor', 'silent_watchman', 'loyal_director'].includes(key)) {
+          state._familyPerishedCause = state.motherDead ? 'mom' : 'sis';
+          return 'family_perished';
+        }
+      }
+      return key;
+    };
+  }
+
+  // 結局 II-C 定案為【寒夜永訣・熄滅的太陽】
+  if (typeof ROUTE_OVERRIDES_18 !== 'undefined' && ROUTE_OVERRIDES_18.family_perished_sis) {
+    const sisRoute = ROUTE_OVERRIDES_18.family_perished_sis;
+    sisRoute.shortName = '🖤 寒夜永訣・熄滅的太陽';
+    if (sisRoute.report) {
+      sisRoute.report.title = '結局 II-C：【寒夜永訣・熄滅的太陽】';
+      sisRoute.report.stamp = '【熄滅的太陽】';
+      if (Array.isArray(sisRoute.report.timeline) && sisRoute.report.timeline[1]) {
+        sisRoute.report.timeline[1] = '殘燭相依：母親因過度悲痛終日抱著舊布偶沉默枯坐，404B 再無笑聲。';
+      }
+    }
+  }
+  document.querySelectorAll('[data-dev-ending="family_perished_sis"], button, span, div').forEach(el => {
+    if (el.children.length === 0 && el.textContent && (el.textContent.includes('白髮送黑') || el.textContent.includes('冰封終端'))) {
+      el.textContent = el.textContent.replace(/白髮送黑|冰封終端/g, '熄滅的太陽');
+    }
+  });
+
+  // 道德兩難封包：卡片徽章與右側核查器違禁條例明示
+  if (typeof renderPacketCardContent === 'function') {
+    const _origRenderCard = renderPacketCardContent;
+    renderPacketCardContent = function(pkt) {
+      _origRenderCard.apply(this, arguments);
+      if (pkt && pkt.type === 'moral_dilemma' && pkt.el) {
+        const badge = pkt.el.querySelector('.moral-tag-badge');
+        if (badge) badge.textContent = '⚖️ 違禁・道德兩難';
+      }
+    };
+  }
+  if (typeof selectPacket === 'function') {
+    const _origSelect = selectPacket;
+    selectPacket = function(uid) {
+      _origSelect.apply(this, arguments);
+      if (typeof state === 'undefined' || !Array.isArray(state.packets)) return;
+      const pkt = state.packets.find(p => p.uid === uid);
+      if (!pkt || pkt.type !== 'moral_dilemma') return;
+      const forensicsBody = document.getElementById('forensics-content') || document.getElementById('forensics-panel');
+      if (!forensicsBody) return;
+      let lawBox = document.getElementById('v1211-moral-law-box');
+      if (!lawBox) {
+        lawBox = document.createElement('div');
+        lawBox.id = 'v1211-moral-law-box';
+        lawBox.className = 'v1211-moral-law-box';
+        forensicsBody.appendChild(lawBox);
+      }
+      const violationReason = (pkt.dossier && pkt.dossier.status) || '未經宣傳部核准之私人求助通訊';
+      lawBox.innerHTML = `
+        <div style="font-weight:bold; color:#ff8787; margin-bottom:3px;">📜 真理部法規判定：違禁通訊（依法應予塗銷）</div>
+        <div>• <strong>違規事由</strong>：${violationReason}</div>
+        <div>• <strong>執行塗銷 [4]</strong>：合規履職，領取賞金並提升和諧度。</div>
+        <div>• <strong>違法放行 [Enter]</strong>：徇私網開一面（<strong>扣和諧與罰款</strong>），但可暗中拯救市民並推動後續劇情。</div>
+      `;
+    };
+  }
+})();
+
+// =========================================================================
+// NeoAutoria Terminal v12.12 單親收尾路線專屬動畫與夜間小屋窗景視覺補強
+// 1. 補強結局 II-B【孤雛寒夜】與 II-C【熄滅的太陽】前 3 幕高細節動畫：
+//    - II-B Act 1: 結霜病榻旁母親留下的紅毛線圍巾特寫、林默握住小語的手
+//    - II-B Act 2: 城西雪塚墓碑前跪拜獻花、微風吹動頸間紅圍巾
+//    - II-B Act 3: 404B 溫暖壁爐旁林默替小語熬藥、披上大衣準備出門上工（與劇本完全一致）
+//    - II-C Act 1: 滾落的空玻璃藥瓶、白髮母親跪在空病榻旁抱著舊布偶與太陽塗鴉本
+//    - II-C Act 2: 城西雪塚前白髮母親與黑衣林默並肩悼念
+//    - II-C Act 3: 林默換上純黑大衣坐在冷綠 404 號終端螢幕前，螢幕閃過紅色塗銷印章（徹底黑化）
+// 2. 補強「單親離世當晚」夜間小屋窗景（night-window-canvas）：
+//    - 單親離世後，小屋窗景熄滅壁爐橘光、飄落冷藍細雪，床鋪僅剩一人剪影
+// =========================================================================
+(function applySingleParentCinemaEnhancementV1212() {
+  // 1. 覆寫單親收尾路線（II-B / II-C）前 3 幕專屬電影動畫
+  if (typeof renderEndingCinemaCanvas === 'function') {
+    const _prevCinemaV1212 = renderEndingCinemaCanvas;
+    renderEndingCinemaCanvas = function() {
+      const canvas = document.getElementById('ending-cinema-canvas');
+      if (!canvas || typeof state === 'undefined' || !state.endingAnim) {
+        return _prevCinemaV1212.apply(this, arguments);
+      }
+
+      const exactKey = typeof getExact18RouteKey === 'function'
+        ? getExact18RouteKey(state.endingAnim.exactRouteKey || state.endingAnim.key)
+        : (state.endingAnim.key || 'winter_survivor');
+
+      const isMomOnly = exactKey === 'family_perished_mom';
+      const isSisOnly = exactKey === 'family_perished_sis';
+      const act = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+
+      // 第 4 幕定格（act === 3）交由高精細向量畫布繪製
+      if ((!isMomOnly && !isSisOnly) || act === 3) {
+        return _prevCinemaV1212.apply(this, arguments);
+      }
+
+      const actTicks = 540;
+      state.endingAnim.tick++;
+      if (state.endingAnim.tick % actTicks === 0 && state.endingAnim.act < 3) {
+        state.endingAnim.act++;
+        state.endingAnim.staticBurst = 12;
+        if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+      }
+      const curAct = Math.max(0, Math.min(3, state.endingAnim.act || 0));
+      if (curAct === 3) {
+        state.endingAnim.tick--;
+        return _prevCinemaV1212.apply(this, arguments);
+      }
+
+      const t = state.endingAnim.tick;
+      const localT = t % actTicks;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+
+      // 緩推電影運鏡
+      const camZoom = 1 + (localT / actTicks) * 0.04;
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.scale((canvas.width / 320) * camZoom, (canvas.height / 190) * camZoom);
+      ctx.translate(-160, -95);
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 320, 190);
+
+      const drawSky = (bands) => {
+        const bh = Math.ceil(190 / bands.length);
+        bands.forEach((c, idx) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(0, idx * bh, 320, bh + 1);
+        });
+      };
+      const drawBox = (x, y, w, h, fill, border = '#090d14') => {
+        ctx.fillStyle = border;
+        ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+        ctx.fillStyle = fill;
+        ctx.fillRect(x, y, w, h);
+      };
+      const drawSnow = (count, col, vx, vy, maxY = 190) => {
+        ctx.fillStyle = col;
+        for (let i = 0; i < count; i++) {
+          const sx = ((i * 53 + t * vx + Math.sin(t * 0.03 + i) * 4) % 320 + 320) % 320;
+          const sy = ((i * 37 + t * vy) % maxY + maxY) % maxY;
+          ctx.fillRect(Math.floor(sx), Math.floor(sy), i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+        }
+      };
+      const drawCharacter = (opts) => {
+        const {
+          x, y, hair = '#2b2d42', coat = '#3c4f3d', scarf = null,
+          prop = null, crouch = false, facing = 1, small = false
+        } = opts;
+        const hScale = small ? 0.78 : 1;
+        const bodyH = Math.round(35 * hScale);
+        const bob = crouch ? Math.round(5 * hScale) : (Math.sin(t * 0.08 + x * 0.15) > 0 ? 0 : 1);
+        const topY = y - bodyH + bob;
+
+        // 地面投影
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.fillRect(x - 2, y - 2, 18, 3);
+
+        // 外輪廓
+        ctx.fillStyle = '#080b10';
+        ctx.fillRect(x, topY, 14, y - topY);
+
+        // 頭髮
+        ctx.fillStyle = hair;
+        ctx.fillRect(x + 1, topY + 1, 12, 4);
+        if (small || hair === '#e2e8f0') {
+          ctx.fillRect(x + 1, topY + 5, 2, 5);
+          ctx.fillRect(x + 11, topY + 5, 2, 5);
+        }
+
+        // 臉龐與神情
+        ctx.fillStyle = '#e8b882';
+        ctx.fillRect(x + 2, topY + 5, 10, 6);
+        ctx.fillStyle = '#111827';
+        const eyeX = facing >= 0 ? x + 8 : x + 3;
+        ctx.fillRect(eyeX, topY + 7, 2, 2);
+
+        // 大衣軀幹
+        ctx.fillStyle = coat;
+        ctx.fillRect(x + 1, topY + 11, 12, y - (topY + 11));
+
+        // 紅圍巾與隨風微擺尾端
+        if (scarf) {
+          const flutter = Math.round(Math.sin(t * 0.12) * 1.5);
+          ctx.fillStyle = scarf;
+          ctx.fillRect(x + 1, topY + 11, 12, 3);
+          ctx.fillRect(facing >= 0 ? x + 2 : x + 9, topY + 14, 3, 5 + flutter);
+        }
+
+        // 手持道具（白花 / 舊布偶 / 藥碗）
+        if (prop === 'flower') {
+          const px = facing >= 0 ? x + 13 : x - 4;
+          ctx.fillStyle = '#52b788';
+          ctx.fillRect(px + 1, topY + 16, 2, 6);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(px, topY + 13, 4, 4);
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(px + 1, topY + 14, 2, 2);
+        } else if (prop === 'bear') {
+          const px = facing >= 0 ? x + 11 : x - 2;
+          ctx.fillStyle = '#b08968';
+          ctx.fillRect(px, topY + 14, 5, 6);
+          ctx.fillStyle = '#7f5539';
+          ctx.fillRect(px, topY + 13, 2, 2);
+          ctx.fillRect(px + 3, topY + 13, 2, 2);
+        }
+      };
+
+      if (isMomOnly) {
+        // ===== 結局 II-B：【寒夜永訣・孤雛寒夜】（母親獨逝）=====
+        if (curAct === 0) {
+          // 第一幕：留給小語的最後一塊煤（空病榻與未織完的紅圍巾）
+          drawSky(['#070b14', '#101828', '#1a253a']);
+          drawBox(0, 136, 320, 54, '#1c1917');
+          // 結霜窗戶
+          drawBox(28, 28, 56, 68, '#1e3a5f', '#0f172a');
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillRect(32, 32, 22, 28); ctx.fillRect(58, 32, 22, 28);
+          ctx.fillRect(32, 64, 22, 28); ctx.fillRect(58, 64, 22, 28);
+          // 空病榻與床頭未織完的紅毛線籃
+          drawBox(184, 104, 102, 32, '#334155');
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(190, 100, 90, 5);
+          drawBox(162, 118, 18, 18, '#7f5539');
+          ctx.fillStyle = '#e63946'; ctx.fillRect(165, 114, 12, 5); // 紅毛線團
+          // 林默握著戴紅圍巾的小語
+          drawCharacter({ x: 112, y: 136, hair: '#2b2d42', coat: '#3c4f3d', facing: 1 });
+          drawCharacter({ x: 134, y: 136, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', small: true, facing: 1 });
+        } else if (curAct === 1) {
+          // 第二幕：城西雪塚與未織完的紅圍巾
+          drawSky(['#09101d', '#142136', '#213352']);
+          drawBox(0, 136, 320, 54, '#cbd5e1');
+          // 遠景雪松剪影
+          ctx.fillStyle = '#1e293b';
+          for (let tx = 16; tx < 310; tx += 46) {
+            ctx.beginPath(); ctx.moveTo(tx, 136); ctx.lineTo(tx + 12, 92); ctx.lineTo(tx + 24, 136); ctx.fill();
+          }
+          // 城西雪塚墓碑
+          drawBox(108, 108, 26, 28, '#475569');
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(114, 115, 14, 2); ctx.fillRect(114, 120, 10, 2);
+          // 兄妹跪拜獻白花
+          drawCharacter({ x: 142, y: 136, hair: '#2b2d42', coat: '#3c4f3d', prop: 'flower', crouch: true, facing: -1 });
+          drawCharacter({ x: 164, y: 136, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', crouch: true, small: true, facing: -1 });
+          drawSnow(46, '#ffffff', -0.9, 0.85, 136);
+        } else {
+          // 第三幕：戴上面具的獨行守夜人（壁爐暖光下熬藥守護小語，準備出門上工）
+          drawSky(['#0b1322', '#17233b', '#223252']);
+          drawBox(0, 136, 320, 54, '#292524');
+          // 點燃煤火的壁爐（兄妹相依取暖）
+          drawBox(34, 74, 54, 62, '#44403c');
+          const firePulse = 0.75 + Math.sin(t * 0.2) * 0.25;
+          ctx.fillStyle = `rgba(251, 146, 60, ${firePulse})`;
+          ctx.fillRect(48, 108, 26, 28);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(54, 116, 14, 20);
+          // 桌上的熱藥碗與氣喘噴霧
+          drawBox(104, 114, 38, 22, '#57534e');
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(112, 108, 6, 6);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(124, 110, 10, 4);
+          // 小語緊抱紅圍巾坐在爐邊，林默轉身望向妹妹
+          drawCharacter({ x: 148, y: 136, hair: '#3d2c2e', coat: '#457b9d', scarf: '#e63946', small: true, facing: 1 });
+          drawCharacter({ x: 184, y: 136, hair: '#2b2d42', coat: '#1e293b', facing: -1 });
+        }
+      } else {
+        // ===== 結局 II-C：【寒夜永訣・熄滅的太陽】（小語獨逝）=====
+        if (curAct === 0) {
+          // 第一幕：斷藥夜的最後一次呼吸（滾落的空藥瓶與白髮母親）
+          drawSky(['#060911', '#0e1522', '#172033']);
+          drawBox(0, 136, 320, 54, '#18181b');
+          // 空病榻與太陽塗鴉本
+          drawBox(186, 104, 98, 32, '#334155');
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(192, 100, 86, 5);
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(216, 96, 14, 4); // 合上的塗鴉本
+          // 地板上滾落的空玻璃藥瓶
+          ctx.fillStyle = '#bae6fd'; ctx.fillRect(172, 132, 8, 4);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(170, 133, 2, 2);
+          // 白髮母親抱著舊布偶跪在床前，林默僵立身旁
+          drawCharacter({ x: 152, y: 136, hair: '#e2e8f0', coat: '#52616b', prop: 'bear', crouch: true, facing: 1 });
+          drawCharacter({ x: 122, y: 136, hair: '#2b2d42', coat: '#111827', facing: 1 });
+        } else if (curAct === 1) {
+          // 第二幕：一夜白髮的母親與城西雪塚
+          drawSky(['#080d18', '#111b2e', '#1b2942']);
+          drawBox(0, 136, 320, 54, '#94a3b8');
+          drawBox(112, 110, 24, 26, '#334155');
+          drawCharacter({ x: 144, y: 136, hair: '#e2e8f0', coat: '#52616b', prop: 'bear', crouch: true, facing: -1 });
+          drawCharacter({ x: 168, y: 136, hair: '#2b2d42', coat: '#111827', facing: -1 });
+          drawSnow(52, '#e2e8f0', -1.1, 0.95, 136);
+        } else {
+          // 第三幕：冰封的 404 號黑衣審查員（林默披上純黑大衣坐在冷綠終端螢幕前）
+          drawSky(['#030806', '#06120d', '#0a1c14']);
+          drawBox(0, 136, 320, 54, '#0f172a');
+          // 404 號隔離間審查終端機與冷綠螢光
+          drawBox(182, 72, 92, 64, '#1e293b');
+          drawBox(192, 80, 72, 42, '#022c22', '#33ff66');
+          ctx.fillStyle = '#33ff66';
+          ctx.fillRect(198, 88, 44, 3);
+          ctx.fillRect(198, 95, 56, 3);
+          // 紅色 PURGE 塗銷印章閃爍
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(226, 104, 30, 11);
+          // 披上純黑大衣的黑化林默冷酷坐鎮終端前
+          drawCharacter({ x: 146, y: 136, hair: '#1e293b', coat: '#090d16', crouch: true, facing: 1 });
+        }
+      }
+
+      ctx.restore();
+    };
+  }
+
+  // 2. 補強「單親離世後」夜間小屋窗景（night-window-canvas）：爐火熄滅、細雪飄落
+  if (typeof renderNightWindowCanvas === 'function') {
+    const _prevNightWindowV1212 = renderNightWindowCanvas;
+    renderNightWindowCanvas = function() {
+      _prevNightWindowV1212.apply(this, arguments);
+      if (typeof state === 'undefined' || (!state.motherDead && !state.xiaoyuDead)) return;
+      const cvs = document.getElementById('night-window-canvas');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      const w = cvs.width, h = cvs.height;
+      const t = performance.now() * 0.001;
+
+      // 覆蓋一層寒夜冷藍暗影與結霜邊框
+      ctx.fillStyle = state.motherDead ? 'rgba(12, 34, 58, 0.42)' : 'rgba(15, 23, 42, 0.52)';
+      ctx.fillRect(0, 0, w, h);
+
+      // 飄落細雪
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+      for (let i = 0; i < 16; i++) {
+        const sx = ((i * 23 + Math.sin(t + i) * 6) % w + w) % w;
+        const sy = ((t * 18 + i * 13) % h + h) % h;
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+
+      // 窗框四角冰霜
+      ctx.strokeStyle = state.motherDead ? 'rgba(72, 202, 228, 0.65)' : 'rgba(148, 163, 184, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(2, 2, w - 4, h - 4);
+    };
+  }
+})();

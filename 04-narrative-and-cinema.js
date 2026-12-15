@@ -7838,9 +7838,9 @@ renderNightWindowCanvas = function() {
         archiveHeader: '🏁 終局存檔 II-C // CASE CLOSED [SISTER]',
         docCode: '🪪 檔案狀態 // #NA-404-771 [家屬部分註銷・幼妹亡故]',
         docSubject: '對象：林小語（已故・急性呼吸衰竭）、母親（存活）',
-        title: '結局 II-C：【寒夜永訣・白髮送黑】',
+        title: '結局 II-C：【寒夜永訣・熄滅的太陽】',
         body: '斷藥的寒夜裡，小語最終沒能熬過急性氣喘發作，在母親懷裡慢慢停止了呼吸。一夜白髮的母親終日緊抱著小語的舊布偶枯坐窗前；而你披上黑色大衣回到 404 號終端前，再也沒有放行過任何一絲溫度。',
-        stamp: '【白髮送黑】',
+        stamp: '【熄滅的太陽】',
         stampColor: '#94a3b8',
         epilogueNotes: [
           { tag: '🧸 窗台上的舊布偶', text: '母親把小語畫滿太陽的塗鴉本整齊疊在床頭，每天擦拭著那隻褪色的絨毛小熊。' },
