@@ -1,17 +1,14 @@
-// [MODULE 05/05] js/05-master-director.js — v9.10 總控中樞（開頭8幕HD・18路線零回退・桌面HiDPI・DEV鎖）
+// [MODULE 05/05] js/05-master-director.js — v9.12 總控中樞（全螢幕比例修復・8幕字幕同步・真結局XIII零回退）
 // =========================================================================
-// v9.10 統一精簡引擎（開頭8幕HD導讀・18路線零回退過場總控・狀態淨化・桌面HiDPI）
+// v9.12 統一精簡引擎
 // =========================================================================
-(function initNeoAutoriaV910UnifiedEngine() {
-  // 1. 電腦 HiDPI 畫布自適應
+(function initNeoAutoriaV912UnifiedEngine() {
+  // 1. 電腦 HiDPI 畫布自適應（固定 1920x1080 基準比例，確保所有 320x190 繪圖函數等比滿版）
   function syncHighResCanvas(canvas, baseW = 1920, baseH = 1080) {
     if (!canvas) return null;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.round(baseW * (dpr > 1 ? 1.25 : 1));
-    const h = Math.round(baseH * (dpr > 1 ? 1.25 : 1));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    if (canvas.width !== baseW || canvas.height !== baseH) {
+      canvas.width = baseW;
+      canvas.height = baseH;
     }
     return canvas.getContext('2d');
   }
@@ -37,7 +34,7 @@
     };
   }
 
-  // 3. 18 條路線唯一路由映射（精確鍵名 <-> 基礎字典鍵名）
+  // 3. 18 條路線唯一路由映射
   function getExact18RouteKey(rawKey) {
     const k = rawKey
       || (state.endingAnim && state.endingAnim.exactRouteKey)
@@ -68,7 +65,7 @@
     return exactKey;
   }
 
-  // 4. 開頭 8 幕完整世界觀導讀
+  // 4. 開頭 8 幕完整世界觀導讀（確保字幕與畫面 100% 一一對應）
   const INTRO_ACTS_8 = [
     {
       title: '第一幕：1984 寒冬・高牆之下的新奧托里亞',
@@ -104,6 +101,22 @@
     }
   ];
 
+  let _cutsceneSubTimer = null;
+  function renderCutsceneSubtitleDirect(text) {
+    const subEl = document.getElementById('cutscene-subtitle');
+    if (!subEl) return;
+    if (_cutsceneSubTimer) {
+      clearInterval(_cutsceneSubTimer);
+      _cutsceneSubTimer = null;
+    }
+    const full = String(text || '');
+    subEl.dataset.fullText = full;
+    subEl.textContent = full;
+    subEl.style.color = '#e6ffed';
+    subEl.style.display = 'block';
+    subEl.style.minHeight = '2.4em';
+  }
+
   updateCutsceneUI = function() {
     const totalActs = INTRO_ACTS_8.length;
     const act = Math.max(0, Math.min(totalActs - 1, state.cutscene.act || 0));
@@ -111,13 +124,12 @@
     const roman = ['ACT I / VIII', 'ACT II / VIII', 'ACT III / VIII', 'ACT IV / VIII', 'ACT V / VIII', 'ACT VI / VIII', 'ACT VII / VIII', 'ACT VIII / VIII'];
     const indEl = document.getElementById('cutscene-act-indicator');
     const titleEl = document.getElementById('cutscene-title');
-    const subEl = document.getElementById('cutscene-subtitle');
     const pauseBtn = document.getElementById('btn-cutscene-pause');
     const nextBtn = document.getElementById('btn-cutscene-next');
 
     if (indEl) indEl.textContent = roman[act];
     if (titleEl) titleEl.textContent = INTRO_ACTS_8[act].title;
-    if (subEl && typeof runTypewriter === 'function') runTypewriter(subEl, INTRO_ACTS_8[act].subtitle, 'cutscene');
+    renderCutsceneSubtitleDirect(INTRO_ACTS_8[act].subtitle);
     if (pauseBtn) pauseBtn.textContent = state.cutscene.paused ? '▶ 繼續' : '⏸ 暫停';
     if (nextBtn) nextBtn.textContent = act === totalActs - 1 ? '進入檔案 ▶' : '下一幕 ▶';
 
@@ -151,7 +163,7 @@
     });
   });
 
-  const _prevCutsceneRender = renderCutsceneCanvas;
+  // 滿版等比高畫質開頭 8 幕渲染器（徹底解決左上角 1/4 縮水與比例失真）
   renderCutsceneCanvas = function() {
     const canvas = document.getElementById('cutscene-canvas');
     const stageEl = document.getElementById('intro-stage-cutscene');
@@ -172,49 +184,169 @@
     const t = state.cutscene.tick;
     const w = canvas.width;
     const h = canvas.height;
-    const legacyActMap = { 0: 0, 1: 1, 3: 2, 5: 3, 6: 4, 7: 5 };
-
-    if (act in legacyActMap) {
-      const realAct = state.cutscene.act;
-      const wasPaused = state.cutscene.paused;
-      state.cutscene.act = legacyActMap[act];
-      state.cutscene.paused = true;
-      _prevCutsceneRender.apply(this, arguments);
-      state.cutscene.act = realAct;
-      state.cutscene.paused = wasPaused;
-    } else {
-      ctx.save();
-      ctx.clearRect(0, 0, w, h);
-      ctx.scale(w / 320, h / 190);
-      if (act === 2) {
-        const g = ctx.createLinearGradient(0, 0, 0, 190);
-        g.addColorStop(0, '#0a0e17'); g.addColorStop(1, '#1e293b');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 190);
-        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 134, 320, 56);
-        const pulse = 0.5 + 0.5 * Math.sin(t * 0.08);
-        ctx.fillStyle = `rgba(239, 68, 68, ${0.18 + pulse * 0.14})`;
-        ctx.beginPath(); ctx.arc(54, 72, 46, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#334155'; ctx.fillRect(118, 92, 16, 42);
-        ctx.fillStyle = '#3c4f3d'; ctx.fillRect(164, 96, 16, 38);
-        ctx.fillStyle = '#ffd166'; ctx.fillRect(142, 108, 14, 9);
-      } else if (act === 4) {
-        ctx.fillStyle = '#0d131a'; ctx.fillRect(0, 0, 320, 190);
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(36, 24, 248, 122);
-        const cone = ctx.createRadialGradient(160, 34, 6, 160, 96, 110);
-        cone.addColorStop(0, 'rgba(253, 224, 71, 0.26)'); cone.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        ctx.fillStyle = cone; ctx.fillRect(36, 24, 248, 122);
-        ctx.fillStyle = '#451a03'; ctx.fillRect(126, 46, 68, 100);
-        ctx.fillStyle = '#fbbf24'; ctx.fillRect(146, 56, 28, 10);
-        ctx.fillStyle = '#6d597a'; ctx.fillRect(92, 102, 16, 44);
-        ctx.fillStyle = '#fef3c7'; ctx.fillRect(112, 118, 10, 6);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(150, 143, 18, 3);
-      }
-      ctx.restore();
-    }
 
     ctx.save();
+    ctx.clearRect(0, 0, w, h);
+    ctx.scale(w / 320, h / 190);
+
+    // 通用雪花粒子輔助
+    const drawSnow = (cnt, spd) => {
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.8)';
+      for (let i = 0; i < cnt; i++) {
+        const sx = ((i * 53 - t * spd * 0.7) % 320 + 320) % 320;
+        const sy = (i * 29 + t * spd) % 190;
+        ctx.fillRect(sx, sy, 1.5, 1.5);
+      }
+    };
+
+    if (act === 0) {
+      // 第一幕：1984 寒冬・高牆與探照燈監視塔
+      const g = ctx.createLinearGradient(0, 0, 0, 190);
+      g.addColorStop(0, '#050914'); g.addColorStop(1, '#16243b');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 190);
+      // 監視塔
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(216, 20, 44, 114);
+      ctx.fillStyle = '#334155'; ctx.fillRect(208, 14, 60, 12);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(232, 17, 12, 5);
+      // 掃描探照燈光束
+      const beamX = 110 + Math.sin(t * 0.025) * 65;
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(234, 22); ctx.lineTo(242, 22);
+      ctx.lineTo(beamX + 38, 134); ctx.lineTo(beamX - 38, 134);
+      ctx.closePath(); ctx.fill();
+      // 標語建築與雪地鐵絲網
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(24, 54, 116, 80);
+      ctx.fillStyle = '#881337'; ctx.fillRect(38, 68, 88, 22);
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(48, 76, 68, 3);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 134, 320, 56);
+      drawSnow(45, 0.9);
+    } else if (act === 1) {
+      // 第二幕：《晨星報》查封夜・燃燒的鉛字
+      ctx.fillStyle = '#0c0a09'; ctx.fillRect(0, 0, 320, 190);
+      ctx.fillStyle = '#1c1917'; ctx.fillRect(26, 26, 268, 118);
+      // 輪轉印刷機與火光
+      ctx.fillStyle = '#44403c'; ctx.fillRect(48, 56, 86, 68);
+      ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(76, 84, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(108, 84, 14, 0, Math.PI * 2); ctx.fill();
+      // 查封紅封條
+      ctx.save(); ctx.translate(92, 88); ctx.rotate(-0.22);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(-44, -6, 88, 12);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(-34, -2, 68, 4);
+      ctx.restore();
+      // 焚燒鉛版火堆
+      const flk = Math.sin(t * 0.25) * 4;
+      ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(218, 118, 24 + flk, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(218, 122, 14 - flk * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#292524'; ctx.fillRect(0, 144, 320, 46);
+    } else if (act === 2) {
+      // 第三幕：密室託付・總編沈默舟塞入銅鑰與暗碼頁
+      const g = ctx.createLinearGradient(0, 0, 0, 190);
+      g.addColorStop(0, '#090d16'); g.addColorStop(1, '#1e293b');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 190);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 136, 320, 54);
+      // 警車紅藍閃燈光暈
+      const pulse = 0.5 + 0.5 * Math.sin(t * 0.12);
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.18 + pulse * 0.16})`;
+      ctx.beginPath(); ctx.arc(54, 76, 52, 0, Math.PI * 2); ctx.fill();
+      // 總編與林默交接特寫
+      ctx.fillStyle = '#334155'; ctx.fillRect(114, 88, 18, 48);
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(118, 76, 10, 11);
+      ctx.fillStyle = '#3c4f3d'; ctx.fillRect(166, 92, 18, 44);
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(170, 80, 10, 11);
+      // 發光的晨星銅鑰與暗碼頁
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(140, 106, 18, 11);
+      ctx.fillStyle = '#00f5d4'; ctx.fillRect(144, 109, 10, 2);
+      drawSnow(35, 0.8);
+    } else if (act === 3) {
+      // 第四幕：國宅 404B・斷暖冷爐與病榻上的小語和母親
+      ctx.fillStyle = '#080c14'; ctx.fillRect(0, 0, 320, 190);
+      ctx.fillStyle = '#172033'; ctx.fillRect(24, 24, 272, 124);
+      // 結霜窗戶
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(46, 40, 48, 54);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(69, 40, 2, 54); ctx.fillRect(46, 66, 48, 2);
+      // 熄滅的冷煤爐
+      ctx.fillStyle = '#334155'; ctx.fillRect(122, 92, 24, 48);
+      // 病床上的妹妹小語與縫補的母親
+      ctx.fillStyle = '#475569'; ctx.fillRect(176, 112, 92, 28);
+      ctx.fillStyle = '#93c5fd'; ctx.fillRect(182, 106, 62, 14);
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(246, 102, 10, 10);
+      ctx.fillStyle = '#6d597a'; ctx.fillRect(156, 98, 16, 42);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 148, 320, 42);
+    } else if (act === 4) {
+      // 第五幕：寒夜敲門聲・鄰居王大姐熱粥與老周紙條
+      ctx.fillStyle = '#0d131a'; ctx.fillRect(0, 0, 320, 190);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(36, 24, 248, 124);
+      const cone = ctx.createRadialGradient(160, 34, 6, 160, 96, 115);
+      cone.addColorStop(0, 'rgba(253, 224, 71, 0.28)'); cone.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = cone; ctx.fillRect(36, 24, 248, 124);
+      ctx.fillStyle = '#451a03'; ctx.fillRect(126, 46, 68, 102);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(146, 56, 28, 10);
+      ctx.fillStyle = '#6d597a'; ctx.fillRect(92, 102, 16, 46);
+      ctx.fillStyle = '#fef3c7'; ctx.fillRect(112, 118, 10, 6);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(150, 144, 18, 4);
+    } else if (act === 5) {
+      // 第六幕：#NA-404-771・戴罪監管協議與電子腳鐐鎖死
+      ctx.fillStyle = '#0a0f18'; ctx.fillRect(0, 0, 320, 190);
+      // 巨大協議文件與紅章
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(72, 26, 110, 134);
+      ctx.fillStyle = '#334155';
+      for (let ly = 42; ly < 130; ly += 12) ctx.fillRect(84, ly, 84, 3);
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(132, 124, 38, 18);
+      // 右側高壓電子腳鐐特寫
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(212, 54, 52, 86);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(206, 104, 64, 22);
+      const blink = Math.floor(t / 12) % 2 === 0;
+      ctx.fillStyle = blink ? '#ef4444' : '#7f1d1d';
+      ctx.fillRect(232, 110, 12, 10);
+    } else if (act === 6) {
+      // 第七幕：404 號終端機・綠光螢幕與暗網求救訊號
+      ctx.fillStyle = '#020a05'; ctx.fillRect(0, 0, 320, 190);
+      ctx.fillStyle = '#064e3b'; ctx.fillRect(42, 24, 236, 136);
+      ctx.fillStyle = '#022c22'; ctx.fillRect(52, 34, 216, 116);
+      // 螢幕通訊流條紋與暗網脈衝
+      for (let row = 0; row < 5; row++) {
+        const yy = 44 + ((row * 22 + t * 0.6) % 98);
+        ctx.fillStyle = row === 2 ? '#ffd166' : '#34d399';
+        ctx.fillRect(64, yy, 148, 10);
+        ctx.fillStyle = row === 2 ? '#ef4444' : '#059669';
+        ctx.fillRect(220, yy, 36, 10);
+      }
+    } else {
+      // 第八幕：雪夜跨河橋・踏入七日審判（完整鋪滿 320x190）
+      const g = ctx.createLinearGradient(0, 0, 0, 190);
+      g.addColorStop(0, '#060c18'); g.addColorStop(1, '#1b283b');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 190);
+      // 遠景監視塔群
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(210, 22, 42, 104);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(264, 42, 34, 84);
+      // 探照燈斜射光束
+      ctx.fillStyle = 'rgba(255, 250, 210, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(226, 24); ctx.lineTo(234, 24);
+      ctx.lineTo(96, 126); ctx.lineTo(36, 126);
+      ctx.closePath(); ctx.fill();
+      // 跨河大橋橋面與欄杆
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 126, 320, 64);
+      ctx.fillStyle = '#64748b';
+      for (let gy = 132; gy < 188; gy += 6) ctx.fillRect(0, gy, 320, 2);
+      // 主角林默（腳踝閃爍紅色電子腳鐐）
+      const walkX = 112 + Math.sin(t * 0.02) * 8;
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(walkX, 74, 18, 8);
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(walkX + 2, 82, 14, 11);
+      ctx.fillStyle = '#2d4739'; ctx.fillRect(walkX - 1, 93, 20, 23);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(walkX + 2, 116, 14, 10);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(walkX + 13, 121, 5, 4);
+      drawSnow(55, 1.1);
+    }
+
+    ctx.restore();
+
+    // 電影上下黑邊與片頭資訊
+    ctx.save();
     const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.62);
-    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
+    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.42)');
     ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
 
     const barH = Math.round(h * 0.085);
@@ -231,7 +363,7 @@
     ctx.restore();
   };
 
-  // 5. 統一結局判定、DEV 預覽、判決台與 18 路線過場播放鏈（零回退鎖定）
+  // 5. 統一結局判定、DEV 預覽、判決台與 18 路線過場播放鏈（真結局 XIII 零回退鎖定）
   resolveDay7EndingKey = function() {
     if (state.devLockedEndingKey) return toBaseDictKey(getExact18RouteKey(state.devLockedEndingKey));
     if (state.family.momHealth <= 0 || state.family.sisHealth <= 0 || state.family.foodLevel <= 0) {
@@ -297,7 +429,17 @@
       _prevDevEnter.call(this, baseKey);
       state.devLockedEndingKey = exactKey;
 
-      if (exactKey === 'rebellion_bloodless') {
+      if (exactKey === 'twin_stars_dawn') {
+        state.harmony = 76;
+        state.credits = 165;
+        state.stats.rebelSignalsSent = 16;
+        state.totalArrestedAllDays = 0;
+        state.arrestedRebelCount = 0;
+        state._innocentArrestedCount = 0;
+        state.family.momHealth = 88;
+        state.family.sisHealth = 90;
+        state.family.foodLevel = 86;
+      } else if (exactKey === 'rebellion_bloodless') {
         state.harmony = 68; state.credits = 140; state.stats.rebelSignalsSent = 14; state.totalArrestedAllDays = 0; state.arrestedRebelCount = 0;
       } else if (exactKey === 'rebellion_redemption') {
         state.harmony = 48; state.credits = 115; state.stats.rebelSignalsSent = 16; state.totalArrestedAllDays = 2; state.arrestedRebelCount = 2;
@@ -469,6 +611,7 @@
     state.endingAnim.key = savedKey;
   };
 
+  // 6. 終局檔案頁最終鎖定（徹底杜絕真結局 XIII 回退成「風雪餘生」）
   if (typeof triggerEnding === 'function') {
     const _prevTriggerEnding = triggerEnding;
     triggerEnding = function(rawKey) {
@@ -476,7 +619,49 @@
       _prevTriggerEnding.call(this, toBaseDictKey(exactKey));
       state.devLockedEndingKey = null;
 
+      const hdr = document.getElementById('ending-archive-header');
+      const codeEl = document.getElementById('ending-doc-code');
+      const titleEl = document.getElementById('ending-title');
+      const bodyEl = document.getElementById('ending-body');
       const sealEl = document.getElementById('ending-stamp-seal');
+      const cardsEl = document.getElementById('ending-epilogue-cards');
+      const endScreen = document.getElementById('ending-screen');
+
+      if (exactKey === 'twin_stars_dawn') {
+        if (typeof saveUnlockedEnding === 'function') saveUnlockedEnding('twin_stars_dawn');
+        if (endScreen) endScreen.className = 'stage-panel crt-box mood-hope';
+        if (hdr) hdr.textContent = '🏁 終局存檔 XIII // TRUE ENDING — 晨星雙星最高榮譽';
+        if (codeEl) codeEl.textContent = '🪪 檔案狀態 // #NA-404-771 [晨星雙星・零流血全城光復]';
+        if (titleEl) {
+          titleEl.textContent = '結局 XIII：【晨星破曉・雙星並輝】';
+          titleEl.style.color = '#ffd166';
+        }
+        if (bodyEl) {
+          bodyEl.textContent = '零點鐘聲敲響時，塔內之眼與塔外之火在全城 12 座轉播塔同時共振。吹哨者「灰鴿」從內部開啟防爆閘門，老周切斷特警武裝指令，守衛在未開一槍的情況下平靜繳械。清晨第一縷陽光灑在中央廣場時，北境專列護送著活著的《晨星報》總編沈默舟歸來，而你在七日寒夜裡守護過的每一位普通市民都站在國宅樓下，共同點亮了新紀元的晨星燈火。';
+        }
+        if (sealEl) {
+          sealEl.textContent = '【雙星並輝】';
+          sealEl.style.color = '#ffd166';
+          sealEl.style.borderColor = '#ffd166';
+        }
+        if (cardsEl) {
+          const twinCards = [
+            { tag: '📰 復刊號頭版 // 《晨星報》重生', text: '沈默舟總編親筆撰寫《致寒冬裡的守夜人》，404 號終端機的黃銅鑰匙被永久陳列於新聞自由紀念館。' },
+            { tag: '🏠 國宅 404B // 暖爐長明', text: '母親的風濕與小語的氣喘獲得新成立的市立公益醫院全額治療，小語在春日廣場親手放飛了第一隻白鴿。' },
+            { tag: '🔧 電信局老周 // 城市光纖總工程師', text: '老周帶領青年技術員將昔日監聽塔改建為全城民生氣象與緊急醫療廣播網。' },
+            { tag: '🕊️ 吹哨者「灰鴿」// 檔案公開委員', text: '灰鴿公開了 1974–1984 全部冤案卷宗，數千名無辜政治犯在開春前夕平安返家團聚。' },
+            { tag: '🌱 隔離牆廢墟 // 新生白樺林', text: '春日融雪後，你與家人在昔日隔離牆的廢墟上種下第一排白樺樹苗，靜靜守護這座重生的城市。' }
+          ];
+          cardsEl.innerHTML = twinCards.map(n => `
+            <div class="epilogue-note-card" style="border-left-color:#ffd166;">
+              <div style="font-weight:bold; color:#ffd166; margin-bottom:3px;">${n.tag}</div>
+              <div>${n.text}</div>
+            </div>
+          `).join('');
+        }
+        return;
+      }
+
       if (sealEl) {
         const branchStampMap = {
           tribunal_liquidation: ['【雙重背叛】', '#c77dff'],
