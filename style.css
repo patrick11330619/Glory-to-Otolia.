@@ -1993,3 +1993,12 @@ body.audit-red-flash::after {
   image-rendering: auto !important;
   -ms-interpolation-mode: bicubic;
 }
+
+/* [v12.16] 過場與結局膠卷右上角幕數徽章防折行 */
+#cutscene-act-indicator,
+#end-cinema-act-badge {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  display: inline-block;
+  letter-spacing: 0.8px;
+}

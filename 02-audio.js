@@ -223,3 +223,54 @@ function toggleAudioMute() {
   if (!state.audioMuted) playTone(660, 0.06);
 }
 
+// [v12.16] 膠片放映機機械快門咔噠音效（切幕 150ms 轉場聯動）
+function playShutterClickSound() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.045);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.05);
+
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'square';
+    osc2.frequency.setValueAtTime(1180, now + 0.055);
+    osc2.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+    gain2.gain.setValueAtTime(0.032, now + 0.055);
+    gain2.gain.exponentialRampToValueAtTime(0.0008, now + 0.095);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.055);
+    osc2.stop(now + 0.095);
+  } catch (e) {}
+}
+
+// [v12.16] 劇本字幕逐字打字機微弱機械鍵擊音
+function playTypewriterTick() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(760 + Math.random() * 140, now);
+    gain.gain.setValueAtTime(0.012, now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.018);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.018);
+  } catch (e) {}
+}

@@ -425,12 +425,7 @@
     ctx.moveTo(0, H - barH); ctx.lineTo(W, H - barH);
     ctx.stroke();
 
-    ctx.fillStyle = accentColor;
-    ctx.font = 'bold 31px "Courier New", monospace';
-    ctx.fillText(topTag, 48, 56);
-
-    ctx.fillStyle = '#f1f5f9';
-    ctx.fillText(bottomTag, 48, H - 30);
+    // [v12.16] 已移除畫布上下黑邊重複標題文字，保持純淨寬銀幕遮幅
     ctx.restore();
   }
 
@@ -2578,3 +2573,367 @@
       return res;
     };
   }
+
+// =========================================================================
+// Neo-Autoria Terminal v12.16 — 全過場 Z-Order 普查修復與純程式電影感強化模組
+// =========================================================================
+(function applyCinemaV1216Upgrade() {
+  const W = 1920;
+  const H = 1080;
+  const FLOOR_Y = 835;
+
+  const _twState = {
+    cutscene: { lastText: '', index: 0, pauseUntil: 0, lastCharAt: 0 },
+    ending: { lastText: '', index: 0, pauseUntil: 0, lastCharAt: 0 }
+  };
+
+  function stepTypewriter(el, slotKey) {
+    if (!el) return;
+    const fullText = el.dataset.fullText || el.textContent || '';
+    if (!fullText) return;
+    const st = _twState[slotKey];
+    const now = performance.now();
+
+    if (st.lastText !== fullText) {
+      st.lastText = fullText;
+      st.index = 0;
+      st.pauseUntil = now + 160;
+      st.lastCharAt = now;
+      el.textContent = '';
+      return;
+    }
+
+    if (st.index >= fullText.length) {
+      if (el.textContent !== fullText) el.textContent = fullText;
+      return;
+    }
+    if (now < st.pauseUntil) return;
+    if (now - st.lastCharAt < 34) return;
+
+    st.index++;
+    st.lastCharAt = now;
+    el.textContent = fullText.slice(0, st.index);
+
+    if (typeof playTypewriterTick === 'function' && st.index % 2 === 0) {
+      playTypewriterTick();
+    }
+
+    const revealed = el.textContent;
+    if (revealed.endsWith('……') || revealed.endsWith('...')) {
+      st.pauseUntil = now + 300;
+    }
+  }
+
+  if (typeof updateCutsceneUI === 'function') {
+    const _origUpdateCutscene = updateCutsceneUI;
+    updateCutsceneUI = function() {
+      _origUpdateCutscene.apply(this, arguments);
+      const subEl = document.getElementById('cutscene-subtitle');
+      if (subEl) subEl.dataset.fullText = subEl.textContent || '';
+      if (state && state.cutscene) state.cutscene._blackFlashFrames = 9;
+      if (typeof playShutterClickSound === 'function') playShutterClickSound();
+    };
+  }
+
+  if (typeof updateEndingCinemaUI === 'function') {
+    const _origUpdateEndingUI = updateEndingCinemaUI;
+    updateEndingCinemaUI = function() {
+      _origUpdateEndingUI.apply(this, arguments);
+      const subEl = document.getElementById('end-cinema-subtitle');
+      if (subEl) subEl.dataset.fullText = subEl.textContent || '';
+      if (state && state.endingAnim) state.endingAnim._blackFlashFrames = 9;
+      if (typeof playShutterClickSound === 'function') playShutterClickSound();
+    };
+  }
+
+  function applyFilmPostProcessing(ctx, t, flashFrames) {
+    ctx.save();
+    const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.26, W / 2, H / 2, W * 0.65);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.52)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+    for (let i = 0; i < 90; i++) {
+      const gx = ((i * 197 + t * 29) % W);
+      const gy = ((i * 131 + t * 43) % H);
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+
+    if ((t % 47) < 3) {
+      const sx = ((t * 313) % (W - 240)) + 120;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, 88);
+      ctx.lineTo(sx + ((t % 3) - 1) * 4, H - 88);
+      ctx.stroke();
+    }
+
+    const barH = 88;
+    ctx.fillStyle = '#020403';
+    ctx.fillRect(0, 0, W, barH);
+    ctx.fillRect(0, H - barH, W, barH);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, barH); ctx.lineTo(W, barH);
+    ctx.moveTo(0, H - barH); ctx.lineTo(W, H - barH);
+    ctx.stroke();
+
+    if (flashFrames > 0) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, flashFrames / 6)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  }
+
+  function drawGroundedDesk(ctx, x, topY, w, h, topColor = '#78350f', bodyColor = '#451a03') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, topY + h, w * 0.52, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(x + 24, topY + 24, w - 48, h - 44);
+    ctx.fillStyle = '#291002';
+    ctx.fillRect(x + 18, topY + 24, 34, h - 24);
+    ctx.fillRect(x + w - 52, topY + 24, 34, h - 24);
+
+    ctx.fillStyle = topColor;
+    ctx.fillRect(x, topY, w, 28);
+    ctx.strokeStyle = 'rgba(255, 215, 150, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, topY + 1, w - 2, 26);
+  }
+
+  function drawStandingCharacter(ctx, x, floorY, scale, facing, coat, scarf, hair = '#1e293b', shackle = false, t = 0) {
+    ctx.save();
+    ctx.translate(x, floorY);
+    ctx.scale(scale * facing, scale);
+    const breathe = Math.sin(t * 0.06) * 2.5;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 42, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(-22, -96, 18, 96, 5);
+    ctx.roundRect(4, -96, 18, 96, 5);
+    ctx.fill();
+
+    if (shackle) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(2, -26, 22, 12);
+      ctx.fillStyle = Math.floor(t / 14) % 2 === 0 ? '#ff4d4d' : '#7f1d1d';
+      ctx.beginPath(); ctx.arc(18, -20, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = coat;
+    ctx.beginPath();
+    ctx.moveTo(-28, -202 + breathe);
+    ctx.lineTo(28, -202 + breathe);
+    ctx.lineTo(40, -84);
+    ctx.lineTo(-40, -84);
+    ctx.closePath();
+    ctx.fill();
+
+    if (scarf) {
+      ctx.fillStyle = scarf;
+      ctx.beginPath(); ctx.roundRect(-24, -206 + breathe, 48, 16, 6); ctx.fill();
+    }
+
+    const headY = -234 + breathe;
+    ctx.fillStyle = '#f5d0a9';
+    ctx.beginPath(); ctx.roundRect(-18, headY - 22, 36, 42, 14); ctx.fill();
+    ctx.fillStyle = hair;
+    ctx.beginPath(); ctx.roundRect(-20, headY - 26, 40, 16, 8); ctx.fill();
+    ctx.restore();
+  }
+
+  if (typeof renderCutsceneCanvas === 'function') {
+    const _prevCutscene = renderCutsceneCanvas;
+    renderCutsceneCanvas = function() {
+      stepTypewriter(document.getElementById('cutscene-subtitle'), 'cutscene');
+      const canvas = document.getElementById('cutscene-canvas');
+      if (!canvas) return _prevCutscene.apply(this, arguments);
+
+      const act = (state && state.cutscene && state.cutscene.act) || 0;
+      const t = (state && state.cutscene && state.cutscene.tick) || 0;
+      const localT = t % 540;
+      const zoom = 1.00 + (localT / 540) * 0.05;
+      const isCrisis = (act === 1 || act === 4 || act === 6);
+      const shakeX = isCrisis ? Math.sin(t * 0.7) * 2.2 : 0;
+      const shakeY = isCrisis ? Math.cos(t * 0.9) * 1.6 : 0;
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+      _prevCutscene.apply(this, arguments);
+      ctx.restore();
+
+      const flash = (state && state.cutscene && state.cutscene._blackFlashFrames) || 0;
+      if (flash > 0) state.cutscene._blackFlashFrames--;
+      applyFilmPostProcessing(ctx, t, flash);
+    };
+  }
+
+  if (typeof renderEndingCinemaCanvas === 'function') {
+    const _prevEndingCinema = renderEndingCinemaCanvas;
+    renderEndingCinemaCanvas = function() {
+      stepTypewriter(document.getElementById('end-cinema-subtitle'), 'ending');
+      const canvas = document.getElementById('ending-cinema-canvas');
+      if (!canvas || !state || !state.endingAnim || !state.endingAnim.active) return;
+
+      const exactKey = (typeof getExact18RouteKey === 'function')
+        ? getExact18RouteKey(state.endingAnim.exactRouteKey || state.endingAnim.key)
+        : (state.endingAnim.key || 'winter_survivor');
+      const act = state.endingAnim.act || 0;
+      const HIGH_RISK_KEYS = [
+        'young_hawk',
+        'loyal_director',
+        'black_gold_tycoon',
+        'tribunal_liquidation',
+        'truth_martyr',
+        'silent_watchman'
+      ];
+
+      if (act < 3 && HIGH_RISK_KEYS.includes(exactKey)) {
+        const devModal = document.getElementById('modal-dev');
+        const isPaused = (devModal && !devModal.classList.contains('hidden')) || state.devTimeScale === 0;
+        if (!isPaused) {
+          state.endingAnim.tick++;
+          if (state.endingAnim.tick % 480 === 0 && state.endingAnim.act < 3) {
+            state.endingAnim.act++;
+            state.endingAnim._blackFlashFrames = 9;
+            if (typeof playShutterClickSound === 'function') playShutterClickSound();
+            if (typeof updateEndingCinemaUI === 'function') updateEndingCinemaUI();
+          }
+        }
+
+        const curAct = Math.min(3, state.endingAnim.act || 0);
+        if (curAct < 3) {
+          const ctx = canvas.getContext('2d');
+          canvas.width = W; canvas.height = H;
+          const t = state.endingAnim.tick || 0;
+          const progress = (t % 480) / 480;
+          const zoom = 1.00 + progress * 0.05;
+          const isCrisis = (exactKey === 'tribunal_liquidation' || exactKey === 'truth_martyr');
+          const shakeX = isCrisis ? Math.sin(t * 0.8) * 2.5 : 0;
+          const shakeY = isCrisis ? Math.cos(t * 1.1) * 1.8 : 0;
+
+          const pFar = (progress - 0.5) * 18;
+          const pMid = (progress - 0.5) * 36;
+          const pNear = (progress - 0.5) * 54;
+
+          ctx.save();
+          ctx.clearRect(0, 0, W, H);
+          ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-W / 2, -H / 2);
+
+          // ① 遠景層
+          ctx.save();
+          ctx.translate(pFar, 0);
+          const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+          bgGrad.addColorStop(0, '#070b14');
+          bgGrad.addColorStop(1, '#1a2234');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(-60, 0, W + 120, H);
+
+          ctx.fillStyle = '#0d131f';
+          ctx.fillRect(-60, FLOOR_Y, W + 120, H - FLOOR_Y);
+
+          const lampFlicker = 0.78 + 0.22 * Math.sin(t * 0.16);
+          const lampColor = exactKey === 'tribunal_liquidation'
+            ? `rgba(199, 125, 255, ${0.32 * lampFlicker})`
+            : (exactKey === 'truth_martyr'
+              ? `rgba(239, 68, 68, ${0.38 * lampFlicker})`
+              : `rgba(255, 209, 102, ${0.34 * lampFlicker})`);
+          const radial = ctx.createRadialGradient(960, 360, 20, 960, 420, 520);
+          radial.addColorStop(0, lampColor);
+          radial.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = radial;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+
+          // ② 中景層（桌後站姿角色，腳底嚴格落在 FLOOR_Y = 835）
+          ctx.save();
+          ctx.translate(pMid, 0);
+          if (exactKey === 'young_hawk') {
+            drawStandingCharacter(ctx, 960, FLOOR_Y, 1.52, 1, '#1e293b', '#ffd700', '#1e293b', false, t);
+            ctx.save();
+            ctx.translate(1015, 565);
+            ctx.rotate(-0.35 + Math.sin(t * 0.12) * 0.05);
+            ctx.fillStyle = '#f5d0a9'; ctx.fillRect(-10, -8, 22, 16);
+            ctx.fillStyle = '#ffd166'; ctx.fillRect(6, -24, 6, 44);
+            ctx.restore();
+          } else if (exactKey === 'loyal_director') {
+            drawStandingCharacter(ctx, 780, FLOOR_Y, 1.50, 1, '#0f172a', '#ffd166', '#1e293b', false, t);
+            ctx.save(); ctx.globalAlpha = 0.65;
+            drawStandingCharacter(ctx, 1420, FLOOR_Y, 1.40, -1, '#1e293b', null, '#64748b', false, t + 15);
+            ctx.restore();
+          } else if (exactKey === 'black_gold_tycoon') {
+            drawStandingCharacter(ctx, 940, FLOOR_Y, 1.50, 1, '#1c1917', '#fbbf24', '#1e293b', false, t);
+          } else if (exactKey === 'tribunal_liquidation') {
+            drawStandingCharacter(ctx, 960, FLOOR_Y, 1.50, 1, '#2d4739', null, '#1e293b', true, t);
+          } else if (exactKey === 'truth_martyr') {
+            drawStandingCharacter(ctx, 960, FLOOR_Y, 1.52, 1, '#2d4739', '#ffd166', '#1e293b', false, t);
+          } else if (exactKey === 'silent_watchman') {
+            drawStandingCharacter(ctx, 960, FLOOR_Y, 1.48, 1, '#2d4739', '#4ef5c8', '#1e293b', false, t);
+          }
+          ctx.restore();
+
+          // ③ 前景層（辦公桌／審判席木欄／廣播控制台自然遮擋腰部以下 ＋ 桌面微縮道具）
+          ctx.save();
+          ctx.translate(pNear, 0);
+          if (exactKey === 'young_hawk') {
+            drawGroundedDesk(ctx, 440, 585, 1040, FLOOR_Y - 585, '#78350f', '#3f1d0b');
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(880, 565, 220, 20);
+            ctx.fillStyle = '#dc2626'; ctx.fillRect(760, 568, 48, 17);
+            ctx.fillStyle = '#ffd166'; ctx.fillRect(1260, 490, 14, 95);
+            ctx.beginPath(); ctx.arc(1267, 490, 42, Math.PI, 0); ctx.fill();
+          } else if (exactKey === 'loyal_director') {
+            drawGroundedDesk(ctx, 360, 595, 1120, FLOOR_Y - 595, '#78350f', '#451a03');
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(720, 575, 210, 20);
+            ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(825, 575, 20, 0, Math.PI * 2); ctx.fill();
+          } else if (exactKey === 'black_gold_tycoon') {
+            drawGroundedDesk(ctx, 420, 590, 1080, FLOOR_Y - 590, '#78350f', '#291509');
+            ctx.fillStyle = '#fbbf24'; ctx.fillRect(700, 535, 140, 55);
+            ctx.fillStyle = '#5c2d0c'; ctx.fillRect(980, 505, 240, 85);
+          } else if (exactKey === 'tribunal_liquidation') {
+            drawGroundedDesk(ctx, 480, 590, 960, FLOOR_Y - 590, '#57534e', '#292524');
+            ctx.fillStyle = '#fef2f2'; ctx.fillRect(840, 572, 240, 18);
+          } else if (exactKey === 'truth_martyr') {
+            drawGroundedDesk(ctx, 460, 595, 1000, FLOOR_Y - 595, '#334155', '#1e293b');
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(952, 525, 16, 70);
+            ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(960, 515, 22, 0, Math.PI * 2); ctx.fill();
+          } else if (exactKey === 'silent_watchman') {
+            drawGroundedDesk(ctx, 440, 590, 1040, FLOOR_Y - 590, '#78350f', '#3f2e21');
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(680, 568, 220, 22);
+            ctx.fillStyle = '#fee2e2'; ctx.fillRect(1020, 570, 200, 20);
+          }
+          ctx.restore();
+
+          ctx.restore();
+
+          const flash = state.endingAnim._blackFlashFrames || 0;
+          if (flash > 0) state.endingAnim._blackFlashFrames--;
+          applyFilmPostProcessing(ctx, t, flash);
+          return;
+        }
+      }
+
+      _prevEndingCinema.apply(this, arguments);
+      const ctx = canvas.getContext('2d');
+      const flash = state.endingAnim._blackFlashFrames || 0;
+      if (flash > 0) state.endingAnim._blackFlashFrames--;
+      applyFilmPostProcessing(ctx, state.endingAnim.tick || 0, flash);
+    };
+  }
+})();

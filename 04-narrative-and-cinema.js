@@ -2347,75 +2347,210 @@ renderNightWindowCanvas = function() {
 
     window.setInnerMonologue = setInnerMonologue;
 
+  function pickStableMonologue(pool, pkt, salt = 0) {
+    if (!Array.isArray(pool) || pool.length === 0) return '';
+    const seed = ((pkt && pkt.uid) ? pkt.uid * 31 : (state.day || 1) * 17) + salt;
+    return pool[Math.abs(seed) % pool.length];
+  }
+
   function buildPacketRealtimeMonologue(pkt, inspected = false) {
+    const momDead = Boolean(state.motherDead);
+    const sisDead = Boolean(state.xiaoyuDead);
+    const momCritical = !momDead && state.family && state.family.momHealth <= 40;
+    const sisCritical = !sisDead && state.family && state.family.sisHealth <= 40;
+    const arrests = state.totalArrestedAllDays || 0;
+    const rebels = (state.stats && state.stats.rebelSignalsSent) || 0;
+    const arcs = state.serialArcs || {};
+
     if (!pkt) {
-      if (state.motherDead && !state.xiaoyuDead) {
-        return '「母親不在了……我必須守好這座終端，不能讓小語再受一點寒。」';
+      if (state.decree) {
+        return '「紅色警示燈亮起來了……第三處的監聽線路正直接並聯在我的終端上，連呼吸都得小心。」';
       }
-      if (state.xiaoyuDead && !state.motherDead) {
-        return '「終端螢幕的冷光映在玻璃上……現在我只剩母親一個親人了。」';
+      if (momDead && sisDead) {
+        return '「……404B 的燈再也不會亮了。腳鐐還冰冷地鎖在腳踝上，可我已經不知道自己在替誰守這道門。」';
       }
-      return state.day === 1
-        ? '「腳鐐扣環已通電鎖定……只要撐過這七天，就能替小語買到足夠的藥。」'
-        : `「第 ${state.day} 天的班次進行中。點擊任何封包可預判風險，別讓錯誤毀掉這個家。」`;
+      if (momDead && !sisDead) {
+        return sisCritical
+          ? '「母親不在了，小語昨晚又咳了一整夜……我絕不能讓這個家再失去最後一盞燈。」'
+          : '「母親把最後一塊煤留給了小語……我必須守好這道閘門，帶妹妹撐過這場永冬。」';
+      }
+      if (sisDead && !momDead) {
+        return '「監視塔的冷光映在玻璃上……小語的床位空了，現在這世上我只剩母親一個親人了。」';
+      }
+      if (sisCritical || momCritical) {
+        return '「出門前屋裡的煤渣已經見底，小語的噴霧也快空了……今晚無論如何得湊夠買藥的錢。」';
+      }
+      if (state.shiftTimeLeft <= 16 && state.shiftTimeLeft > 0) {
+        return '「太陽穴突突地跳，眼前的綠色字符開始重影……再撐一會兒，下班的鐘聲就快敲響了。」';
+      }
+      if (arrests >= 5 && rebels === 0) {
+        return '「指尖沾著印泥，心口卻越來越冷……原來把活生生的人變成一疊結案卷宗，只需要幾個夜晚。」';
+      }
+      if (rebels >= 6) {
+        return '「整座城市的暗流都在這塊螢幕底下涌動……只要火種還沒熄滅，這座高塔總有崩塌的一天。」';
+      }
+      if (state.day === 1) {
+        return '「腳踝上的拘束環又收緊了一格……只要撐過這七天，就能替小語換回整盒進口噴霧。」';
+      }
+
+      const idlePools = [
+        `「第 ${state.day} 個寒夜的輪值。每一行跳動的字符背後都是活生生的人，也牽著 404B 的爐火。」`,
+        '「窗外的探照燈又掃過雪地了……在這裡，沉默有時是保護，有時卻是另一種共謀。」',
+        '「父親以前常說，校對員的筆尖能留住真相；可現在我的指尖，卻握著抹除真相的閘門。」'
+      ];
+      return pickStableMonologue(idlePools, null, state.day || 1);
     }
 
     const author = pkt.author || '';
     const text = pkt.text || '';
-    const momDead = Boolean(state.motherDead);
-    const sisDead = Boolean(state.xiaoyuDead);
+    const channel = pkt.channel || '';
+    const combined = `${author} ${text} ${channel}`;
 
     if (/王秀蘭|王大姐|402B/.test(author)) {
-      return momDead
-        ? '「是隔壁 402B 的王大姐……母親走後每天都是她端小米粥來照看小語。」'
-        : '「402B 的王大姐平時沒少幫母親照看小語……這封求藥私信一旦放行就會扣和諧度。」';
+      if (momDead) {
+        return '「是隔壁 402B 的王大姐……母親走後，每天傍晚都是她端著熱小米粥來照看小語。」';
+      }
+      return inspected
+        ? '「戶籍簿上寫著她只是個替老伴求藥的退休紡織工……可一旦放這封信過去，腳鐐的警報隨時會響。」'
+        : '「隔壁 402B 的王大姐平時總端熱粥來照看小語……可一旦放這封信過去，腳鐐的警報隨時會響。」';
     }
+
     if (/周國棟|老周/.test(author)) {
-      return '「老周是父親當年電信局的老同事……他的維修通報裡往往藏著地下聯絡網的線索。」';
+      return inspected
+        ? '「老周在機房線路圖夾層裡留了暗記——他還在用父親當年教他的摩斯電碼聯絡城西。」'
+        : '「老周是父親當年電信局的老同事……他傳來的每一份設備檢修單，字縫裡似乎都另有深意。」';
     }
+
     if (/陳科長|陳振華|特別督察/.test(author)) {
-      return '「內務部第三處的高官訓示……系統明令高官禁刪，千萬別在長官眼皮底下硬碰硬。」';
+      return inspected
+        ? '「內務部第三處的直接簽發令……這種大人物的調令哪怕漏掉一個標點，都會招來特警破門。」'
+        : '「內務部第三處的督察專線……這群坐在暖氣房裡的大人物，隨手一道命令就能決定幾百戶人的生死。」';
     }
-    if (/沈默舟|晨星報|灰鴿|蘇菲/.test(author + text)) {
-      return '「《晨星報》……父親當年也是因為校對這份報紙被帶走的。這條線索牽動著整座城的火種。」';
+
+    if (/蘇菲|小提琴|蘆葦渡口|界河/.test(combined)) {
+      if (arcs.violinist === 'saved' || arcs.violinist === 'stage2_saved') {
+        return inspected
+          ? '「是蘇菲老師！她們母女真的熬過了界河的風雪，小安的高燒也退下來了……」'
+          : '「這串水文暗號的節奏很熟悉——是那對帶著小提琴盒逃亡的母女又傳來消息了！」';
+      }
+      return inspected
+        ? '「音樂學院的蘇菲老師帶著發高燒的女兒躲在蘆葦渡口……那把琴盒裡裝的不是違禁品，是她們最後的活路。」'
+        : '「這串渡口潮汐暗號……是想趁著今夜暴風雪偷渡過界河的逃亡者嗎？」';
     }
+
+    if (/礦區|七號礦|塌方|撫卹金/.test(combined)) {
+      return inspected
+        ? '「七號煤礦塌方的真實遇難名單……他們想把這份染血的名單壓在檔案庫最底層，連撫卹金都想吞掉。」'
+        : '「來自極北七號煤礦的加密回傳……字裡行間全是礦井深處的煤灰與哭聲。」';
+    }
+
+    if (/灰鴿|書記官/.test(combined)) {
+      return inspected
+        ? '「檔案館書記官偷偷抄錄的內部清洗名錄……他把自己的腦袋別在褲腰帶上，只為把名單送出高牆。」'
+        : '「沒有署名的內網中繼信號，跳轉路徑卻直指中央檔案館的絕密室……」';
+    }
+
+    if (/沈默舟|晨星報/.test(combined)) {
+      return inspected
+        ? '「鉛字油墨的氣味彷彿透過螢幕傳了過來……沈總編還活著，舊城區地下印刷所的火種還沒斷！」'
+        : '「《晨星報》的輪轉機居然還在轉……父親當年就是因為校對這份報紙被帶走的。」';
+    }
+
     if (/刀疤劉|劉黑虎/.test(author)) {
       return sisDead
-        ? '「就是這群倒賣兒童氣喘藥的黑心販子！絕不能輕饒他——按 [3] 簽發逮捕！」'
-        : '「竟敢囤積倒賣兒童氣喘藥特批券！小語每次發作都差點窒息……立刻取證逮捕他！」';
+        ? '「就是這群囤積居奇的黑市藥販！小語走前連一口乾淨的噴霧都吸不上……這群蛀蟲不配留在街上。」'
+        : '「竟敢把兒童支氣管藥扣在黑市倉庫裡抬價！小語每次夜裡喘不過氣的樣子我都記在心裡……」';
     }
 
     if (pkt.type === 'impostor') {
-      return inspected
-        ? '「果然是偽造的數位簽章！路由來自黑市貧民窟——別塗銷，直接按 [3] 簽發逮捕賺高額賞金！」'
-        : '「這份高官密令的簽章格式有點怪……高官禁刪，先按 [1] 核查卷宗確認 IP 來源！」';
-    }
-    if (pkt.type === 'wanted_criminal') {
-      return inspected
-        ? '「通緝檔案完全吻合！按 [3] 簽發逮捕既能拉高和諧度，又能拿到最高一檔賞金。」'
-        : '「系統標記了高危通緝特徵……先按 [1] 核查身份檔案，確認無誤後立刻簽發逮捕。」';
-    }
-    if (pkt.type === 'hex_trap') {
-      return inspected
-        ? '「底層 HEX 十六進位區段藏著加密情報！放行會傳遞火種但扣和諧，塗銷則能領取績效賞金。」'
-        : '「封包體積異常偏大，似乎夾帶了底層 HEX 編碼……要不要花 10 算力按 [1] 透視看看？」';
-    }
-    if (pkt.type === 'moral_dilemma') {
-      return '「又是一則無辜市民的求救私信……直接放過會扣減和諧度，塗銷雖有賞金卻會讓良心不安。」';
-    }
-    if (pkt.type === 'rewriteable') {
-      return '「只是底層百姓的灰色牢騷，沒踩今日禁詞——直接放過沒事，也能按 [2] 改寫成讚美詩或暗碼。」';
-    }
-    if (pkt.type === 'violation') {
-      return '「字裡行間踩中了《真理報》今日禁詞！放過去必定遭督察室開罰單，必須按 [4] 塗銷或改寫。」';
-    }
-    if (pkt.type === 'recurring_npc') {
-      return '「這是持續追蹤中的關鍵人物通訊，放行或處置都將影響後續幾天的命運走向。」';
+      const beforePool = [
+        '「這份高官密令的用詞透著一股市井氣，印信編號的格式也有些蹊蹺……得仔細查查底細。」',
+        '「掛著內務部的金色頭銜，發訊語氣卻像個急著脫手的黑市販子……這裡頭一定有鬼。」',
+        '「官僚公文向來講究繁文縟節，這封信的落款時間卻對不上——有人在冒用高層的通行證。」'
+      ];
+      const afterPool = [
+        '「署名的印信規格不對，路由竟從黑市跳轉……這群蛀蟲連救命的支氣管藥都敢倒賣。」',
+        '「IP 軌跡直指第三區地下黑網！披著官服干走私勾當，這回總算抓到他的狐狸尾巴了。」',
+        '「偽造的電子簽章在卷宗裡原形畢露——原來高牆裡外的蛀蟲早就在暗地裡勾結在一起。」'
+      ];
+      return pickStableMonologue(inspected ? afterPool : beforePool, pkt, inspected ? 11 : 3);
     }
 
-    return inspected
-      ? '「卷宗核查清白無誤，還多領了一筆政審津貼——直接按 [Enter] 快速放行吧。」'
-      : '「內容合規、簽章正常的安全通報。按 [Enter] 主動快速放行比放著飄過多拿雙倍薪水。」';
+    if (pkt.type === 'wanted_criminal') {
+      const beforePool = [
+        '「發訊終端不斷在廢棄工廠區跳頻，這股肅殺的語氣不像是尋常百姓……」',
+        '「信號源帶著強烈的電磁干擾雜訊，像是從某個地下掩體裡強行接駁出來的。」',
+        '「這種冷硬的行動代號與時間座標，透著一股硝煙味……不能掉以輕心。」'
+      ];
+      const afterPool = [
+        '「比對檔案完全吻合，正是前天在配給站製造爆炸案的流竄分子——若放任他潛伏，整條街區都會遭殃。」',
+        '「前科紀錄寫得觸目驚心，他手裡還握著雷管清單……這一回，鎖定他不是為了賞錢，是為了街上的無辜人。」',
+        '「卷宗上的通緝肖像與路由完全重合，這個人身上背著好幾條平民的命債。」'
+      ];
+      return pickStableMonologue(inspected ? afterPool : beforePool, pkt, inspected ? 13 : 5);
+    }
+
+    if (pkt.type === 'hex_trap') {
+      const beforePool = [
+        '「這段看似普通的氣象回報背後，似乎還藏著一層經過十六進位加密的暗流……」',
+        '「字符長度的尾端多出了一串不規則的十六進位碼，像是有人在公開頻道底下挖了條暗道。」',
+        '「表面上寫著風平浪靜，底層數據卻在劇烈跳動——有人正試圖穿透監視塔的過濾網。」'
+      ];
+      const afterPool = [
+        '「底層密文解開了——是城西工友約定明晚集結的暗號。放行就是點燃火種，抹除就能換來今夜的安穩。」',
+        '「十六進位夾層裡藏著地下聯絡網的接頭座標……我的手指懸在閘門上方，這一念之間就能改寫許多人的命運。」',
+        '「原來那些看似亂碼的數字，拼起來是一句『寒冬終有盡頭』……我的心跳突然漏了一拍。」'
+      ];
+      return pickStableMonologue(inspected ? afterPool : beforePool, pkt, inspected ? 17 : 7);
+    }
+
+    if (pkt.type === 'moral_dilemma') {
+      const beforePool = [
+        '「又是一封寫滿無奈的民間求援信……如果我就這樣抹掉它，和那些冷血的監視塔機器又有什麼區別？」',
+        '「字字句句都在寒風裡發抖——他們只是想活下去，可在這座城市裡，連呼救都成了一種罪過。」',
+        '「我看著寄件人顫抖的筆觸，忽然想起了前幾天深夜在藥店門口排長隊的母親……」'
+      ];
+      const afterPool = [
+        '「戶籍簿上寫得清清楚楚，只是個在寒冬裡走投無路的普通市民……可我的手正按在審查閘門上。」',
+        '「沒有任何前科，只是一個被配給制度逼到牆角的普通家庭……腳鐐的冰冷貼著皮膚提醒我代價。」',
+        '「卷宗裡乾乾淨淨，唯獨窮困與疾病成了他們最大的原罪。」'
+      ];
+      return pickStableMonologue(inspected ? afterPool : beforePool, pkt, inspected ? 19 : 9);
+    }
+
+    if (pkt.type === 'rewriteable') {
+      const rewritePool = [
+        '「只是底層百姓在寒風裡的幾句私下抱怨……我可以替他潤飾成溫順的頌歌，也可以在字縫裡悄悄留下一線暗號。」',
+        '「排隊買不到黑麵包的牢騷話——在這個年代，連嘆氣都得小心翼翼地包裝成感恩。」',
+        '「他不過是說了句『今年冬天特別冷』……就看我這支筆，想把它改成粉飾太平的讚美詩，還是傳遞火種的密語。」'
+      ];
+      return pickStableMonologue(rewritePool, pkt, 23);
+    }
+
+    if (pkt.type === 'violation') {
+      const violationPool = [
+        '「字裡行間全是不加掩飾的怒火與抗議——這封信一旦流向全城廣播網，監視塔的警報立刻就會響徹整棟大樓。」',
+        '「寫信的人連一點掩飾都懶得做了，滾燙的控訴幾乎要灼穿這塊綠色的螢幕。」',
+        '「這種直白揭露配給黑幕的文字，在第三處眼裡就是最危險的火星——只要越過那條紅線，後果不堪設想。」'
+      ];
+      return pickStableMonologue(violationPool, pkt, 29);
+    }
+
+    if (pkt.type === 'recurring_npc') {
+      return '「又是這個熟悉的名字……在這個風雪交加的冬天裡，我們彼此的命運似乎已經悄悄纏在了一起。」';
+    }
+
+    const safeBeforePool = [
+      '「一段平靜的家常報平安短訊，在這個戒嚴的冬夜裡顯得格外難得。」',
+      '「只是工廠輪班與晚飯的瑣碎交代——越是這種時候，越希望這樣的普通人能平安無事。」',
+      '「沒有暗號，沒有怨言，只有寒夜裡彼此叮囑添衣的幾句家常話。」'
+    ];
+    const safeAfterPool = [
+      '「戶籍與路由都乾乾淨淨，只是個安分守己的普通市民——讓他平安通過吧。」',
+      '「政審紀錄一片清白，在這個處處充滿猜忌的監視塔裡，這樣的卷宗讓人稍微鬆了口氣。」',
+      '「確認過身分與發訊源了，確實只是個老實本分的市民，早點放行讓他家裡人安心吧。」'
+    ];
+    return pickStableMonologue(inspected ? safeAfterPool : safeBeforePool, pkt, inspected ? 37 : 31);
   }
   window.buildPacketRealtimeMonologue = buildPacketRealtimeMonologue;
 function setInnerMonologue(text) {
@@ -6469,16 +6604,72 @@ function setInnerMonologue(text) {
     }
 
     if (role === 'family_hearth') {
-      px(2, 16, 24, 10, '#2b1d14');
-      px(9, 18, 10, 8, '#140c08');
-      px(11, 20 + (tick % 2), 6, 6 - (tick % 2), '#ff9f1c');
-      px(12, 22, 4, 4, '#fff3b0');
-      px(5, 8 + breathe, 5, 5, '#f1c27d');
-      px(4, 7 + breathe, 7, 2, '#9ca3af');
-      px(4, 13 + breathe, 7, 9, '#588157');
-      px(17, 10 + breathe, 5, 5, '#f1c27d');
-      px(16, 9 + breathe, 7, 3, '#3d2c2e');
-      px(16, 15 + breathe, 7, 7, '#457b9d');
+      const g = Math.floor(w / 24);
+      const put = (gx, gy, gw, gh, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(gx * g, gy * g, gw * g, gh * g);
+      };
+
+      const momDead = Boolean(state.motherDead);
+      const sisDead = Boolean(state.xiaoyuDead);
+      const flamePhase = tick % 3;
+
+      // 1. 昏暗木屋牆面與木地板
+      put(0, 0, 24, 18, '#1a120e');
+      put(0, 18, 24, 6, '#2b1b12');
+      put(0, 17, 24, 1, '#3d271a');
+
+      // 2. 右側結霜窗戶與寒夜雪景
+      put(15, 2, 7, 8, '#0c1d2e');
+      put(16, 3, 5, 6, '#142c44');
+      put(18, 2, 1, 8, '#5c4033');
+      put(15, 5, 7, 1, '#5c4033');
+      put(16, 3, 2, 1, '#a8dadc');
+      put(19, 7, 2, 1, '#a8dadc');
+      put(17, 4 + (tick % 2), 1, 1, '#e0fbfc');
+      put(20, 6 - (tick % 2), 1, 1, '#e0fbfc');
+
+      // 3. 左側鑄鐵煤爐與橘紅跳動火光
+      put(2, 5, 2, 7, '#2b2d42');
+      put(1, 12, 5, 6, '#1f2029');
+      put(1, 11, 5, 1, '#4a4e69');
+      put(2, 14, 3, 3, '#d62828');
+      put(2 + (flamePhase === 1 ? 1 : 0), 14, 2, 2, '#f77f00');
+      put(3, 15 - (flamePhase === 2 ? 1 : 0), 1, 2, '#fcbf49');
+      put(2, 19, 5, 2, 'rgba(247, 127, 0, 0.28)');
+
+      // 4. 依家庭存活狀態繪製三種情境角色
+      if (momDead && !sisDead) {
+        // 單親喪母：空蕩房間裡，小語裹著紅圍巾抱布偶坐在煤爐旁
+        const bob = (tick % 8 < 4) ? 0 : 1;
+        put(8, 11 + bob, 4, 3, '#3d2c2e');
+        put(9, 12 + bob, 3, 2, '#f1c27d');
+        put(8, 14 + bob, 5, 2, '#e63946');
+        put(11, 15 + bob, 2, 2, '#e63946');
+        put(8, 16 + bob, 4, 3, '#457b9d');
+        put(12, 16 + bob, 2, 2, '#b08968');
+      } else if (sisDead && !momDead) {
+        // 單親喪妹：白髮母親獨坐窗前懷抱褪色小熊布偶
+        const bob = (tick % 10 < 5) ? 0 : 1;
+        put(13, 15, 4, 4, '#3d271a');
+        put(13, 8 + bob, 4, 3, '#d8e2dc');
+        put(12, 9 + bob, 3, 3, '#e5b89b');
+        put(12, 12 + bob, 5, 5, '#4a5759');
+        put(10, 13 + bob, 2, 3, '#9c6644');
+      } else if (!momDead && !sisDead) {
+        // 雙親健在：母親低頭縫補大衣 ＋ 小語抱布偶靠在煤爐旁
+        const bobM = (tick % 10 < 5) ? 0 : 1;
+        const bobS = (tick % 8 < 4) ? 0 : 1;
+        put(14, 7 + bobM, 4, 3, '#9ca3af');
+        put(13, 8 + bobM, 3, 3, '#f1c27d');
+        put(13, 11 + bobM, 5, 6, '#588157');
+        put(11, 13 + bobM, 3, 3, '#2b2d42');
+        put(7, 11 + bobS, 3, 3, '#3d2c2e');
+        put(8, 12 + bobS, 2, 2, '#f1c27d');
+        put(7, 14 + bobS, 4, 4, '#457b9d');
+        put(6, 15 + bobS, 2, 2, '#b08968');
+      }
+
       ctx.restore();
       return;
     }
@@ -6896,15 +7087,35 @@ function setInnerMonologue(text) {
     const badge = document.getElementById('hearth-status-badge');
     const textEl = document.getElementById('hearth-dialogue-text');
     const btn = document.getElementById('btn-hearth-interact');
+    const hCanvas = document.getElementById('hearth-portrait-canvas');
     if (!badge || !textEl || !btn) return;
+
     const used = Boolean(state._hearthInteractedTonight);
-    badge.textContent = used ? '今晚已陪伴 (0/1)' : '今晚可陪伴 (1/1)';
-    badge.style.color = used ? '#888' : 'var(--crt-primary)';
+    const bothDead = Boolean(state.motherDead && state.xiaoyuDead);
+
+    badge.textContent = bothDead ? '空蕩小屋 (0/1)' : (used ? '今晚已陪伴 (0/1)' : '今晚可陪伴 (1/1)');
+    badge.style.color = (used || bothDead) ? '#888' : 'var(--crt-primary)';
     textEl.textContent = getNightHearthDialogue(state.day || 1);
-    btn.disabled = used;
-    btn.textContent = used
-      ? '✔ 今晚已陪伴家人夜話（明日算力上限 +5% 已就緒）'
-      : '🕯️ 陪伴母親與小語夜話（獲得明日專注算力 +5% 士氣增益）';
+
+    btn.style.pointerEvents = (used || bothDead) ? 'none' : 'auto';
+    btn.style.opacity = (used || bothDead) ? '0.65' : '1';
+    btn.disabled = used || bothDead;
+
+    if (bothDead) {
+      btn.textContent = '🕯️ 煤爐旁已無人回應……';
+    } else if (used) {
+      btn.textContent = '✔ 今晚已陪伴家人夜話（明日初始算力 +5% 已就緒）';
+    } else if (state.motherDead) {
+      btn.textContent = '🕯️ 陪小語在暖爐邊夜話（獲得明日專注算力 +5% 士氣增益）';
+    } else if (state.xiaoyuDead) {
+      btn.textContent = '🕯️ 陪母親在窗前夜話（獲得明日專注算力 +5% 士氣增益）';
+    } else {
+      btn.textContent = '🕯️ 陪伴母親與小語夜話（獲得明日專注算力 +5% 士氣增益）';
+    }
+
+    if (hCanvas) {
+      drawPixelPortrait(hCanvas, 'family_hearth', portraitTick || 0);
+    }
   }
 
   if (typeof updateNightShopUI === 'function') {
@@ -6915,17 +7126,25 @@ function setInnerMonologue(text) {
     };
   }
 
-  document.addEventListener('click', (e) => {
-    if (e.target && e.target.closest('#btn-hearth-interact')) {
-      if (state._hearthInteractedTonight) return;
+  if (!window._v1215HearthListenerBound) {
+    window._v1215HearthListenerBound = true;
+    document.addEventListener('click', (e) => {
+      const targetBtn = e.target && e.target.closest('#btn-hearth-interact');
+      if (!targetBtn) return;
+      if (state._hearthInteractedTonight || (state.motherDead && state.xiaoyuDead)) return;
+
       state._hearthInteractedTonight = true;
       state._hearthBonusInk = (state._hearthBonusInk || 0) + 5;
       refreshNightHearthUI();
+
+      if (typeof playTone === 'function') {
+        playTone(587.33, 0.09, 'triangle');
+      }
       if (typeof showToast === 'function') {
         showToast('🕯️ 404B 暖爐夜話完成：家人士氣提升，明日初始算力 +5%！');
       }
-    }
-  });
+    }, true);
+  }
 
   const MID_SHIFT_CRISES = {
     2: {

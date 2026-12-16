@@ -429,33 +429,26 @@
 
   function drawCinematicFrameChrome(ctx, w, h, topTag, bottomTag, accentColor = '#ffd166') {
     ctx.save();
-    // 電影鏡頭暗角
-    const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.26, w / 2, h / 2, w * 0.64);
+    // 電影鏡頭徑向暗角（突出室內暖光與中央人物輪廓）
+    const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.65);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.48)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.52)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
-    // 上下寬銀幕黑邊
+    // 純黑寬銀幕電影上下遮幅（Letterbox，不繪製重複小字標題）
     const barH = Math.round(h * 0.082);
-    ctx.fillStyle = 'rgba(3, 7, 5, 0.94)';
+    ctx.fillStyle = '#020403';
     ctx.fillRect(0, 0, w, barH);
     ctx.fillRect(0, h - barH, w, barH);
 
-    // 細邊框金線
+    // 細微電影畫框邊界線
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, barH); ctx.lineTo(w, barH);
     ctx.moveTo(0, h - barH); ctx.lineTo(w, h - barH);
     ctx.stroke();
-
-    ctx.fillStyle = accentColor;
-    ctx.font = `bold ${Math.round(h * 0.03)}px "Courier New", monospace`;
-    ctx.fillText(topTag, Math.round(w * 0.025), Math.round(barH * 0.66));
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(bottomTag, Math.round(w * 0.025), Math.round(h - barH * 0.34));
     ctx.restore();
   }
 
@@ -704,25 +697,71 @@
       ctx.fillStyle = '#00f5d4'; ctx.fillRect(290, 210, 20, 4);
       drawParallaxSnow(40, 30, 1.0);
     } else if (act === 3) {
-      // 第四幕：國宅 404B・結霜窗戶、熄滅的煤爐與重病家人
+      // 第四幕：國宅 404B・統一 FLOOR_Y = 286，修正煤爐、木床、母親站位與床頭木箱藥瓶
+      const FLOOR_Y = 286;
       ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, 640, 360);
-      ctx.fillStyle = '#162033'; ctx.fillRect(48, 42, 544, 244);
-      // 結霜的藍冷窗戶
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(88, 72, 98, 112);
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(135, 72, 4, 112); ctx.fillRect(88, 126, 98, 4);
-      // 熄滅的鐵皮煤爐
-      ctx.fillStyle = '#334155'; ctx.fillRect(244, 174, 48, 96);
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(262, 72, 12, 102);
-      // 病床上的妹妹小語與守在床邊縫補的母親
-      ctx.fillStyle = '#475569'; ctx.fillRect(356, 214, 186, 56);
-      ctx.fillStyle = '#93c5fd'; ctx.fillRect(368, 202, 126, 28);
-      ctx.fillStyle = '#fde68a'; ctx.fillRect(498, 194, 22, 20);
-      ctx.fillStyle = '#6d597a'; ctx.fillRect(312, 184, 32, 86);
-      ctx.fillStyle = '#fde68a'; ctx.fillRect(318, 162, 20, 20);
-      // 床頭見底的小藥瓶
-      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(552, 224, 14, 24);
-      ctx.fillStyle = '#ef4444'; ctx.fillRect(554, 242, 10, 4);
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 286, 640, 74);
+      ctx.fillStyle = '#162033'; ctx.fillRect(48, 36, 544, FLOOR_Y - 36);
+      // 地板與踢腳線
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, FLOOR_Y, 640, 360 - FLOOR_Y);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(48, FLOOR_Y - 4, 544, 4);
+
+      // 1. 遠景：結霜的藍冷窗戶與窗外斜向飄雪
+      ctx.fillStyle = '#1e3a5f'; ctx.fillRect(84, 68, 96, 110);
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(88, 72, 88, 102);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(130, 68, 4, 110); ctx.fillRect(84, 121, 96, 4);
+
+      // 2. 鑄鐵小煤爐（落地底座 + 煙囪管 + 爐口微弱橘紅餘燼呼吸）
+      const emberPulse = 0.55 + 0.45 * Math.sin(t * 0.14);
+      const stoveGlow = ctx.createRadialGradient(236, 246, 6, 236, 240, 96);
+      stoveGlow.addColorStop(0, `rgba(251, 146, 60, ${0.32 * emberPulse})`);
+      stoveGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = stoveGlow; ctx.fillRect(140, 144, 192, 142);
+      // 煙囪管（接至天花板）
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(230, 36, 12, 152);
+      ctx.fillStyle = '#334155'; ctx.fillRect(228, 110, 16, 6);
+      // 爐身與四隻落地鑄鐵爐腳
+      ctx.fillStyle = '#090d14'; ctx.fillRect(216, 272, 6, 14); ctx.fillRect(250, 272, 6, 14);
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(210, 186, 52, 88, 6); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(206, 182, 60, 8);
+      // 爐口柵欄與橘紅火光
+      ctx.fillStyle = '#090d14'; ctx.fillRect(222, 234, 28, 22);
+      ctx.fillStyle = `rgba(234, 88, 12, ${0.65 + 0.35 * emberPulse})`;
+      ctx.fillRect(225, 240, 22, 14);
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.5 + 0.4 * emberPulse})`;
+      ctx.fillRect(229, 245, 14, 7);
+
+      // 3. 中景人物：站在床邊地板上的母親（腳底精準落在 FLOOR_Y = 286）
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath(); ctx.ellipse(326, FLOOR_Y, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(318, FLOOR_Y - 22, 16, 22);
+      ctx.fillStyle = '#6d597a'; ctx.fillRect(310, FLOOR_Y - 86, 32, 68);
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(316, FLOOR_Y - 108, 20, 22);
+      ctx.fillStyle = '#94a3b8'; ctx.fillRect(314, FLOOR_Y - 112, 24, 8);
+
+      // 4. 前景家具：落地木床（含床頭板、四隻落地床腳、小語蓋被輪廓）
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(360, FLOOR_Y - 3, 178, 6);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(364, FLOOR_Y - 64, 10, 64);
+      ctx.fillRect(524, FLOOR_Y - 46, 10, 46);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(364, FLOOR_Y - 42, 170, 14);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(374, FLOOR_Y - 50, 150, 10);
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.moveTo(396, FLOOR_Y - 42);
+      ctx.quadraticCurveTo(455, FLOOR_Y - 66, 522, FLOOR_Y - 42);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(374, FLOOR_Y - 58, 26, 12);
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(382, FLOOR_Y - 64, 18, 16);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(380, FLOOR_Y - 67, 22, 6);
+
+      // 5. 床頭木箱與放置在木箱頂面的見底藥瓶（絕不懸空）
+      ctx.fillStyle = '#5c3a21'; ctx.fillRect(542, FLOOR_Y - 38, 34, 38);
+      ctx.strokeStyle = '#3f2e21'; ctx.lineWidth = 2; ctx.strokeRect(542, FLOOR_Y - 38, 34, 38);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(553, FLOOR_Y - 56, 12, 18);
+      ctx.fillStyle = '#92400e'; ctx.fillRect(555, FLOOR_Y - 60, 8, 4);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(555, FLOOR_Y - 43, 8, 4);
+      drawParallaxSnow(24, 18, 0.8);
     } else if (act === 4) {
       // 第五幕：#NA-404-771 戴罪監管協議與電子拘束腳鐐特寫
       ctx.fillStyle = '#090e17'; ctx.fillRect(0, 0, 640, 360);
