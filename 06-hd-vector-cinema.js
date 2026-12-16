@@ -1079,39 +1079,36 @@
         ctx.fillStyle = '#141926'; ctx.fillRect(160, 120, 1600, 740);
         if (textures.concrete) { ctx.fillStyle = textures.concrete; ctx.fillRect(160, 120, 1600, 740); }
         drawRadialGlow(ctx, 840, 360, 30, 480, 'rgba(255, 209, 102, 0.28)');
-        // 紅木會議長桌
+        // 第一幕：深夜辦公室受勳 — 先繪桌後角色（腳底嚴格貼齊地面 y=835），再繪前景紅木長桌
+        drawDetailedCharacter(ctx, { x: 760, y: 835, scale: 1.50, facing: 1, coat: '#0f172a', scarf: '#ffd166', t });
+        ctx.save(); ctx.globalAlpha = 0.65;
+        drawDetailedCharacter(ctx, { x: 1460, y: 835, scale: 1.38, facing: -1, coat: '#1e293b', glasses: true, t: t + 20 });
+        ctx.restore();
+        // 前景紅木會議長桌與最高權限金質徽章盒
         ctx.fillStyle = '#451a03'; ctx.fillRect(340, 620, 1140, 220);
         if (textures.wood) { ctx.fillStyle = textures.wood; ctx.fillRect(340, 620, 1140, 220); }
         ctx.fillStyle = '#78350f'; ctx.fillRect(320, 598, 1180, 28);
-        // 桌上的最高權限金質徽章與委任狀
-        ctx.fillStyle = '#f8fafc'; ctx.fillRect(740, 550, 200, 48);
-        ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(840, 566, 22, 0, Math.PI * 2); ctx.fill();
-        // 身穿黑金高階制服的林默（站於光下）
-        drawDetailedCharacter(ctx, { x: 640, y: 600, scale: 1.48, facing: 1, coat: '#0f172a', scarf: '#ffd166', t });
-        // 昔日不可一世的陳科長低頭退向右側陰影角落
-        ctx.save(); ctx.globalAlpha = 0.62;
-        drawDetailedCharacter(ctx, { x: 1460, y: 830, scale: 1.38, facing: 1, coat: '#1e293b', glasses: true, t: t + 20 });
-        ctx.restore();
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(740, 556, 200, 42);
+        ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(840, 572, 20, 0, Math.PI * 2); ctx.fill();
       } else if (act === 1) {
-        // 第二幕（修正截圖2）：第一區恆溫別墅室內壁爐火光、真皮沙發抱布偶的小語、窗邊擦拭舊相框的母親
-        drawSkyGradient(ctx, [[0, '#120d0a'], [1, '#261a12']]);
-        ctx.fillStyle = '#1f1610'; ctx.fillRect(140, 120, 1640, 740);
-        if (textures.wood) { ctx.fillStyle = textures.wood; ctx.fillRect(140, 120, 1640, 740); }
-        // 左側大理石壁爐與旺盛橘紅火光
-        ctx.fillStyle = '#334155'; ctx.fillRect(220, 420, 280, 420);
-        drawRadialGlow(ctx, 360, 680, 20, 380, 'rgba(251, 146, 60, 0.58)');
-        const flk = Math.sin(t * 0.22) * 14;
-        ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(360, 730, 78 + flk, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(360, 748, 46 - flk * 0.4, 0, Math.PI * 2); ctx.fill();
-        // 中央真皮沙發與抱著舊布偶的小語
-        ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.roundRect(620, 620, 440, 220, 18); ctx.fill();
-        drawDetailedCharacter(ctx, { x: 760, y: 830, scale: 1.15, seated: true, coat: '#38bdf8', scarf: '#fef08a', prop: 'bear', t });
-        // 右側落地玻璃窗與轉身擦拭舊相框的母親、黑制服的你
-        ctx.fillStyle = '#0c192c'; ctx.fillRect(1260, 200, 420, 440);
-        drawCitySkyline(ctx, 640, '#09111e', '#1e293b', true, '#fde047');
-        drawDetailedCharacter(ctx, { x: 1360, y: 835, scale: 1.42, facing: 1, coat: '#6d597a', hair: '#64748b', prop: 'key_doc', t: t + 10 });
-        drawDetailedCharacter(ctx, { x: 1160, y: 835, scale: 1.48, facing: 1, coat: '#0f172a', scarf: '#ffd166', t: t + 18 });
-        ctx.fillStyle = '#291d14'; ctx.fillRect(0, 840, W, H - 840);
+        // 第二幕：冰冷走廊巡視監控牆（發光監視器矩陣 ＋ 地面巡視人物）
+        drawSkyGradient(ctx, [[0, '#060a12'], [1, '#111a2b']]);
+        ctx.fillStyle = '#0d1524'; ctx.fillRect(120, 120, 1680, 720);
+        if (textures.concrete) { ctx.fillStyle = textures.concrete; ctx.fillRect(120, 120, 1680, 720); }
+        for (let row = 0; row < 2; row++) {
+          for (let col = 0; col < 5; col++) {
+            const mx = 220 + col * 305;
+            const my = 180 + row * 190;
+            ctx.fillStyle = '#041218'; ctx.fillRect(mx, my, 255, 150);
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(mx, my, 255, 150);
+            const activeCol = ((Math.floor(t / 35) + row * 3 + col) % 4 === 0) ? 'rgba(255,209,102,0.22)' : 'rgba(16,185,129,0.16)';
+            ctx.fillStyle = activeCol; ctx.fillRect(mx + 10, my + 10, 235, 130);
+            ctx.fillStyle = 'rgba(226,232,240,0.35)';
+            ctx.fillRect(mx + 22, my + 112, 90, 6);
+          }
+        }
+        ctx.fillStyle = '#0a101c'; ctx.fillRect(0, 835, W, H - 835);
+        drawDetailedCharacter(ctx, { x: 960, y: 835, scale: 1.54, facing: 1, coat: '#0f172a', scarf: '#ffd166', t });
       } else {
         // 第三幕：監視塔頂層落地窗前雙手負後俯瞰數十塊監控螢幕
         drawSkyGradient(ctx, [[0, '#05080f'], [1, '#111827']]);
@@ -1121,7 +1118,8 @@
           ctx.fillStyle = '#022c22'; ctx.fillRect(sx, 160, 180, 110);
           ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3; ctx.strokeRect(sx, 160, 180, 110);
         }
-        drawDetailedCharacter(ctx, { x: 960, y: 845, scale: 1.6, coat: '#0f172a', scarf: '#ffd166', t });
+        drawParticles1080(ctx, t, 'snow', 85);
+        drawDetailedCharacter(ctx, { x: 960, y: 835, scale: 1.58, coat: '#0f172a', scarf: '#ffd166', t });
       }
     }
     // ---------------------------------------------------------------------
@@ -1161,9 +1159,9 @@
         drawSkyGradient(ctx, [[0, '#040914'], [1, '#16253b']]);
         ctx.fillStyle = '#0f172a';
         ctx.beginPath(); ctx.moveTo(220, 780); ctx.lineTo(1560, 780); ctx.lineTo(1700, 580); ctx.lineTo(340, 580); ctx.closePath(); ctx.fill();
-        drawDetailedCharacter(ctx, { x: 820, y: 580, scale: 1.35, coat: '#1c1917', scarf: '#fbbf24', glasses: true, t });
-        drawDetailedCharacter(ctx, { x: 960, y: 580, scale: 1.3, coat: '#6d597a', t: t + 10 });
-        drawDetailedCharacter(ctx, { x: 1080, y: 580, scale: 1.05, coat: '#38bdf8', t: t + 16 });
+        drawDetailedCharacter(ctx, { x: 820, y: 830, scale: 1.38, coat: '#1c1917', scarf: '#fbbf24', glasses: true, t });
+        drawDetailedCharacter(ctx, { x: 960, y: 830, scale: 1.34, coat: '#6d597a', t: t + 10 });
+        drawDetailedCharacter(ctx, { x: 1080, y: 830, scale: 1.12, coat: '#38bdf8', t: t + 16 });
         drawParticles1080(ctx, t, 'heavy_snow', 85);
       } else {
         drawSkyGradient(ctx, [[0, '#0284c7'], [1, '#fef08a']]);
@@ -1196,7 +1194,7 @@
         drawCitySkyline(ctx, 820, '#08101e', '#111b2e', true, '#00f5d4');
         ctx.fillStyle = '#022c22'; ctx.fillRect(560, 740, 800, 44);
         ctx.fillStyle = '#00f5d4'; ctx.fillRect(564, 744, 792, 36); // 99.9% 加密進度條
-        drawDetailedCharacter(ctx, { x: 960, y: 710, scale: 1.45, coat: '#0f172a', scarf: '#00f5d4', t });
+        drawDetailedCharacter(ctx, { x: 960, y: 825, scale: 1.48, coat: '#0f172a', scarf: '#00f5d4', t });
       }
     }
     // ---------------------------------------------------------------------
@@ -1238,7 +1236,7 @@
         ctx.fillStyle = '#3f2e21'; ctx.fillRect(420, 580, 1080, 260);
         ctx.fillStyle = '#f8fafc'; ctx.fillRect(680, 510, 240, 70); // 零冤案紀錄簿
         ctx.fillStyle = '#fee2e2'; ctx.fillRect(1020, 520, 220, 60); // 紅章流放調令
-        drawDetailedCharacter(ctx, { x: 960, y: 580, scale: 1.42, coat: '#2d4739', t });
+        drawDetailedCharacter(ctx, { x: 960, y: 835, scale: 1.46, coat: '#2d4739', t });
       } else if (act === 1) {
         drawSkyGradient(ctx, [[0, '#071324'], [1, '#1e3a5f']]);
         ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 780, W, H - 780);
@@ -1299,9 +1297,9 @@
     else if (exactKey === 'young_hawk') {
       if (act === 0) {
         drawSkyGradient(ctx, [[0, '#120f18'], [1, '#262033']]);
-        ctx.fillStyle = '#3f2e21'; ctx.fillRect(420, 580, 1080, 260);
-        ctx.fillStyle = '#f8fafc'; ctx.fillRect(820, 520, 280, 60); // 偽造認罪書
-        drawDetailedCharacter(ctx, { x: 960, y: 580, scale: 1.48, coat: '#1e293b', scarf: '#ffd700', prop: 'gold_pen', t });
+        drawDetailedCharacter(ctx, { x: 960, y: 835, scale: 1.50, coat: '#1e293b', scarf: '#ffd700', prop: 'gold_pen', t });
+        ctx.fillStyle = '#3f2e21'; ctx.fillRect(420, 590, 1080, 250);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(820, 558, 280, 32); // 偽造認罪書
       } else if (act === 1) {
         drawSkyGradient(ctx, [[0, '#0f172a'], [1, '#1e293b']]);
         ctx.fillStyle = '#334155'; ctx.fillRect(220, 160, 1480, 700); // 冷清幹部公寓
@@ -2635,12 +2633,40 @@
     };
   }
 
+  function resolveCaptionValue(val) {
+    if (!val) return '';
+    if (typeof val === 'string') return val;
+    return val.desc || val.text || val.narration || val.subtitle || '';
+  }
+
   if (typeof updateEndingCinemaUI === 'function') {
     const _origUpdateEndingUI = updateEndingCinemaUI;
     updateEndingCinemaUI = function() {
       _origUpdateEndingUI.apply(this, arguments);
       const subEl = document.getElementById('end-cinema-subtitle');
-      if (subEl) subEl.dataset.fullText = subEl.textContent || '';
+      if (subEl) {
+        let resolved = (subEl.dataset.fullText && subEl.dataset.fullText.trim())
+          ? subEl.dataset.fullText
+          : (subEl.textContent || '');
+        if (!resolved.trim() && state && state.endingAnim) {
+          const exactKey = (typeof getExact18RouteKey === 'function')
+            ? getExact18RouteKey(state.endingAnim.exactRouteKey || state.endingAnim.key)
+            : (state.endingAnim.key || 'winter_survivor');
+          const actIdx = state.endingAnim.act || 0;
+          const cfg = (typeof ENDINGS_V630 !== 'undefined' && (ENDINGS_V630[exactKey] || ENDINGS_V630[state.endingAnim.key])) || null;
+          if (cfg && Array.isArray(cfg.captions)) {
+            resolved = resolveCaptionValue(cfg.captions[actIdx] ?? cfg.captions[0]);
+          }
+        }
+        // 停止舊版 04 的 setInterval 打字機避免互相搶寫清空
+        if (typeof subEl.onclick === 'function' && subEl.classList.contains('typewriter-cursor')) {
+          try { subEl.onclick(); } catch (e) {}
+        }
+        subEl.dataset.fullText = resolved;
+        subEl.style.color = '#fffbeb';
+        _twState.ending.lastText = '';
+        _twState.ending.index = 0;
+      }
       if (state && state.endingAnim) state.endingAnim._blackFlashFrames = 9;
       if (typeof playShutterClickSound === 'function') playShutterClickSound();
     };
@@ -2803,7 +2829,7 @@
         'silent_watchman'
       ];
 
-      if (act < 3 && HIGH_RISK_KEYS.includes(exactKey)) {
+      if (false && act < 3 && HIGH_RISK_KEYS.includes(exactKey)) {
         const devModal = document.getElementById('modal-dev');
         const isPaused = (devModal && !devModal.classList.contains('hidden')) || state.devTimeScale === 0;
         if (!isPaused) {

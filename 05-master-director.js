@@ -344,6 +344,71 @@
     }
   };
 
+  // v12.17：還原舊版經典高細節劇情描寫與角色後續卡片（避免被精簡短句覆蓋）
+  if (ROUTE_OVERRIDES_18.tribunal_liquidation) {
+    ROUTE_OVERRIDES_18.tribunal_liquidation.cinema.captions = [
+      '起義軍衝進監視塔檔案室，從保險櫃裡翻出數張蓋著你個人印鑑的通緝逮捕令，起義指揮官臉上的笑容瞬間凝固。',
+      '曾經與你並肩作戰的工人糾察隊沉默地替你戴上手銬，昔日你親手送進黑獄的同志家屬，在雪地兩旁冷冷注視著你走過廣場。',
+      '窗外傳來慶祝自由的鐘聲與歡呼，而你被關進地下單人牢房；隔壁牢房的陳處長隔著鐵門發出一陣刺耳冷笑：「看吧，無論哪一邊，都不會接納一個雙面叛徒。」',
+      'END I-B // 自由降臨了這座城市，卻唯獨不屬於雙手沾血的背叛者。'
+    ];
+    ROUTE_OVERRIDES_18.tribunal_liquidation.report.body =
+      '你確實替起義軍打開了城門，卻在黎明到來前倒在了自己親手簽發的逮捕令存根面前。臨時革命軍事法庭公開宣讀了你的雙重背叛罪狀——沒有人能一邊出賣同志換取賞金，一邊以解放者自居。';
+    ROUTE_OVERRIDES_18.tribunal_liquidation.report.epilogueNotes = [
+      { tag: '⛓️ 林默（#NA-404-771）', text: '被臨時革命法庭以「雙重背叛罪」判處二十年監禁，關押在原內務部地下拘留所，高牆外的自由鐘聲成了你餘生最刺耳的回響。' },
+      { tag: '🧥 陳處長（內務部第三處）', text: '在隔壁牢房裡得知你也被起義軍關進大牢後，隔著鐵門發出一陣刺耳的冷笑：「看吧，無論哪一邊，都不會接納一個兩面三刀的雙面叛徒。」' },
+      { tag: '🚛 老周（電信局維修工）', text: '在法庭旁聽席上摘下帽子深深看了你一眼，最終沒有替你求情——他比誰都清楚那些被你親手送走年輕聯絡員的名字。' },
+      { tag: '🏠 母親與妹妹小語', text: '臨時自治委員會並未株連家屬，仍依人道原則發放了基礎醫療配給，但母親每每提起你親手出賣同志的往事，總是長嘆一聲陷入沉默。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '你的簽章連同那幾份逮捕令存根被陳列在「轉型正義警示展廳」裡，提醒著後人不要在黑暗中變成自己最痛恨的怪物。' }
+    ];
+  }
+  if (ROUTE_OVERRIDES_18.family_perished_mom) {
+    ROUTE_OVERRIDES_18.family_perished_mom.cinema.captions = [
+      '長期缺煤斷暖讓國宅 404B 室溫驟降，母親把僅有的厚毛毯與最後一塊無煙煤全留給小語，自己在寒夜縫補時停止了呼吸，手裡還握著縫了一半的防寒手套。',
+      '你強忍悲痛將母親安葬在城西雪塚，鄰居王大姐含淚將嚇壞的小語摟進懷裡，你把母親枕邊未織完的紅毛線圍巾緊緊圍在小語脖子上。',
+      '為了賺取送小語去南方療養的最後一筆路費，你白天戴上冷酷面具準時回到 404 號工位機械蓋章，深夜守在爐火旁替小語一口口熬藥。',
+      'END II-B // 母親用生命護住了小語，而你成了小語在這座冰冷城市裡唯一的依靠。'
+    ];
+    ROUTE_OVERRIDES_18.family_perished_mom.report.epilogueNotes = [
+      { tag: '🕯️ 母親的針線籃', text: '母親在彌留前仍替小語縫好了左手的防寒毛線手套，右手的毛線針就靜靜擱在結霜的木桌上。' },
+      { tag: '👧 妹妹小語與王大姐', text: '鄰居王大姐在 402B 騰出暖和的床位照顧失去母親的小語，小語每天傍晚都會趴在樓梯口等你下班。' },
+      { tag: '👤 林默的餘生', text: '你拒絕了所有反抗軍的聯絡，每天準時走進監視塔領取薪水，只為了給小語存夠去南方療養院的車票。' },
+      { tag: '📰 《晨星報》舊同仁', text: '地下印刷所的夥伴曾悄悄送來一筆撫卹金，卻被你原封不動退回，附言只有四個字：「別連累她。」' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查零失誤率成為了全塔第一，內務部為你頒發了「模範忠誠獎章」，而你把它隨手鎖進了最底層抽屜。' }
+    ];
+  }
+  if (ROUTE_OVERRIDES_18.family_perished_sis) {
+    ROUTE_OVERRIDES_18.family_perished_sis.cinema.captions = [
+      '床頭櫃上倒放著已經噴不出半點藥霧的空玻璃瓶，寒潮夜裡小語氣喘急性發作，抱著舊布偶在被窩裡輕聲說完最後一句「哥哥冷」，漸漸沒了聲息。',
+      '你攥著剛領到微薄薪水換來的半價藥券衝回家門，推開門卻只看見母親守在床沿、緊抱舊布偶與塗鴉本一夜白頭的背影。',
+      '你沒有逃跑也沒有哭喊，只是披上黑色大衣準時回到終端機前按部就班地蓋章，胸前的模範忠誠獎章在冷綠螢幕光下泛著寒意。',
+      'END II-C // 沒有了小語的笑聲，404B 的冬天再也沒有真正結束過。'
+    ];
+    ROUTE_OVERRIDES_18.family_perished_sis.report.epilogueNotes = [
+      { tag: '🧸 床頭的舊布偶', text: '小語走得很安詳，懷裡緊緊抱著那隻補丁縫了又縫的舊布偶，窗台上還擺著她用空藥瓶插的紙花。' },
+      { tag: '👵 母親的守望', text: '母親一夜之間白了雙鬢，每天傍晚仍會習慣性地在床頭放一杯溫水，對著空蕩蕩的床鋪低聲哼著搖籃曲。' },
+      { tag: '👤 林默的餘生', text: '你成了全塔最沉默的審查員，再也沒有放行過任何一則求救訊息，也沒有再看過窗外的雪景一眼。' },
+      { tag: '✉️ 鄰居王大姐', text: '王大姐每天都會端來熱粥陪母親說話，生怕這位失去小女兒的老人也跟著垮下去。' },
+      { tag: '🖥️ 中央監視塔 404 號工位', text: '你的審查零失誤率成為了全塔第一，內務部為你頒發了「模範忠誠獎章」，而你把它隨手丟進了鍋爐房的灰燼裡。' }
+    ];
+  }
+  if (ROUTE_OVERRIDES_18.rebellion_bloodless) {
+    ROUTE_OVERRIDES_18.rebellion_bloodless.cinema.captions = [
+      '高達 14 道起義火種提前串聯了全城駐軍與工人，當全頻段解密廣播響起時，監視塔守衛主動放下武器打開了大門。',
+      '沒有響起一聲槍響，老周帶著工人糾察隊和平接管了中央廣場與內務部檔案金庫，士兵與市民圍坐篝火交換熱茶，舉著《晨星報》在黎明中相擁而泣。',
+      '積雪融化的清晨，國宅門前灑滿暖陽，臨時自治委員會送來了革命撫卹金與足量藥劑，頭版大字印著《零流血的黎明》，小語終於在陽光下自由奔跑。',
+      'END III-B // 你用七天的良知與克制，替整座城市守住了最珍貴的和平黎明。'
+    ];
+  }
+  if (ROUTE_OVERRIDES_18.rebellion_redemption) {
+    ROUTE_OVERRIDES_18.rebellion_redemption.report.epilogueNotes = [
+      { tag: '🔧 基層電網維修員林默', text: '因過往抓捕同夥的血債，你主動辭去一切公職，背著工具箱走遍十二個行政區修復被戰火損毀的供暖與通訊線路，用餘生償還虧欠。' },
+      { tag: '⚡ 焦黑的 404 主電閘', text: '那雙被高壓電弧灼傷的掌心，成為你洗刷過往罪責、換取工人糾察隊寬恕的最直接證明。' },
+      { tag: '🌱 高牆遺址的新芽', text: '春日融雪後，你與家人在昔日隔離牆的廢墟上種下第一排白樺樹苗，靜靜守護這座重生的城市。' },
+      { tag: '🏠 國宅 404B 的新窗', text: '母親與小語親手替你包紮燙傷的雙手，窗外不再有探照燈光束，只有溫暖的春日陽光。' }
+    ];
+  }
+
   Object.keys(ROUTE_OVERRIDES_18).forEach((k) => {
     const cfg = ROUTE_OVERRIDES_18[k];
     if (typeof FINAL_EVE_PRESETS !== 'undefined') {
@@ -1113,7 +1178,12 @@
         titleEl.style.color = ov.accent;
       }
       if (subEl) {
-        subEl.textContent = ov.cinema.captions[act] || ov.cinema.captions[0];
+        const rawCap = ov.cinema.captions[act] ?? ov.cinema.captions[0];
+        const capText = (typeof rawCap === 'string')
+          ? rawCap
+          : (rawCap && (rawCap.desc || rawCap.text || rawCap.narration || rawCap.subtitle)) || '';
+        subEl.dataset.fullText = capText;
+        subEl.textContent = capText;
         subEl.style.color = '#fffbeb';
       }
       if (nextBtn) nextBtn.textContent = act >= maxAct ? '📜 查看終局檔案' : '下一幕 ▶';
