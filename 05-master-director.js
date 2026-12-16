@@ -826,6 +826,9 @@
     }
     const sig = (state.stats && state.stats.rebelSignalsSent) || 0;
     const mistakes = (state.stats && state.stats.mistakeCount) || 0;
+    if (sig >= E.rebellionMinSignals && typeof checkTwinStarsTrueEndingEligible === 'function' && checkTwinStarsTrueEndingEligible()) {
+      return 'twin_stars_dawn';
+    }
     if (state.harmony >= 88 && sig >= 12 && mistakes <= 3 && !state._boughtRebelSignalNight && (state.arrestedRebelCount || 0) === 0) {
       return 'double_agent_ghost';
     }
@@ -841,12 +844,9 @@
       } else {
         state._rebellionSubBranch = 'standard';
       }
-      if (typeof checkTwinStarsTrueEndingEligible === 'function' && checkTwinStarsTrueEndingEligible()) {
-        return 'twin_stars_dawn';
-      }
       return 'rebellion_victory';
     }
-    if (state.harmony >= E.loyalMinHarmony && state.totalBribesTaken === 0 && sig === 0) {
+    if (state.harmony >= (E.loyalMinHarmony || 82) && state.totalBribesTaken === 0 && sig <= 1) {
       return (state.totalArrestedAllDays || 0) >= 5 ? 'young_hawk' : 'loyal_director';
     }
     if ((state.totalArrestedAllDays || 0) === 0 && state.moralAllowedCount >= E.silentMinMoralAllowed &&

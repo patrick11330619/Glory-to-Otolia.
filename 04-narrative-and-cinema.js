@@ -2345,7 +2345,80 @@ renderNightWindowCanvas = function() {
     updateDeskProps();
   }
 
-  function setInnerMonologue(text) {
+    window.setInnerMonologue = setInnerMonologue;
+
+  function buildPacketRealtimeMonologue(pkt, inspected = false) {
+    if (!pkt) {
+      if (state.motherDead && !state.xiaoyuDead) {
+        return '「母親不在了……我必須守好這座終端，不能讓小語再受一點寒。」';
+      }
+      if (state.xiaoyuDead && !state.motherDead) {
+        return '「終端螢幕的冷光映在玻璃上……現在我只剩母親一個親人了。」';
+      }
+      return state.day === 1
+        ? '「腳鐐扣環已通電鎖定……只要撐過這七天，就能替小語買到足夠的藥。」'
+        : `「第 ${state.day} 天的班次進行中。點擊任何封包可預判風險，別讓錯誤毀掉這個家。」`;
+    }
+
+    const author = pkt.author || '';
+    const text = pkt.text || '';
+    const momDead = Boolean(state.motherDead);
+    const sisDead = Boolean(state.xiaoyuDead);
+
+    if (/王秀蘭|王大姐|402B/.test(author)) {
+      return momDead
+        ? '「是隔壁 402B 的王大姐……母親走後每天都是她端小米粥來照看小語。」'
+        : '「402B 的王大姐平時沒少幫母親照看小語……這封求藥私信一旦放行就會扣和諧度。」';
+    }
+    if (/周國棟|老周/.test(author)) {
+      return '「老周是父親當年電信局的老同事……他的維修通報裡往往藏著地下聯絡網的線索。」';
+    }
+    if (/陳科長|陳振華|特別督察/.test(author)) {
+      return '「內務部第三處的高官訓示……系統明令高官禁刪，千萬別在長官眼皮底下硬碰硬。」';
+    }
+    if (/沈默舟|晨星報|灰鴿|蘇菲/.test(author + text)) {
+      return '「《晨星報》……父親當年也是因為校對這份報紙被帶走的。這條線索牽動著整座城的火種。」';
+    }
+    if (/刀疤劉|劉黑虎/.test(author)) {
+      return sisDead
+        ? '「就是這群倒賣兒童氣喘藥的黑心販子！絕不能輕饒他——按 [3] 簽發逮捕！」'
+        : '「竟敢囤積倒賣兒童氣喘藥特批券！小語每次發作都差點窒息……立刻取證逮捕他！」';
+    }
+
+    if (pkt.type === 'impostor') {
+      return inspected
+        ? '「果然是偽造的數位簽章！路由來自黑市貧民窟——別塗銷，直接按 [3] 簽發逮捕賺高額賞金！」'
+        : '「這份高官密令的簽章格式有點怪……高官禁刪，先按 [1] 核查卷宗確認 IP 來源！」';
+    }
+    if (pkt.type === 'wanted_criminal') {
+      return inspected
+        ? '「通緝檔案完全吻合！按 [3] 簽發逮捕既能拉高和諧度，又能拿到最高一檔賞金。」'
+        : '「系統標記了高危通緝特徵……先按 [1] 核查身份檔案，確認無誤後立刻簽發逮捕。」';
+    }
+    if (pkt.type === 'hex_trap') {
+      return inspected
+        ? '「底層 HEX 十六進位區段藏著加密情報！放行會傳遞火種但扣和諧，塗銷則能領取績效賞金。」'
+        : '「封包體積異常偏大，似乎夾帶了底層 HEX 編碼……要不要花 10 算力按 [1] 透視看看？」';
+    }
+    if (pkt.type === 'moral_dilemma') {
+      return '「又是一則無辜市民的求救私信……直接放過會扣減和諧度，塗銷雖有賞金卻會讓良心不安。」';
+    }
+    if (pkt.type === 'rewriteable') {
+      return '「只是底層百姓的灰色牢騷，沒踩今日禁詞——直接放過沒事，也能按 [2] 改寫成讚美詩或暗碼。」';
+    }
+    if (pkt.type === 'violation') {
+      return '「字裡行間踩中了《真理報》今日禁詞！放過去必定遭督察室開罰單，必須按 [4] 塗銷或改寫。」';
+    }
+    if (pkt.type === 'recurring_npc') {
+      return '「這是持續追蹤中的關鍵人物通訊，放行或處置都將影響後續幾天的命運走向。」';
+    }
+
+    return inspected
+      ? '「卷宗核查清白無誤，還多領了一筆政審津貼——直接按 [Enter] 快速放行吧。」'
+      : '「內容合規、簽章正常的安全通報。按 [Enter] 主動快速放行比放著飄過多拿雙倍薪水。」';
+  }
+  window.buildPacketRealtimeMonologue = buildPacketRealtimeMonologue;
+function setInnerMonologue(text) {
     const el = document.getElementById('inner-monologue-bar');
     if (!el) return;
     el.style.opacity = '0.25';
@@ -2411,14 +2484,15 @@ renderNightWindowCanvas = function() {
     };
   }
 
-  // 竄改通稿的心理獨白
+  // 竄改通稿的心理獨白（修正雙參數簽名 pkt, mode，並尊重單親線家屬狀態）
   if (typeof executeRewriteWithMode === 'function') {
     const _v580OrigRewrite = executeRewriteWithMode;
-    executeRewriteWithMode = function(mode) {
-      _v580OrigRewrite(mode);
+    executeRewriteWithMode = function(pkt, mode) {
+      _v580OrigRewrite.apply(this, arguments);
       if (mode === 'loyal') {
-        setInnerMonologue('「我把他的血淚改寫成了讚美詩……對不起，但我妹妹需要那瓶噴霧。」');
-      } else {
+        const familyRef = state.xiaoyuDead ? '這個冷清的家需要煤塊' : '妹妹還需要那瓶噴霧';
+        setInnerMonologue(`「我把他的實話改寫成了樣板讚美詩……對不起，但${familyRef}。」`);
+      } else if (mode === 'covert') {
         setInnerMonologue('「在官方通稿的字縫裡埋下暗號……但願接頭人能看懂。」');
       }
     };
@@ -2754,6 +2828,8 @@ renderNightWindowCanvas = function() {
     const v = ensureV590State();
     const alreadyDone = v.bedtimeDoneDay === state.day;
 
+    box.style.display = 'none';
+    return;
     box.innerHTML = `
       <div style="font-size:0.76rem; font-weight:bold; color:#ffd166;">🕯️ 熄燈前的最後十分鐘（每晚免費互動 1 次）</div>
       <div style="font-size:0.7rem; opacity:0.85; margin-top:2px;">${alreadyDone ? '✓ 今晚已陪過家人，準備迎接明日執勤。' : '在冷清的 404B 室裡，你決定把睡前僅剩的精力花在：'}</div>
@@ -5300,11 +5376,13 @@ renderNightWindowCanvas = function() {
         state.combo = 1.0;
         state.moralAllowedCount++;
         state.yesterdayReport.moralAllowed = true;
-        if (!Array.isArray(state.dailyAuditPenalties)) state.dailyAuditPenalties = [];
-        state.dailyAuditPenalties.push({
-          reason: `違規放行民生／預警封包（${pkt.author}）即時扣薪`,
-          amount: wageDeduction
-        });
+        if (isFastAllowed) {
+          if (!Array.isArray(state.dailyAuditPenalties)) state.dailyAuditPenalties = [];
+          state.dailyAuditPenalties.push({
+            reason: `主動違規放行民生／預警封包（${pkt.author}）即時扣薪`,
+            amount: wageDeduction
+          });
+        }
 
         if (pkt.moralId === 'black_market_inhaler') {
           state.medsDiscountActive = true;
@@ -5404,13 +5482,7 @@ renderNightWindowCanvas = function() {
       text: '【督導提示】404 號工位注意：在這個零下二十度的冬天，廉價的同情心換不來第一區的暖氣與進口藥。',
       dossier: { name: '陳志遠', idCode: 'MIN-INT-0301', occupation: '內務部第三處特別審查組科長', status: '高階內部指令', note: '嚴禁塗銷或攔截長官內部訓示。' }
     },
-    {
-      type: 'safe',
-      author: '國宅 404B 兒童終端測試',
-      channel: '[社區教育內網]',
-      text: '【語音轉文字測試】林小語同學今日完成冬季防寒常識測驗（得分 96 分），系統自動發送家長回執。',
-      dossier: { name: '林小語', idCode: 'FAM-404B-02', occupation: '國宅 404B 住戶（審查員親屬）', status: '合規教育回執', note: '系統自動生成之學業回執。' }
-    },
+
     {
       type: 'rewriteable',
       author: '第一區供暖站值班員',
@@ -6790,6 +6862,12 @@ renderNightWindowCanvas = function() {
   // 六、深夜國宅 404B 暖爐陪伴互動 & 班中緊急危機
   // -----------------------------------------------------------------------
   function getNightHearthDialogue(dayNum) {
+    if (state.motherDead && !state.xiaoyuDead) {
+      return '煤爐裡跳動著微弱的橘紅火光，小語緊緊裹著母親未織完的紅毛線圍巾靠在你肩頭，小聲問：「哥哥，明天你還會準時回家嗎？」';
+    }
+    if (state.xiaoyuDead && !state.motherDead) {
+      return '一夜白髮的母親抱著小語那隻褪色的絨毛小熊枯坐在窗前，爐火明明燒得很旺，整間 404B 卻冷得像一座冰窖。';
+    }
     const sisHp = state.family ? state.family.sisHealth : 70;
     const foodHp = state.family ? state.family.foodLevel : 70;
     if (dayNum === 1) {
@@ -7024,7 +7102,13 @@ renderNightWindowCanvas = function() {
     const sigOk = ((state.stats && state.stats.rebelSignalsSent) || 0) >= 10;
     const zeroInnocentArrest = (state.arrestedRebelCount || 0) === 0;
     const familyHealthy = state.family && state.family.momHealth >= 70 && state.family.sisHealth >= 70;
-    return unlockedEnds.length >= 3 && fourArcsGood && sigOk && zeroInnocentArrest && familyHealthy;
+    const arcsCount = [
+      (arcs.violinist === 'done_good' || arcs.violinist === 'stage2_saved' || arcs.violinist === 'saved'),
+      (arcs.miner === 'done_good' || arcs.miner === 'stage2_saved' || arcs.miner === 'saved'),
+      (arcs.whistleblower === 'done_good' || arcs.whistleblower === 'stage2_saved' || arcs.whistleblower === 'saved'),
+      ((state._laoZhouHelped || 0) >= 2 || (arcs.zhouNet || 0) >= 2)
+    ].filter(Boolean).length;
+    return unlockedEnds.length >= 2 && arcsCount >= 3 && sigOk && zeroInnocentArrest && familyHealthy;
   }
 
   if (typeof enterFinalVerdictStage === 'function') {
@@ -7534,6 +7618,59 @@ renderNightWindowCanvas = function() {
       unlockAllDossiersManual(false);
       if (typeof enterDevNightBeforeEnding === 'function') {
         enterDevNightBeforeEnding('twin_stars_dawn');
+      }
+    } else if (t.closest('#btn-dev-full-ink-clean')) {
+      state.ink = state.maxInk || 100;
+      state.dailyAuditPenalties = [];
+      if (state.stats) state.stats.mistakeCount = 0;
+      if (typeof updateDashboardUI === 'function') updateDashboardUI();
+      if (typeof showToast === 'function') showToast('⚡ 已回滿 100% 終端算力，並清空今日違規罰單與失誤紀錄！');
+    } else if (t.closest('#btn-dev-family-both')) {
+      state.motherDead = false;
+      state.xiaoyuDead = false;
+      state.family.momHealth = 85;
+      state.family.sisHealth = 85;
+      state.family.foodLevel = 85;
+      if (typeof updateDashboardUI === 'function') updateDashboardUI();
+      if (typeof showToast === 'function') showToast('🏠 已切換為【雙親健在狀態】（母 85% / 妹 85% / 營養 85%）');
+    } else if (t.closest('#btn-dev-family-nomom')) {
+      state.motherDead = true;
+      state.xiaoyuDead = false;
+      state.family.momHealth = 0;
+      state.family.sisHealth = Math.max(60, state.family.sisHealth || 65);
+      if (typeof updateDashboardUI === 'function') updateDashboardUI();
+      if (typeof showToast === 'function') showToast('🕯️ 已切換為【單親線・喪母獨撫小語】狀態！', 'warn');
+    } else if (t.closest('#btn-dev-family-nosis')) {
+      state.motherDead = false;
+      state.xiaoyuDead = true;
+      state.family.momHealth = Math.max(60, state.family.momHealth || 65);
+      state.family.sisHealth = 0;
+      if (typeof updateDashboardUI === 'function') updateDashboardUI();
+      if (typeof showToast === 'function') showToast('🧸 已切換為【單親線・喪妹伴母】狀態！', 'warn');
+    } else if (t.closest('#btn-dev-unlock-all-18')) {
+      const allKeys = [
+        'harmony_zero', 'tribunal_liquidation', 'family_perished', 'family_perished_mom', 'family_perished_sis',
+        'rebellion_victory', 'rebellion_bloodless', 'rebellion_redemption', 'loyal_director', 'young_hawk',
+        'winter_survivor', 'southern_post', 'border_ferryman', 'black_gold_tycoon', 'double_agent_ghost',
+        'truth_martyr', 'silent_watchman', 'twin_stars_dawn'
+      ];
+      state.unlockedEndings = Array.from(new Set([...(state.unlockedEndings || []), ...allKeys]));
+      try { localStorage.setItem('neo_autoria_unlocked_endings_v1', JSON.stringify(state.unlockedEndings)); } catch (err) {}
+      if (typeof updateArchiveBadges === 'function') updateArchiveBadges();
+      if (typeof showToast === 'function') showToast('🏆 已一鍵解鎖全 18 種終局圖鑑！');
+    } else if (t.closest('[data-dev-spawn-type]')) {
+      const btn = t.closest('[data-dev-spawn-type]');
+      const wantType = btn.getAttribute('data-dev-spawn-type');
+      const devModal = document.getElementById('modal-dev');
+      if (devModal) devModal.classList.add('hidden');
+      if (!state.isShiftRunning && typeof startShift === 'function') {
+        startShift(state.day || 1, false);
+      }
+      const candidates = (typeof PACKET_POOL !== 'undefined' ? PACKET_POOL : []).filter(p => p.type === wantType);
+      const pick = candidates.length > 0 ? candidates[Math.floor(Math.random() * candidates.length)] : null;
+      if (pick && typeof spawnPacket === 'function') {
+        spawnPacket(pick);
+        if (typeof showToast === 'function') showToast(`📨 已即時投放【${wantType}】測試封包，點擊它可查看藍字實時反饋！`);
       }
     }
   });

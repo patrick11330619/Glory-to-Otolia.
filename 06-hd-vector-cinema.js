@@ -2515,3 +2515,66 @@
     };
   }
 })();
+
+
+  // =========================================================================
+  // v12.13 階梯式生活房租曲線（前期好上手、中後期隨寒潮與戒嚴增加經濟張力）
+  // =========================================================================
+  if (typeof updateNightShopUI === 'function' && typeof GAME_CONFIG !== 'undefined') {
+    const _v1213OrigNightShop = updateNightShopUI;
+    updateNightShopUI = function() {
+      const d = (typeof state !== 'undefined' && state.day) ? state.day : 1;
+      GAME_CONFIG.dailyRent = d <= 2 ? 35 : (d <= 4 ? 42 : 48);
+      return _v1213OrigNightShop.apply(this, arguments);
+    };
+  }
+
+
+  // =========================================================================
+  // v12.14 視窗藍字（#inner-monologue-bar）封包實時心聲反饋系統
+  // =========================================================================
+  let _v1214LastSelectedUid = null;
+
+  function syncMonologueWithCurrentPacket(inspected = false) {
+    if (typeof window.setInnerMonologue !== 'function' || typeof window.buildPacketRealtimeMonologue !== 'function') return;
+    const pkt = (typeof getSelectedPacket === 'function') ? getSelectedPacket() : null;
+    window.setInnerMonologue(window.buildPacketRealtimeMonologue(pkt, inspected));
+  }
+
+  if (typeof selectPacket === 'function') {
+    const _v1214OrigSelect = selectPacket;
+    selectPacket = function(uid) {
+      const res = _v1214OrigSelect.apply(this, arguments);
+      if (uid !== _v1214LastSelectedUid) {
+        _v1214LastSelectedUid = uid;
+        const pkt = (typeof getSelectedPacket === 'function') ? getSelectedPacket() : null;
+        syncMonologueWithCurrentPacket(Boolean(pkt && pkt.deepInspected));
+      }
+      return res;
+    };
+  }
+
+  if (typeof handleInspectAction === 'function') {
+    const _v1214OrigInspect = handleInspectAction;
+    handleInspectAction = function() {
+      const res = _v1214OrigInspect.apply(this, arguments);
+      syncMonologueWithCurrentPacket(true);
+      return res;
+    };
+  }
+
+  if (typeof removePacket === 'function') {
+    const _v1214OrigRemove = removePacket;
+    removePacket = function(uid) {
+      const wasSelected = (_v1214LastSelectedUid === uid);
+      const res = _v1214OrigRemove.apply(this, arguments);
+      if (wasSelected) {
+        _v1214LastSelectedUid = null;
+        setTimeout(() => {
+          const nextPkt = (typeof getSelectedPacket === 'function') ? getSelectedPacket() : null;
+          syncMonologueWithCurrentPacket(Boolean(nextPkt && nextPkt.deepInspected));
+        }, 60);
+      }
+      return res;
+    };
+  }

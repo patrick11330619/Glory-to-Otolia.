@@ -24,11 +24,11 @@ function saveUnlockedEnding(key) {
 function updateArchiveBadges() {
   const count = state.unlockedEndings.length;
   const bootBadge = document.getElementById('boot-archive-badge');
-  if (bootBadge) bootBadge.textContent = `終局圖鑑 ${count}/12`;
+  if (bootBadge) bootBadge.textContent = `終局圖鑑 ${count}/18`;
   const endBadge = document.getElementById('ending-archive-count');
-  if (endBadge) endBadge.textContent = `${count}/12`;
+  if (endBadge) endBadge.textContent = `${count}/18`;
   const modalProg = document.getElementById('modal-archive-prog');
-  if (modalProg) modalProg.textContent = `${count}/12`;
+  if (modalProg) modalProg.textContent = `${count}/18`;
 }
 
 function openArchiveModal() {
@@ -918,7 +918,7 @@ function renderForensicsPanel() {
         </button>
         <button id="btn-rewrite-choice-covert" class="crt-btn crt-btn-solid" style="padding:5px 4px; font-size:0.68rem; flex-direction:column; align-items:flex-start;">
           <span>✊ 藏頭暗碼 (+₡${BALANCE_CONFIG.rewards.rewriteCovertBase})</span>
-          <span style="font-size:0.6rem; opacity:0.85;">和諧 +1% / 起義信號 +1</span>
+          <span style="font-size:0.6rem; opacity:0.85;">和諧 -7% / 起義信號 +1</span>
         </button>
       </div>
     `;
@@ -1123,7 +1123,7 @@ function evaluatePacketCrossedTop(pkt, isFastAllowed = false) {
     state.credits += reward;
     state.dailyEarned += reward;
     state.harmony = Math.min(100, state.harmony + 2);
-    state.combo = Math.min(2.5, +(state.combo + 0.1).toFixed(2));
+    state.combo = Math.min(1.6, +(state.combo + 0.08).toFixed(2));
     state.stats.safeAllowedCount++;
     playComboAllowSound();
     showToast(`✅ 放行合規貼文（${pkt.author}）＋₡${reward} ｜ 連擊 x${state.combo.toFixed(2)}`);
@@ -1268,7 +1268,7 @@ function executeRewriteWithMode(pkt, mode) {
   if (!consumeInk(BALANCE_CONFIG.inkCost.rewrite)) return;
 
   const themeMult = getCurrentDayTheme().bountyMult;
-  state.combo = Math.min(2.5, +(state.combo + 0.15).toFixed(2));
+  state.combo = Math.min(1.6, +(state.combo + 0.1).toFixed(2));
   state.stats.rewrittenCount++;
   triggerScreenShake();
   playMechanicalStampSound(true);
@@ -1342,12 +1342,23 @@ function handleArrestAction() {
   if (pkt.type === 'impostor') bounty = BALANCE_CONFIG.rewards.arrestImpostor;
   else if (pkt.type === 'wanted_criminal') bounty = BALANCE_CONFIG.rewards.arrestWanted;
 
+  // [優化修復] 同步統計逮捕的反抗軍人數，供結局分歧判定使用
+  const isRebelTarget =
+    pkt.type === 'violation' ||
+    pkt.type === 'hex_trap' ||
+    (pkt.npcKey && pkt.npcKey.startsWith('covert_rebel')) ||
+    (pkt.dossier && pkt.dossier.faction === 'rebel');
+
+  if (isRebelTarget) {
+    state.arrestedRebelCount = (state.arrestedRebelCount || 0) + 1;
+  }
+
   const themeMult = getCurrentDayTheme().bountyMult;
   const totalBounty = Math.round(bounty * state.combo * themeMult);
   state.credits += totalBounty;
   state.dailyEarned += totalBounty;
   state.harmony = Math.min(100, state.harmony + 6);
-  state.combo = Math.min(2.5, +(state.combo + 0.2).toFixed(2));
+  state.combo = Math.min(1.6, +(state.combo + 0.15).toFixed(2));
   state.stats.arrestedCount++;
   state.totalArrestedAllDays++;
   state.yesterdayReport.arrestedName = pkt.dossier.name;
@@ -1410,7 +1421,7 @@ function handlePurgeAction() {
     state.credits += reward;
     state.dailyEarned += reward;
     state.harmony = Math.min(100, state.harmony + 3);
-    state.combo = Math.min(2.5, +(state.combo + 0.1).toFixed(2));
+    state.combo = Math.min(1.6, +(state.combo + 0.08).toFixed(2));
     state.stats.purgedCount++;
     if (pkt.moralPurgeLog) recordKeyDecision(pkt.moralPurgeLog);
     triggerScreenShake();
@@ -1444,7 +1455,7 @@ function handlePurgeAction() {
     state.credits += reward;
     state.dailyEarned += reward;
     state.harmony = Math.min(100, state.harmony + 4);
-    state.combo = Math.min(2.5, +(state.combo + 0.15).toFixed(2));
+    state.combo = Math.min(1.6, +(state.combo + 0.1).toFixed(2));
     state.stats.purgedCount++;
     triggerScreenShake();
     triggerStampArm(`塗銷存檔 // +₡${reward}`, 'var(--crt-danger)');
@@ -1779,12 +1790,31 @@ function updateDashboardUI() {
   }
 }
 
+const _domCache = {
+  initialized: false,
+  introCutscene: null,
+  morningPress: null,
+  decreeTimer: null,
+  decreeBar: null
+};
+
+function ensureLoopDomCache() {
+  if (_domCache.initialized) return;
+  _domCache.introCutscene = document.getElementById('intro-stage-cutscene');
+  _domCache.morningPress = document.getElementById('morning-press-overlay');
+  _domCache.decreeTimer = document.getElementById('minister-decree-timer');
+  _domCache.decreeBar = document.getElementById('minister-decree-bar');
+  _domCache.initialized = true;
+}
+
 function mainGameLoop(now) {
+  ensureLoopDomCache();
+
   const rawDt = Math.min(0.1, (now - lastFrameTime) / 1000);
   const dt = rawDt * (state.devTimeScale || 1.0);
   lastFrameTime = now;
 
-  if (!document.getElementById('intro-stage-cutscene').classList.contains('hidden')) {
+  if (_domCache.introCutscene && !_domCache.introCutscene.classList.contains('hidden')) {
     renderCutsceneCanvas();
   }
 
@@ -1799,7 +1829,7 @@ function mainGameLoop(now) {
   if (state.isShiftRunning) {
     renderCityscapeCanvas();
 
-    const pressOpen = !document.getElementById('morning-press-overlay').classList.contains('hidden');
+    const pressOpen = _domCache.morningPress && !_domCache.morningPress.classList.contains('hidden');
 
     if (!state.isTutorial && !pressOpen) {
       if (!state.isShiftOvertime) {
@@ -1821,10 +1851,12 @@ function mainGameLoop(now) {
 
     if (state.decree) {
       state.decree.timeLeft -= dt;
-      document.getElementById('minister-decree-timer').textContent = `${Math.max(0, state.decree.timeLeft).toFixed(1)}s`;
+      if (_domCache.decreeTimer) {
+        _domCache.decreeTimer.textContent = `${Math.max(0, state.decree.timeLeft).toFixed(1)}s`;
+      }
       if (state.decree.timeLeft <= 0) {
         state.decree = null;
-        document.getElementById('minister-decree-bar').classList.add('hidden');
+        if (_domCache.decreeBar) _domCache.decreeBar.classList.add('hidden');
         updatePinnedRulesStrip();
         showToast('📢 部長突發特命時效已過，恢復常規審查。');
       }

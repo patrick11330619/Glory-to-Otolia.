@@ -12,18 +12,18 @@ const GAME_CONFIG = {
 
 const BALANCE_CONFIG = {
   rewards: {
-    safeAllowBase: 6,
+    safeAllowBase: 5,
     safeFastAllowBonus: 2,
-    safePassBase: 5,
-    purgeViolationBase: 9,
-    purgeMoralBase: 7,
-    purgeImpostorMissed: 5,
-    rewriteLoyalBase: 8,
-    rewriteCovertBase: 6,
-    arrestDefault: 14,
-    arrestWanted: 22,
-    arrestImpostor: 18,
-    auditCleanBonus: 12,
+    safePassBase: 2,
+    purgeViolationBase: 7,
+    purgeMoralBase: 6,
+    purgeImpostorMissed: 4,
+    rewriteLoyalBase: 7,
+    rewriteCovertBase: 5,
+    arrestDefault: 22,
+    arrestWanted: 30,
+    arrestImpostor: 26,
+    auditCleanBonus: 6,
     covertRebelAllow: 5
   },
   penalties: {
@@ -74,6 +74,10 @@ const BALANCE_CONFIG = {
   },
   endings: {
     rebellionMinSignals: 10,
+    loyalMinHarmony: 82,
+    silentMinMoralAllowed: 3,
+    silentMinHarmony: 42,
+    silentMaxHarmony: 81,
     doubleAgentMinHarmony: 88,
     doubleAgentMinSignals: 12,
     martyrMinDay: 4,
@@ -296,6 +300,183 @@ const PACKET_POOL = [
     channel: '[高階內部指令]',
     text: '第404號終端機本週數據匯總準時送達，繼續保持高標準審查紀律。',
     dossier: { name: '陳志遠', idCode: 'MIN-INT-0301', occupation: '內務部第三處特別審查組科長', status: '高階內部指令', note: '真實官方高階指令，切勿誤刪！' }
+  }
+,
+  // ==================== v12.14 高細節世界觀擴充封包庫 ====================
+  {
+    type: 'safe',
+    author: '第三區夜班電車調度室 // 周師傅',
+    channel: '[市政交通內網]',
+    text: '暴風雪造成北環線三號道岔結冰，工程車已完成除冰作業，末班工人通勤專車將延後二十分鐘發車。',
+    dossier: { name: '周永安', idCode: 'TRN-305-18', occupation: '北環線有軌電車夜班調度員', status: '合規在職', note: '例行冬季軌道除冰通報' }
+  },
+  {
+    type: 'safe',
+    author: '國營第二公共澡堂 // 鍋爐班',
+    channel: '[社區民生服務]',
+    text: '明日下午兩點至晚間八點憑工會澡票正常供應熱水，老弱婦孺與礦區下井工人優先入池。',
+    dossier: { name: '孫得勝', idCode: 'CIV-208-44', occupation: '第二公共澡堂司爐長', status: '合規在職', note: '無異常紀錄' }
+  },
+  {
+    type: 'safe',
+    author: '舊城區新華書局 // 庫存組',
+    channel: '[文化出版報備]',
+    text: '新一批《聯邦冬季防寒手冊》與小學算術課本已點驗入庫，明日分發至各國宅街道辦事處。',
+    dossier: { name: '許文靜', idCode: 'PUB-112-09', occupation: '國營新華書局教材倉管員', status: '合規在職', note: '經文化局核准之正常書目' }
+  },
+  {
+    type: 'safe',
+    author: '極北第七氣象觀測站 // 高空組',
+    channel: '[氣象遙測專線]',
+    text: '02:00 探空氣球回傳平流層氣壓驟降，預計未來四十八小時內將有強冷空氣南下覆蓋全城。',
+    dossier: { name: '沈清河', idCode: 'MET-707-02', occupation: '極北第七觀測站高空探測員', status: '合規在職', note: '例行氣象觀測數據' }
+  },
+  {
+    type: 'safe',
+    author: '城南紡織廠托兒所 // 值班保育員',
+    channel: '[廠區後勤通報]',
+    text: '夜班女工子女均已妥善安置於暖氣房就寢，今晚加餐供應熱燕麥粥與半塊黑麥餅乾。',
+    dossier: { name: '林秀英', idCode: 'WEL-411-31', occupation: '城南紡織廠附設托兒所保育員', status: '合規在職', note: '廠區正常後勤紀錄' }
+  },
+  {
+    type: 'safe',
+    author: '第一區自來水加壓站 // 化驗室',
+    channel: '[市政水質監測]',
+    text: '東郊水庫冰下取樣餘氯與濁度指標均符合聯邦衛生標準，各居民區供水壓力維持正常。',
+    dossier: { name: '方志明', idCode: 'WAT-104-15', occupation: '市政自來水廠水質化驗師', status: '合規在職', note: '例行水質監測報告' }
+  },
+  {
+    type: 'rewriteable',
+    author: '第五區煤炭轉運站 // 裝卸班',
+    channel: '[物資調度意見箱]',
+    text: '運往第一區幹部療養院的無煙煤車皮一車接一車，我們工人住宅區分到的全是一捏就碎的劣質煤矸石！',
+    loyalRewriteText: '第五區煤炭轉運站嚴格執行分級保供方案，優先保障重點單位與民生基本取暖需求。',
+    covertRewriteText: '第五區煤場夜班車皮已按[晨星]時刻表編組，軌道道岔隨時可切換。',
+    dossier: { name: '胡鐵柱', idCode: 'LOG-509-63', occupation: '第五煤炭轉運站裝卸工長', status: '情緒性抱怨通稿', note: '未觸及禁詞，適合竄改潤飾或埋設暗碼' }
+  },
+  {
+    type: 'rewriteable',
+    author: '國宅401A // 退休老鉗工',
+    channel: '[街道民生留言板]',
+    text: '樓道裡的聲控燈壞了整整半個月，晚上摸黑下樓差點摔斷腿，物業科收起管理費倒比誰都勤快！',
+    loyalRewriteText: '國宅社區居民積極配合冬季節約用電倡議，自發減少公共樓道夜間照明能耗。',
+    covertRewriteText: '401樓道暗燈已熄，老周留下的[維修]工具箱就放在樓梯轉角電錶箱後。',
+    dossier: { name: '馬國棟', idCode: 'CIV-401-01', occupation: '退休一級機修鉗工', status: '情緒性抱怨通稿', note: '日常市井牢騷，直接放過不扣和諧度' }
+  },
+  {
+    type: 'rewriteable',
+    author: '第二區配給糧店 // 售貨員',
+    channel: '[商業系統回報]',
+    text: '這批冷凍馬鈴薯有一大半都在倉庫裡凍爛發黑了，還要我們原價搭售給排隊三小時的街坊，真是良心過不去！',
+    loyalRewriteText: '第二區配給糧店克服極寒儲運困難，圓滿完成本旬冬季耐儲蔬菜供應指標。',
+    covertRewriteText: '第二糧店地窖貨架已清空，[火種]物資將於凌晨三點由後門卸貨。',
+    dossier: { name: '宋春梅', idCode: 'SUP-203-28', occupation: '第二國營糧店櫃台售貨員', status: '情緒性抱怨通稿', note: '灰色民怨封包，可改寫或直接放行' }
+  },
+  {
+    type: 'rewriteable',
+    author: '東郊七號礦井 // 探照燈維修組',
+    channel: '[礦區安全簡報]',
+    text: '井口防爆頭燈的蓄電池嚴重老化，下井不到四小時就滅燈，再不換新遲早要出大事故！',
+    loyalRewriteText: '東郊七號礦井深入開展設備修舊利廢活動，一線礦工發揚艱苦奮鬥精神堅守崗位。',
+    covertRewriteText: '七號井口探照燈將於午夜進行[頻段]校準，井下通道保持暢通。',
+    dossier: { name: '魏大勇', idCode: 'MIN-702-40', occupation: '東郊礦區機電維修班班長', status: '情緒性抱怨通稿', note: '適合竄改潤飾或嵌入起義暗碼' }
+  },
+  {
+    type: 'impostor',
+    isVip: true,
+    author: '內務部特別督察處 // 授權調撥令',
+    channel: '[最高權限密令]',
+    text: '【緊急物資徵調】茲授權特派員今夜自中央醫藥庫提領進口支氣管擴張劑兩百盒及特供紅酒五十箱，沿途哨卡一律免檢放行。',
+    dossier: { name: '偽造簽章（IP: 舊城黑市無線電台）', idCode: 'FAKE-VIP-884', occupation: '走私倒賣集團冒名者', status: '偽造高官密令・高危通緝', note: '⚠️ 簽章校驗失敗！路由來自舊城貧民窟黑市，切勿放行或塗銷，應立即簽發逮捕！' }
+  },
+  {
+    type: 'impostor',
+    isVip: true,
+    author: '真理部總局人事司 // 特急任免令',
+    channel: '[高階內部指令]',
+    text: '【人事調動】即刻解除第三區邊防哨所全體稽查員職務，由民間臨時安保隊接管通行證查驗工作，不得有誤。',
+    dossier: { name: '偽造簽章（IP: 廢棄電報大樓 4F）', idCode: 'FAKE-VIP-912', occupation: '跨境走私團夥內應', status: '偽造高官密令・高危通緝', note: '⚠️ 數位金印雜湊值不符！企圖癱瘓邊防查驗走私軍火，立即逮捕可獲高額賞金！' }
+  },
+  {
+    type: 'impostor',
+    isVip: true,
+    author: '聯邦冬防指揮部 // 燃料配額變更',
+    channel: '[高階內部指令]',
+    text: '【指令】第四國宅區本週供暖用煤配額全數劃撥至城西私人倉儲公司代管，各街區不得提出異議。',
+    dossier: { name: '偽造簽章（IP: 城西黑市交易站）', idCode: 'FAKE-VIP-739', occupation: '黑市煤霸倒賣集團', status: '偽造高官密令・高危通緝', note: '⚠️ 冒用指揮部印信盜賣民生取暖煤！核查後立即簽發逮捕令！' }
+  },
+  {
+    type: 'hex_trap',
+    author: '北境第七監獄醫務室 // 匿名夜班護士',
+    channel: '[醫療遙測雜訊]',
+    text: '今晚三號禁閉室病患體溫穩定，已按時給予常規退燒藥劑與熱水，明日繼續觀察。',
+    hexPayload: '<!-- [HEX::53-54-41-52] 沈默舟總編尚在地下二層禁閉室，已將《晨星報》備用印刷機密鑰刻於藥盒內側！ -->',
+    dossier: { name: '林婉如', idCode: 'MED-707-12', occupation: '北境第七監獄醫務室護士', status: '夾帶加密政治情報', note: '底層 HEX 十六進位段藏有《晨星報》總編下落與密鑰' }
+  },
+  {
+    type: 'hex_trap',
+    author: '第一區水壩防洪調度室 // 自動遙測',
+    channel: '[水利數據回傳]',
+    text: '上游水庫水位 142.8 公尺，三號發電機組運轉正常，無異常洩洪需求。',
+    hexPayload: '<!-- [HEX::46-49-52-45] 第七日午夜總攻期間，我們將切斷內務部地下指揮所的備用冷卻水循環！ -->',
+    dossier: { name: '陳工（水壩值班工程師）', idCode: 'HYD-109-03', occupation: '第一水力發電站主控工程師', status: '夾帶起義破壞暗碼', note: '底層隱藏起義軍總攻協同訊號' }
+  },
+  {
+    type: 'hex_trap',
+    author: '真理部檔案銷毀科 // 廢紙回收單',
+    channel: '[後勤清理報備]',
+    text: '今日共計粉碎過期作廢文件十四麻袋，已送往造紙廠化漿池處理。',
+    hexPayload: '<!-- [HEX::4C-45-41-4B] 第一區權貴私吞救災糧與偽造處決名單的原始帳本已偷偷裝進第三麻袋運出！ -->',
+    dossier: { name: '周小川', idCode: 'ARC-404-55', occupation: '檔案銷毀科見習技術員', status: '夾帶機密外洩暗碼', note: '暗中保存了權貴貪腐原始鐵證' }
+  },
+  {
+    type: 'violation',
+    author: '第一區奢華俱樂部 // 採購總管',
+    channel: '[特供物資專線]',
+    text: '今晚部長私人宴會要的空運鮮草莓與法國香檳已經送到側門了，告訴警衛別登記進帳本，免得下面那些窮鬼又鬧罷工。',
+    loyalRewriteText: '第一區後勤保障中心嚴格落實艱苦樸素作風，全面取消非必要公務接待開支。',
+    covertRewriteText: '側門帳本已複製完畢，第一區權貴私吞民脂的鐵證已轉交[晨星]暗線。',
+    dossier: { name: '錢萬金', idCode: 'VIP-101-88', occupation: '第一區高級幹部俱樂部經理', status: '嚴重違規・洩露特權黑幕', note: '含「罷工」違禁詞且暴露權貴腐敗，放過會大幅拉低和諧度' }
+  },
+  {
+    type: 'violation',
+    author: '舊城區地下印刷所 // 排版工',
+    channel: '[未知短波頻道]',
+    text: '街坊們別再信《真理報》的鬼話了！倉庫裡堆滿了糧食卻讓大家麵包減半，明天中午全城鐘樓廣場集合！',
+    loyalRewriteText: '舊城區市民熱烈響應《真理報》冬季生產號召，自發組織義務掃雪隊維護市容。',
+    covertRewriteText: '鐘樓指針已校準至正午，[火種]傳單已分發至各廠區車間。',
+    dossier: { name: '鄭海生', idCode: 'PRT-308-91', occupation: '前《晨星報》輪轉機領班', status: '散布違禁煽動傳單', note: '含「麵包減半」今日禁詞' }
+  },
+  {
+    type: 'moral_dilemma',
+    moralId: 'retired_teacher_books',
+    author: '國宅305B // 退休小學教師 顧先生',
+    channel: '[鄰里私信頻道]',
+    text: '樓下幾個父母被抓走的孤兒晚上冷得睡不著，我把藏在床板下的童話書和舊毛毯偷偷送過去了，千萬別讓巡邏隊搜走。',
+    loyalRewriteText: '國宅305B退休教師積極配合街道辦清理樓道雜物，消除冬季火災隱患。',
+    covertRewriteText: '305B舊書箱已安全轉移，孩子們在[晨星]故事裡記住了黎明的名字。',
+    moralPassMsg: '📖 你默許了顧老師照顧孤兒的善舉（和諧 -5%），鄰里暗中為你祈福。',
+    moralDecisionLog: '放行了顧老師偷偷接濟受難者孤兒毛毯與童話書的鄰里私信。',
+    dossier: { name: '顧明遠', idCode: 'EDU-305-07', occupation: '退休小學語文教師', status: '違規藏匿未審書目・道德兩難', note: '放行可累積良心值但扣減和諧度；塗銷可獲賞金但有愧於心' }
+  },
+  {
+    type: 'moral_dilemma',
+    moralId: 'intern_penicillin',
+    author: '第四醫院實習護士 // 蘇小梅',
+    channel: '[醫療內部便箋]',
+    text: '藥庫裡有一批剛過效期三天的青黴素按規定必須銷毀，但貧民窟好幾個肺炎高燒的孩子等著救命，我今晚偷偷帶出去給他們用！',
+    loyalRewriteText: '第四醫院嚴格執行藥品效期管理制度，堅決杜絕不合格藥劑流入臨床。',
+    covertRewriteText: '第四醫院藥箱已於夜班交接時轉運，南城診所[火種]急救站恢復運作。',
+    moralPassMsg: '💉 你放行了實習護士轉運救命青黴素的便箋（和諧 -5%，家屬醫療獲得暗中照應）。',
+    moralDecisionLog: '放行了蘇小梅護士將臨期青黴素送往貧民窟救治肺炎兒童的內部便箋。',
+    dossier: { name: '蘇小梅', idCode: 'MED-404-26', occupation: '市立第四醫院兒科實習護士', status: '私自轉運報廢藥品・道德兩難', note: '放行會扣減和諧度，但能拯救貧民窟高燒患兒' }
+  },
+  {
+    type: 'wanted_criminal',
+    author: '暗網黑市販子 // 刀疤劉',
+    channel: '[加密黑市頻道]',
+    text: '手裡有剛從國宅配給站偷出來的五十張兒童氣喘藥特批券，只收黃金或高純度燃料券，窮鬼別來煩！',
+    dossier: { name: '劉黑虎（通緝犯）', idCode: 'WNT-992-04', occupation: '倒賣救命藥品慣犯（懸賞通緝中）', status: '高危通緝犯・囤積倒賣救命藥', note: '⚠️ 倒賣兒童救命藥的黑心販子！核查後立即按 [3] 簽發逮捕令可獲最高賞金！' }
   }
 ];
 

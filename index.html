@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v12.2</title>
-  <link rel="stylesheet" href="style.css?v=12.2" />
+  <title>真理部審查終端 // NEO-AUTORIA TERMINAL OS v12.14</title>
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="style.css?v=12.14" />
 </head>
 <body>
   <div id="crt-scanlines"></div>
@@ -28,7 +29,7 @@
     <!-- ==================== 階段 1/4：終端開機自檢 ==================== -->
     <section id="intro-stage-boot" class="stage-panel crt-box" style="margin: auto 0; gap:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-border); padding-bottom:6px; font-size:0.74rem;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v12.2 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v12.14 ]</span>
         <div style="display:flex; align-items:center; gap:6px;">
           <button id="btn-toggle-mute-boot" class="crt-btn" style="padding:2px 6px; font-size:0.66rem;">🔊 音效:開</button>
           <span id="boot-archive-badge" style="color:var(--crt-warn);">終局圖鑑 0/12</span>
@@ -108,7 +109,7 @@
     <!-- ==================== 階段 3/4：絕密人事檔案與聯邦派任令 ==================== -->
     <section id="intro-stage-dossier" class="stage-panel crt-box hidden" style="overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; font-size:0.71rem; opacity:0.85;">
-        <span>[ NEO-AUTORIA // TERMINAL OS v12.2 ]</span>
+        <span>[ NEO-AUTORIA // TERMINAL OS v12.14 ]</span>
         <span>STAGE 3/4 // PERSONNEL FILE</span>
       </div>
 
@@ -457,7 +458,7 @@
         </div>
       </div>
 
-      <!-- v12.2 深夜國宅 404B 暖爐陪伴與家書互動 -->
+      <!-- v12.14 深夜國宅 404B 暖爐陪伴與家書互動 -->
       <div id="night-hearth-panel" class="crt-box" style="padding:9px; border-color:var(--crt-warn); display:flex; flex-direction:column; gap:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="font-size:0.84rem; font-weight:bold; color:var(--crt-warn);">🕯️ 國宅 404B 深夜暖爐陪伴</span>
@@ -644,7 +645,7 @@
   <div id="modal-dev" class="modal-backdrop hidden">
     <div class="modal-window" style="border-color:var(--crt-warn);">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-warn); padding-bottom:6px;">
-        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v12.2 [快捷鍵: ~ 或 F9]</span>
+        <span style="font-weight:bold; color:var(--crt-warn);">🛠 開發者模式 // SYSTEM OVERRIDE CONSOLE v12.14 [快捷鍵: ~ 或 F9]</span>
         <button id="btn-close-dev" class="crt-btn crt-btn-danger" style="padding:3px 8px;">✖ 關閉</button>
       </div>
 
@@ -666,8 +667,8 @@
           </div>
         </div>
         <div class="dev-control-row">
-          <span>起義信號 (0~10)：<strong id="dev-val-rebel">0</strong></span>
-          <input id="dev-inp-rebel" class="crt-range" type="range" min="0" max="10" value="0" />
+          <span>起義信號 (0~25)：<strong id="dev-val-rebel">0</strong></span>
+          <input id="dev-inp-rebel" class="crt-range" type="range" min="0" max="25" value="0" />
         </div>
         <div class="dev-control-row">
           <span>母親健康 (0~100%)：<strong id="dev-val-mom">80%</strong></span>
@@ -712,6 +713,23 @@
         </div>
       </div>
 
+      <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:4px;">①-B 單親線狀態、班次急救與指定封包即時投放器</div>
+      <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:4px;">
+        <button id="btn-dev-full-ink-clean" class="crt-btn crt-btn-solid" style="padding:3px 7px; font-size:0.68rem;">⚡ 滿算力＋清罰單</button>
+        <button id="btn-dev-unlock-all-18" class="crt-btn crt-btn-warn" style="padding:3px 7px; font-size:0.68rem;">🏆 解鎖全 18 結局</button>
+        <button id="btn-dev-family-both" class="crt-btn" style="padding:3px 7px; font-size:0.68rem;">🏠 雙親健在</button>
+        <button id="btn-dev-family-nomom" class="crt-btn" style="padding:3px 7px; font-size:0.68rem;">🕯️ 單親(喪母)</button>
+        <button id="btn-dev-family-nosis" class="crt-btn" style="padding:3px 7px; font-size:0.68rem;">🧸 單親(喪妹)</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">
+        <button class="crt-btn" data-dev-spawn-type="safe" style="padding:3px 7px; font-size:0.67rem;">📨 投安全封包</button>
+        <button class="crt-btn" data-dev-spawn-type="rewriteable" style="padding:3px 7px; font-size:0.67rem;">✏️ 投灰色牢騷</button>
+        <button class="crt-btn crt-btn-warn" data-dev-spawn-type="impostor" style="padding:3px 7px; font-size:0.67rem;">👑 投偽裝高官</button>
+        <button class="crt-btn crt-btn-warn" data-dev-spawn-type="hex_trap" style="padding:3px 7px; font-size:0.67rem;">🧬 投HEX密電</button>
+        <button class="crt-btn" data-dev-spawn-type="moral_dilemma" style="padding:3px 7px; font-size:0.67rem;">⚖️ 投道德兩難</button>
+        <button class="crt-btn crt-btn-danger" data-dev-spawn-type="wanted_criminal" style="padding:3px 7px; font-size:0.67rem;">🚨 投通緝犯</button>
+      </div>
+
       <div style="font-size:0.78rem; font-weight:bold; color:var(--crt-warn); margin-top:2px;">② 戰場封包投放與班次控制</div>
       <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">
         <button class="crt-btn" data-dev-spawn="moral" style="font-size:0.68rem; padding:5px;">投放：道德兩難</button>
@@ -750,7 +768,7 @@
         <button class="crt-btn crt-btn-solid" data-dev-ending="twin_stars_dawn" style="font-size:0.7rem; padding:6px; grid-column:span 2; border-color:#ffd166; color:#ffd166; font-weight:bold;">🌟 XIII. 晨星破曉・雙星並輝（隱藏真結局 // TRUE ENDING）</button>
       </div>
 
-      <div style="font-size:0.78rem; font-weight:bold; color:#ffd166; margin-top:4px;">④ v12.2 絕密殘卷室、四條多日人物線與班中危機測試</div>
+      <div style="font-size:0.78rem; font-weight:bold; color:#ffd166; margin-top:4px;">④ v12.14 絕密殘卷室、四條多日人物線與班中危機測試</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
         <button id="btn-dev-unlock-dossiers" class="crt-btn crt-btn-solid">🔓 一鍵解鎖全部 8 份絕密卷宗</button>
         <button id="btn-dev-reset-dossiers" class="crt-btn crt-btn-danger">🔒 重置絕密殘卷進度</button>
@@ -761,15 +779,15 @@
       </div>
     </div>
   </div>
-  <!-- ==================== v12.2 模組化腳本架構（5 個獨立模組） ==================== -->
-  <script src="01-data.js?v=12.2"></script>
-  <script src="02-audio.js?v=12.2"></script>
-  <script src="03-core-gameplay.js?v=12.2"></script>
-  <script src="04-narrative-and-cinema.js?v=12.2"></script>
-  <script src="05-master-director.js?v=12.2"></script>
-  <script src="06-hd-vector-cinema.js?v=12.2"></script>
+  <!-- ==================== v12.14 模組化腳本架構（5 個獨立模組） ==================== -->
+  <script src="01-data.js?v=12.14"></script>
+  <script src="02-audio.js?v=12.14"></script>
+  <script src="03-core-gameplay.js?v=12.14"></script>
+  <script src="04-narrative-and-cinema.js?v=12.14"></script>
+  <script src="05-master-director.js?v=12.14"></script>
+  <script src="06-hd-vector-cinema.js?v=12.14"></script>
 
-  <!-- ==================== v12.2 終端機班中緊急插播危機彈窗 ==================== -->
+  <!-- ==================== v12.14 終端機班中緊急插播危機彈窗 ==================== -->
   <div id="modal-mid-crisis" class="modal-backdrop hidden" style="z-index:9600;">
     <div class="modal-window" style="border-color:var(--crt-danger); box-shadow:0 0 28px rgba(255,77,77,0.35);">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--crt-danger); padding-bottom:6px;">
