@@ -1482,7 +1482,7 @@
 
       // 2 組冒牌高官與雙層護甲 (impostor)
       {
-        type: 'impostor',
+        type: 'impostor', arrestable: true,
         armorHp: 2,
         author: '後勤物資調配司 // 梁督察專員',
         channel: '[特級物資調撥令]',
@@ -1490,7 +1490,7 @@
         dossier: { name: '梁永財（冒牌督察）', idCode: 'FRD-550-21', occupation: '糧庫貪腐案在逃主嫌（IP 來自城外黑市）', status: '偽造高官憑證盜撥戰備糧（可逮捕）', note: 'IP 歸屬地異常，破甲後立即逮捕。' }
       },
       {
-        type: 'impostor',
+        type: 'impostor', arrestable: true,
         armorHp: 2,
         author: '中央衛生署 // 葉特派員',
         channel: '[緊急藥品徵調令]',
@@ -1500,7 +1500,7 @@
 
       // 2 組 HEX 十六進位暗碼 (hex_trap & hex_safe)
       {
-        type: 'hex_trap',
+        type: 'hex_trap', arrestable: true,
         author: 'HAM_042 // 氣象愛好者',
         channel: '[業餘無線電氣壓觀測]',
         text: '今夜北風四級，氣壓 1018 百帕，附帶自動測站十六進位校驗碼封包。',
@@ -2961,5 +2961,228 @@
       if (flash > 0) state.endingAnim._blackFlashFrames--;
       applyFilmPostProcessing(ctx, state.endingAnim.tick || 0, flash);
     };
+  }
+})();
+
+
+// ============================================================================
+// [v12.18 深夜暖爐陪伴徹底修復模組]
+// ============================================================================
+(function initV1218NightHearthFix() {
+  let _hearthAnimFrame = 0;
+
+  function _px(ctx, gx, gy, gw, gh, color) {
+    // 24x24 邏輯像素網格，每格 4x4 實像素 => 精準 96x96
+    ctx.fillStyle = color;
+    ctx.fillRect(gx * 4, gy * 4, gw * 4, gh * 4);
+  }
+
+  window.renderNightHearthPixelBox = function renderNightHearthPixelBox() {
+    const canvas = document.getElementById('hearth-portrait-canvas');
+    if (!canvas) return;
+
+    // 強制寫死 96x96 畫布屬性與樣式，避免 0x0 塌陷
+    if (canvas.width !== 96) canvas.width = 96;
+    if (canvas.height !== 96) canvas.height = 96;
+    canvas.setAttribute('width', '96');
+    canvas.setAttribute('height', '96');
+    canvas.style.width = '96px';
+    canvas.style.height = '96px';
+    canvas.style.minWidth = '96px';
+    canvas.style.minHeight = '96px';
+    canvas.style.imageRendering = 'pixelated';
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+
+    const st = (typeof state !== 'undefined' && state) ? state : {};
+    const momDead = Boolean(st.motherDead);
+    const sisDead = Boolean(st.xiaoyuDead);
+    const bothDead = momDead && sisDead;
+    const tick = _hearthAnimFrame++;
+    const flick = tick % 2;
+
+    // 1. 深夜木牆與地板背景
+    _px(ctx, 0, 0, 24, 18, bothDead ? '#070a10' : '#140c09');
+    _px(ctx, 0, 18, 24, 6, bothDead ? '#0b0e16' : '#1f130d');
+    for (let y = 2; y < 18; y += 4) {
+      _px(ctx, 0, y, 24, 1, bothDead ? '#0c111a' : '#1b110c');
+    }
+
+    // 2. 右上角小夜窗與飄雪
+    _px(ctx, 17, 2, 5, 6, '#091526');
+    _px(ctx, 17, 2, 5, 1, '#3b2b20');
+    _px(ctx, 17, 7, 5, 1, '#3b2b20');
+    _px(ctx, 17, 2, 1, 6, '#3b2b20');
+    _px(ctx, 21, 2, 1, 6, '#3b2b20');
+    _px(ctx, 19, 2, 1, 6, '#3b2b20');
+    _px(ctx, 17, 4, 5, 1, '#3b2b20');
+    _px(ctx, 18, 3 + (tick % 2), 1, 1, '#bae6fd');
+    _px(ctx, 20, 5 + ((tick + 1) % 2), 1, 1, '#e0f2fe');
+
+    // 3. 左側 16-bit 鑄鐵／紅磚暖爐
+    _px(ctx, 4, 0, 3, 8, '#2b2625');
+    _px(ctx, 5, 0, 1, 8, '#3f3836');
+    _px(ctx, 2, 8, 8, 10, '#4a2518');
+    _px(ctx, 2, 8, 8, 1, '#6b3b28');
+    _px(ctx, 3, 9, 6, 8, '#381c12');
+    _px(ctx, 4, 11, 4, 6, '#0a0504');
+
+    // 4. 爐火與暖光暈染
+    if (!bothDead) {
+      _px(ctx, 2, 18, 11 + flick, 2, 'rgba(234, 88, 12, 0.28)');
+      _px(ctx, 3, 19, 8, 2, 'rgba(251, 146, 60, 0.22)');
+      _px(ctx, 4, 14, 4, 3, '#c2410c');
+      _px(ctx, 4 + flick, 13, 3, 3, '#ea580c');
+      _px(ctx, 5, 13 - flick, 2, 3, '#f59e0b');
+      _px(ctx, 5, 15, 2, 2, '#fef08a');
+      if (flick === 0) _px(ctx, 6, 11, 1, 1, '#fde047');
+      else _px(ctx, 4, 12, 1, 1, '#fb923c');
+    } else {
+      _px(ctx, 5, 16, 2, 1, '#451a03');
+    }
+
+    // 5. 三狀態家人剪影（雙親健在 / 喪母 / 喪妹）
+    if (!momDead && !sisDead) {
+      // 雙親健在：母親縫補 + 小語抱熊
+      _px(ctx, 16, 9, 3, 3, '#d4a373');
+      _px(ctx, 16, 8, 3, 2, '#475569');
+      _px(ctx, 18, 9, 2, 2, '#475569');
+      _px(ctx, 15, 12, 5, 5, '#6d597a');
+      _px(ctx, 15, 17, 5, 3, '#3b2f4a');
+      _px(ctx, 14, 14, 2, 1, '#e2b88a');
+
+      _px(ctx, 11, 12, 2, 2, '#e2b88a');
+      _px(ctx, 11, 11, 3, 2, '#1e293b');
+      _px(ctx, 10, 14, 4, 4, '#38bdf8');
+      _px(ctx, 11, 14, 2, 1, '#dc2626');
+      _px(ctx, 10, 18, 4, 2, '#1e3a5f');
+      _px(ctx, 9, 15, 2, 2, '#92400e');
+    } else if (momDead && !sisDead) {
+      // 喪母：空椅紅圍巾 + 小語獨坐
+      _px(ctx, 19, 11, 1, 9, '#5c3a21');
+      _px(ctx, 16, 15, 4, 1, '#5c3a21');
+      _px(ctx, 16, 16, 1, 4, '#5c3a21');
+      _px(ctx, 17, 13, 2, 4, '#b91c1c');
+
+      _px(ctx, 12, 12, 2, 2, '#cbd5e1');
+      _px(ctx, 12, 11, 3, 2, '#1e293b');
+      _px(ctx, 11, 14, 4, 4, '#38bdf8');
+      _px(ctx, 12, 14, 2, 1, '#dc2626');
+      _px(ctx, 11, 18, 4, 2, '#1e3a5f');
+      _px(ctx, 10, 15, 2, 2, '#78350f');
+    } else if (!momDead && sisDead) {
+      // 喪妹：空矮凳畫本 + 母親獨坐
+      _px(ctx, 10, 17, 3, 1, '#4a3525');
+      _px(ctx, 10, 18, 1, 2, '#4a3525');
+      _px(ctx, 12, 18, 1, 2, '#4a3525');
+      _px(ctx, 10, 16, 2, 1, '#fef08a');
+
+      _px(ctx, 16, 10, 3, 2, '#cbd5e1');
+      _px(ctx, 16, 9, 4, 2, '#94a3b8');
+      _px(ctx, 15, 12, 5, 5, '#4c3f5c');
+      _px(ctx, 15, 17, 5, 3, '#2d2538');
+      _px(ctx, 14, 15, 2, 2, '#78350f');
+    } else {
+      // 雙亡：空蕩木椅
+      _px(ctx, 16, 13, 1, 7, '#334155');
+      _px(ctx, 16, 16, 4, 1, '#334155');
+      _px(ctx, 19, 17, 1, 3, '#334155');
+    }
+  };
+
+  function _syncHearthDomUI(justInteracted) {
+    const st = (typeof state !== 'undefined' && state) ? state : {};
+    const badge = document.getElementById('hearth-status-badge');
+    const textEl = document.getElementById('hearth-dialogue-text');
+    const btn = document.getElementById('btn-hearth-interact');
+
+    const used = Boolean(st._hearthInteractedTonight);
+    const momDead = Boolean(st.motherDead);
+    const sisDead = Boolean(st.xiaoyuDead);
+    const bothDead = momDead && sisDead;
+
+    if (badge) {
+      badge.textContent = bothDead ? '空蕩小屋 (0/1)' : (used ? '今晚已陪伴 (0/1)' : '今晚可陪伴 (1/1)');
+      badge.style.color = (used || bothDead) ? '#888' : 'var(--crt-primary)';
+      badge.style.borderColor = (used || bothDead) ? '#555' : 'var(--crt-primary)';
+    }
+
+    if (textEl && justInteracted) {
+      if (momDead && !sisDead) {
+        textEl.textContent = '你把母親留下的紅圍巾裹在小語肩上，輕聲念著舊童話哄她入睡。煤爐的微光映著她安穩的側臉，你握緊拳頭——明天也要撐住。';
+      } else if (!momDead && sisDead) {
+        textEl.textContent = '你替沉默的母親添了一塊炭，輕輕握住她冰冷的手。她靠在你肩頭低聲說：「別倒下……我們還要把這冬天熬過去。」';
+      } else {
+        textEl.textContent = '母親端來兩碗熱薑湯，小語笑著把畫好的太陽塞進你制服口袋。屋裡雖小卻暖得像避風港，明日的疲憊似乎輕了許多。';
+      }
+    }
+
+    if (btn) {
+      btn.setAttribute('onclick', 'window.triggerNightHearthInteract()');
+      btn.onclick = window.triggerNightHearthInteract;
+      btn.style.position = 'relative';
+      btn.style.zIndex = '20';
+      btn.style.pointerEvents = (used || bothDead) ? 'none' : 'auto';
+      btn.style.opacity = (used || bothDead) ? '0.65' : '1';
+      btn.disabled = used || bothDead;
+
+      if (bothDead) {
+        btn.textContent = '🕯️ 煤爐旁已無人回應……';
+      } else if (used) {
+        btn.textContent = '✔ 今晚已陪伴家人夜話（明日初始算力 +5% 已就緒）';
+      } else if (momDead) {
+        btn.textContent = '🕯️ 陪小語在暖爐邊夜話（獲得明日專注算力 +5% 士氣增益）';
+      } else if (sisDead) {
+        btn.textContent = '🕯️ 陪母親在窗前夜話（獲得明日專注算力 +5% 士氣增益）';
+      } else {
+        btn.textContent = '🕯️ 陪伴母親與小語夜話（獲得明日專注算力 +5% 士氣增益）';
+      }
+    }
+
+    window.renderNightHearthPixelBox();
+  }
+
+  window.triggerNightHearthInteract = function triggerNightHearthInteract() {
+    if (typeof state === 'undefined' || !state) return;
+    if (state._hearthInteractedTonight || (state.motherDead && state.xiaoyuDead)) {
+      _syncHearthDomUI(false);
+      return;
+    }
+
+    state._hearthInteractedTonight = true;
+    state._hearthBonusInk = (state._hearthBonusInk || 0) + 5;
+    _syncHearthDomUI(true);
+
+    if (typeof playTone === 'function') {
+      playTone(587.33, 0.09, 'triangle');
+      setTimeout(() => playTone(783.99, 0.14, 'triangle'), 95);
+    }
+    if (typeof showToast === 'function') {
+      showToast('🕯️ 深夜暖爐陪伴完成！獲得明日專注算力 +5% 士氣增益。', 'info');
+    }
+  };
+
+  if (typeof updateNightShopUI === 'function') {
+    const _v1218OrigUpdateNightShopUI = updateNightShopUI;
+    updateNightShopUI = function() {
+      const res = _v1218OrigUpdateNightShopUI.apply(this, arguments);
+      _syncHearthDomUI(false);
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => window.renderNightHearthPixelBox());
+      }
+      setTimeout(() => window.renderNightHearthPixelBox(), 60);
+      return res;
+    };
+  }
+
+  if (!window._v1218HearthAnimTimer) {
+    window._v1218HearthAnimTimer = setInterval(() => {
+      const c = document.getElementById('hearth-portrait-canvas');
+      if (c && c.offsetParent !== null) {
+        window.renderNightHearthPixelBox();
+      }
+    }, 320);
   }
 })();

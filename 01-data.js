@@ -285,7 +285,7 @@ const PACKET_POOL = [
     dossier: { name: '匿名中繼站', idCode: 'NET-NODE-09', occupation: '未登記無線電節點', status: '夾帶Hex暗碼違規封包', note: '請按[1]核查解碼後塗銷' }
   },
   {
-    type: 'image_trap',
+    type: 'image_trap', arrestable: true,
     isIllegalImage: true,
     author: '地下印刷所 // 暗房傳真',
     channel: '[傳真圖像數據流]',
@@ -382,7 +382,7 @@ const PACKET_POOL = [
     dossier: { name: '魏大勇', idCode: 'MIN-702-40', occupation: '東郊礦區機電維修班班長', status: '情緒性抱怨通稿', note: '適合竄改潤飾或嵌入起義暗碼' }
   },
   {
-    type: 'impostor',
+    type: 'impostor', arrestable: true,
     isVip: true,
     author: '內務部特別督察處 // 授權調撥令',
     channel: '[最高權限密令]',
@@ -390,7 +390,7 @@ const PACKET_POOL = [
     dossier: { name: '偽造簽章（IP: 舊城黑市無線電台）', idCode: 'FAKE-VIP-884', occupation: '走私倒賣集團冒名者', status: '偽造高官密令・高危通緝', note: '⚠️ 簽章校驗失敗！路由來自舊城貧民窟黑市，切勿放行或塗銷，應立即簽發逮捕！' }
   },
   {
-    type: 'impostor',
+    type: 'impostor', arrestable: true,
     isVip: true,
     author: '真理部總局人事司 // 特急任免令',
     channel: '[高階內部指令]',
@@ -398,7 +398,7 @@ const PACKET_POOL = [
     dossier: { name: '偽造簽章（IP: 廢棄電報大樓 4F）', idCode: 'FAKE-VIP-912', occupation: '跨境走私團夥內應', status: '偽造高官密令・高危通緝', note: '⚠️ 數位金印雜湊值不符！企圖癱瘓邊防查驗走私軍火，立即逮捕可獲高額賞金！' }
   },
   {
-    type: 'impostor',
+    type: 'impostor', arrestable: true,
     isVip: true,
     author: '聯邦冬防指揮部 // 燃料配額變更',
     channel: '[高階內部指令]',
@@ -414,7 +414,7 @@ const PACKET_POOL = [
     dossier: { name: '林婉如', idCode: 'MED-707-12', occupation: '北境第七監獄醫務室護士', status: '夾帶加密政治情報', note: '底層 HEX 十六進位段藏有《晨星報》總編下落與密鑰' }
   },
   {
-    type: 'hex_trap',
+    type: 'hex_trap', arrestable: true,
     author: '第一區水壩防洪調度室 // 自動遙測',
     channel: '[水利數據回傳]',
     text: '上游水庫水位 142.8 公尺，三號發電機組運轉正常，無異常洩洪需求。',
@@ -439,7 +439,7 @@ const PACKET_POOL = [
     dossier: { name: '錢萬金', idCode: 'VIP-101-88', occupation: '第一區高級幹部俱樂部經理', status: '嚴重違規・洩露特權黑幕', note: '含「罷工」違禁詞且暴露權貴腐敗，放過會大幅拉低和諧度' }
   },
   {
-    type: 'violation',
+    type: 'violation', arrestable: true,
     author: '舊城區地下印刷所 // 排版工',
     channel: '[未知短波頻道]',
     text: '街坊們別再信《真理報》的鬼話了！倉庫裡堆滿了糧食卻讓大家麵包減半，明天中午全城鐘樓廣場集合！',
@@ -472,7 +472,7 @@ const PACKET_POOL = [
     dossier: { name: '蘇小梅', idCode: 'MED-404-26', occupation: '市立第四醫院兒科實習護士', status: '私自轉運報廢藥品・道德兩難', note: '放行會扣減和諧度，但能拯救貧民窟高燒患兒' }
   },
   {
-    type: 'wanted_criminal',
+    type: 'wanted_criminal', arrestable: true,
     author: '暗網黑市販子 // 刀疤劉',
     channel: '[加密黑市頻道]',
     text: '手裡有剛從國宅配給站偷出來的五十張兒童氣喘藥特批券，只收黃金或高純度燃料券，窮鬼別來煩！',

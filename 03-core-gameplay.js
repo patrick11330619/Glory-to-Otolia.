@@ -1308,7 +1308,7 @@ function handleArrestAction() {
   if (!consumeInk(BALANCE_CONFIG.inkCost.arrest)) return;
 
   const hasEvidence = pkt.deepInspected || pkt.hexProgress >= 80 || pkt.imageProgress >= 80;
-  const isArrestTarget = pkt.type === 'impostor' || pkt.type === 'wanted_criminal' || pkt.arrestable;
+  const isArrestTarget = pkt.type === 'impostor' || pkt.type === 'wanted_criminal' || pkt.arrestable === true;
 
   if (!hasEvidence) {
     state.harmony = Math.max(0, state.harmony - BALANCE_CONFIG.penalties.arrestNoEvidenceHarmony);
